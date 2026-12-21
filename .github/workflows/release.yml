@@ -267,7 +267,6 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ needs.create-release.outputs.tag_sha }}
-          ssh-key: ${{ secrets.DEPLOY_KEY }}
           submodules: recursive
           fetch-depth: 0
 
@@ -280,11 +279,6 @@ jobs:
           set -euo pipefail
           git show "$WORKFLOW_SHA:scripts/apply_release_recovery.py" > "$RUNNER_TEMP/recovery.py"
           python3 "$RUNNER_TEMP/recovery.py" "$RELEASE_TAG" "$RELEASE_REPAIR" "$WORKFLOW_SHA"
-
-      - name: Configure SSH for cargo git dependencies
-        uses: webfactory/ssh-agent@v0.9.0
-        with:
-          ssh-private-key: ${{ secrets.DEPLOY_KEY }}
 
       - uses: dtolnay/rust-toolchain@stable
         with:
@@ -362,7 +356,9 @@ jobs:
     needs: [create-release, recovery-preflight]
     if: ${{ always() && needs.create-release.result == 'success' && (needs.recovery-preflight.result == 'success' || needs.recovery-preflight.result == 'skipped') }}
     continue-on-error: true
-    timeout-minutes: 45
+    timeout-minutes: 180
+    env:
+      HAS_JUSTRUST: ${{ secrets.JUSTRUST_API_KEY != '' }}
     strategy:
       fail-fast: false
       matrix:
@@ -375,7 +371,6 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ needs.create-release.outputs.tag_sha }}
-          ssh-key: ${{ secrets.DEPLOY_KEY }}
           submodules: recursive
           fetch-depth: 0
 
@@ -393,28 +388,41 @@ jobs:
         with:
           toolchain: 1.99.0
 
-      - name: Install source-pinned hosted justrust
+      - name: Refresh source-pinned release build tooling
         shell: bash
         env:
           WORKFLOW_SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
           # Build tooling comes from the workflow commit so older tags build
-          # with the current hosted contract. The tag supplies the sources.
-          for f in install_justrust_hosted_ci.sh build_preview_linux_hosted.sh package_preview_linux_hosted.sh; do
+          # with the current hosted/fallback contract. The tag supplies the sources.
+          for f in install_justrust_hosted_ci.sh build_preview_linux_hosted.sh package_preview_linux_hosted.sh build_linux_compat.sh; do
             git show "$WORKFLOW_SHA:scripts/$f" > "scripts/$f"
           done
+
+      - name: Install source-pinned hosted justrust
+        if: env.HAS_JUSTRUST == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
           bash scripts/install_justrust_hosted_ci.sh
 
-      - name: Build on justrust hosted
+      - name: Build Linux release
         shell: bash
         env:
           BIGT_API_KEY: ${{ secrets.JUSTRUST_API_KEY }}
           BIGT_BUILD_SEMVER: ${{ env.RELEASE_TAG }}
         run: |
           set -euo pipefail
-          test -n "$BIGT_API_KEY" || { echo 'JUSTRUST_API_KEY is required for hosted Linux builds' >&2; exit 1; }
-          bash scripts/build_preview_linux_hosted.sh "${{ matrix.target }}"
+          if [ -n "${BIGT_API_KEY:-}" ]; then
+            bash scripts/build_preview_linux_hosted.sh "${{ matrix.target }}"
+          elif [ "${{ matrix.target }}" = "x86_64-unknown-linux-gnu" ]; then
+            echo "JUSTRUST_API_KEY is not configured; building portable x86_64 in the glibc 2.17 baseline container."
+            bash scripts/build_linux_compat.sh dist
+          else
+            echo 'JUSTRUST_API_KEY is required for hosted ARM64 Linux builds' >&2
+            exit 1
+          fi
 
       - name: Verify release build preserved Cargo.lock
         shell: bash
@@ -425,7 +433,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          bash scripts/package_preview_linux_hosted.sh
+          if [ -x target/x86_64-unknown-linux-gnu/release/bigt ]; then
+            bash scripts/package_preview_linux_hosted.sh
+          else
+            test -s dist/bigt-linux-x86_64.tar.gz
+          fi
           dist/bigt-linux-x86_64 --no-update --no-selfdev --version | tee "$RUNNER_TEMP/version.txt"
           grep -F "bigt ${RELEASE_TAG} " "$RUNNER_TEMP/version.txt"
 
