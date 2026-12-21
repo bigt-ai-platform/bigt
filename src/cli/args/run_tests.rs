@@ -7,7 +7,7 @@ fn run_json_subcommand_parses() {
 
 fn check_run_json_subcommand() {
     let args =
-        Args::try_parse_from(["jcode", "run", "--json", "--effort", "high", "hello"]).unwrap();
+        Args::try_parse_from(["bigt", "run", "--json", "--effort", "high", "hello"]).unwrap();
     match args.command {
         Some(Command::Run {
             json,
@@ -30,7 +30,7 @@ fn check_run_json_subcommand() {
 fn run_video_paths_are_repeatable_with_serverless() {
     on_cli_parser_stack(|| {
         let args = Args::try_parse_from([
-            "jcode",
+            "bigt",
             "run",
             "--serverless",
             "--video",
@@ -61,7 +61,7 @@ fn run_ndjson_subcommand_parses() {
 }
 
 fn check_run_ndjson_subcommand() {
-    let args = Args::try_parse_from(["jcode", "run", "--ndjson", "hello"]).unwrap();
+    let args = Args::try_parse_from(["bigt", "run", "--ndjson", "hello"]).unwrap();
     match args.command {
         Some(Command::Run {
             json,

@@ -114,7 +114,7 @@ fn configured_auth_test_targets_only_include_configured_supported_providers() {
     // from `OPENROUTER_API_KEY` (or `openrouter.env`). Setting it here is what
     // makes the expectation below independent of whoever runs the test having
     // a key exported.
-    let saved_openrouter_key = jcode_env::var("OPENROUTER_API_KEY").ok();
+    let saved_openrouter_key = bigt_env::var("OPENROUTER_API_KEY").ok();
     crate::env::set_var("OPENROUTER_API_KEY", "test-key");
 
     let status = AuthStatus {
@@ -763,7 +763,7 @@ fn run_auto_poke_treats_cancelled_spelling_variants_as_finished() {
     }
 }
 
-/// Headless `jcode run` is what the benchmarks and scripted use go through, so
+/// Headless `bigt run` is what the benchmarks and scripted use go through, so
 /// the deferred quality review must reach that path too, not only the TUI.
 #[test]
 fn run_auto_poke_delivers_the_deferred_gate_digest_before_confidence() {
@@ -823,9 +823,9 @@ fn run_auto_poke_prefers_incomplete_todos_over_the_gate_digest() {
 #[test]
 fn open_todos_do_not_consume_the_pending_gate_digest() {
     let _guard = crate::storage::lock_test_env();
-    let previous_home = jcode_env::var_os("JCODE_HOME");
+    let previous_home = bigt_env::var_os("BIGT_HOME");
     let dir = tempfile::TempDir::new().expect("tempdir");
-    crate::env::set_var("JCODE_HOME", dir.path());
+    crate::env::set_var("BIGT_HOME", dir.path());
     let session = "run-gate-digest-open-todos";
 
     crate::todo::append_gate_observations(
@@ -888,8 +888,8 @@ fn open_todos_do_not_consume_the_pending_gate_digest() {
     );
 
     match previous_home {
-        Some(value) => crate::env::set_var("JCODE_HOME", value),
-        None => crate::env::remove_var("JCODE_HOME"),
+        Some(value) => crate::env::set_var("BIGT_HOME", value),
+        None => crate::env::remove_var("BIGT_HOME"),
     }
 }
 
@@ -898,9 +898,9 @@ fn open_todos_do_not_consume_the_pending_gate_digest() {
 #[test]
 fn take_run_gate_digest_consumes_the_log_and_respects_delivery() {
     let _guard = crate::storage::lock_test_env();
-    let previous_home = jcode_env::var_os("JCODE_HOME");
+    let previous_home = bigt_env::var_os("BIGT_HOME");
     let dir = tempfile::TempDir::new().expect("tempdir");
-    crate::env::set_var("JCODE_HOME", dir.path());
+    crate::env::set_var("BIGT_HOME", dir.path());
     let session = "run-gate-digest";
 
     crate::todo::append_gate_observations(
@@ -944,8 +944,8 @@ fn take_run_gate_digest_consumes_the_log_and_respects_delivery() {
     );
 
     match previous_home {
-        Some(value) => crate::env::set_var("JCODE_HOME", value),
-        None => crate::env::remove_var("JCODE_HOME"),
+        Some(value) => crate::env::set_var("BIGT_HOME", value),
+        None => crate::env::remove_var("BIGT_HOME"),
     }
 }
 
@@ -1081,20 +1081,20 @@ async fn auth_test_choice_plan_leaves_non_compat_provider_unchanged() {
 async fn auth_test_choice_plan_discovers_model_for_local_custom_compat_endpoint() {
     let _env_guard = crate::storage::lock_test_env();
     let _saved = SavedEnv::capture(&[
-        "JCODE_OPENAI_COMPAT_API_BASE",
-        "JCODE_OPENAI_COMPAT_API_KEY_NAME",
-        "JCODE_OPENAI_COMPAT_ENV_FILE",
-        "JCODE_OPENAI_COMPAT_DEFAULT_MODEL",
-        "JCODE_OPENAI_COMPAT_LOCAL_ENABLED",
-        "JCODE_OPENROUTER_API_BASE",
-        "JCODE_OPENROUTER_API_KEY_NAME",
-        "JCODE_OPENROUTER_ENV_FILE",
-        "JCODE_OPENROUTER_ALLOW_NO_AUTH",
+        "BIGT_OPENAI_COMPAT_API_BASE",
+        "BIGT_OPENAI_COMPAT_API_KEY_NAME",
+        "BIGT_OPENAI_COMPAT_ENV_FILE",
+        "BIGT_OPENAI_COMPAT_DEFAULT_MODEL",
+        "BIGT_OPENAI_COMPAT_LOCAL_ENABLED",
+        "BIGT_OPENROUTER_API_BASE",
+        "BIGT_OPENROUTER_API_KEY_NAME",
+        "BIGT_OPENROUTER_ENV_FILE",
+        "BIGT_OPENROUTER_ALLOW_NO_AUTH",
     ]);
     let api_base = spawn_single_response_http_server(200, r#"{"data":[{"id":"llama3.2"}]}"#);
-    crate::env::set_var("JCODE_OPENAI_COMPAT_API_BASE", &api_base);
-    crate::env::remove_var("JCODE_OPENAI_COMPAT_DEFAULT_MODEL");
-    crate::env::remove_var("JCODE_OPENAI_COMPAT_LOCAL_ENABLED");
+    crate::env::set_var("BIGT_OPENAI_COMPAT_API_BASE", &api_base);
+    crate::env::remove_var("BIGT_OPENAI_COMPAT_DEFAULT_MODEL");
+    crate::env::remove_var("BIGT_OPENAI_COMPAT_LOCAL_ENABLED");
     crate::provider_catalog::apply_openai_compatible_profile_env(None);
 
     let plan = auth_test_choice_plan(
@@ -1114,15 +1114,15 @@ async fn auth_test_choice_plan_discovers_model_for_local_custom_compat_endpoint(
 async fn auth_test_choice_plan_discovers_model_for_hosted_custom_compat_endpoint_with_api_key() {
     let _env_guard = crate::storage::lock_test_env();
     let _saved = SavedEnv::capture(&[
-        "JCODE_OPENAI_COMPAT_API_BASE",
-        "JCODE_OPENAI_COMPAT_API_KEY_NAME",
-        "JCODE_OPENAI_COMPAT_ENV_FILE",
-        "JCODE_OPENAI_COMPAT_DEFAULT_MODEL",
-        "JCODE_OPENAI_COMPAT_LOCAL_ENABLED",
-        "JCODE_OPENROUTER_API_BASE",
-        "JCODE_OPENROUTER_API_KEY_NAME",
-        "JCODE_OPENROUTER_ENV_FILE",
-        "JCODE_OPENROUTER_ALLOW_NO_AUTH",
+        "BIGT_OPENAI_COMPAT_API_BASE",
+        "BIGT_OPENAI_COMPAT_API_KEY_NAME",
+        "BIGT_OPENAI_COMPAT_ENV_FILE",
+        "BIGT_OPENAI_COMPAT_DEFAULT_MODEL",
+        "BIGT_OPENAI_COMPAT_LOCAL_ENABLED",
+        "BIGT_OPENROUTER_API_BASE",
+        "BIGT_OPENROUTER_API_KEY_NAME",
+        "BIGT_OPENROUTER_ENV_FILE",
+        "BIGT_OPENROUTER_ALLOW_NO_AUTH",
         "OPENAI_COMPAT_API_KEY",
         "NO_PROXY",
         "no_proxy",
@@ -1135,12 +1135,12 @@ async fn auth_test_choice_plan_discovers_model_for_hosted_custom_compat_endpoint
         200,
         r#"{"data":[{"id":"hosted-compatible-model"}]}"#,
     );
-    crate::env::set_var("JCODE_OPENAI_COMPAT_API_BASE", &api_base);
+    crate::env::set_var("BIGT_OPENAI_COMPAT_API_BASE", &api_base);
     crate::env::set_var("OPENAI_COMPAT_API_KEY", "test-key");
     crate::env::set_var("NO_PROXY", "0.0.0.0,127.0.0.1,localhost");
     crate::env::set_var("no_proxy", "0.0.0.0,127.0.0.1,localhost");
-    crate::env::remove_var("JCODE_OPENAI_COMPAT_DEFAULT_MODEL");
-    crate::env::remove_var("JCODE_OPENAI_COMPAT_LOCAL_ENABLED");
+    crate::env::remove_var("BIGT_OPENAI_COMPAT_DEFAULT_MODEL");
+    crate::env::remove_var("BIGT_OPENAI_COMPAT_LOCAL_ENABLED");
     crate::provider_catalog::apply_openai_compatible_profile_env(None);
 
     let resolved = crate::provider_catalog::resolve_openai_compatible_profile(
@@ -1167,20 +1167,20 @@ async fn auth_test_choice_plan_discovers_model_for_hosted_custom_compat_endpoint
 async fn auth_test_choice_plan_skips_local_custom_compat_endpoint_without_models() {
     let _env_guard = crate::storage::lock_test_env();
     let _saved = SavedEnv::capture(&[
-        "JCODE_OPENAI_COMPAT_API_BASE",
-        "JCODE_OPENAI_COMPAT_API_KEY_NAME",
-        "JCODE_OPENAI_COMPAT_ENV_FILE",
-        "JCODE_OPENAI_COMPAT_DEFAULT_MODEL",
-        "JCODE_OPENAI_COMPAT_LOCAL_ENABLED",
-        "JCODE_OPENROUTER_API_BASE",
-        "JCODE_OPENROUTER_API_KEY_NAME",
-        "JCODE_OPENROUTER_ENV_FILE",
-        "JCODE_OPENROUTER_ALLOW_NO_AUTH",
+        "BIGT_OPENAI_COMPAT_API_BASE",
+        "BIGT_OPENAI_COMPAT_API_KEY_NAME",
+        "BIGT_OPENAI_COMPAT_ENV_FILE",
+        "BIGT_OPENAI_COMPAT_DEFAULT_MODEL",
+        "BIGT_OPENAI_COMPAT_LOCAL_ENABLED",
+        "BIGT_OPENROUTER_API_BASE",
+        "BIGT_OPENROUTER_API_KEY_NAME",
+        "BIGT_OPENROUTER_ENV_FILE",
+        "BIGT_OPENROUTER_ALLOW_NO_AUTH",
     ]);
     let api_base = spawn_single_response_http_server(200, r#"{"data":[]}"#);
-    crate::env::set_var("JCODE_OPENAI_COMPAT_API_BASE", &api_base);
-    crate::env::remove_var("JCODE_OPENAI_COMPAT_DEFAULT_MODEL");
-    crate::env::remove_var("JCODE_OPENAI_COMPAT_LOCAL_ENABLED");
+    crate::env::set_var("BIGT_OPENAI_COMPAT_API_BASE", &api_base);
+    crate::env::remove_var("BIGT_OPENAI_COMPAT_DEFAULT_MODEL");
+    crate::env::remove_var("BIGT_OPENAI_COMPAT_LOCAL_ENABLED");
     crate::provider_catalog::apply_openai_compatible_profile_env(None);
 
     let plan = auth_test_choice_plan(
@@ -1310,16 +1310,16 @@ async fn run_delivery_pokes_once_for_goal_without_items_in_all_output_modes() {
 async fn check_followup_dispatch_all_modes(goal_only: bool) {
     let _guard = crate::storage::lock_test_env();
     let _saved = SavedEnv::capture(&[
-        "JCODE_HOME",
-        "JCODE_RUN_AUTO_POKE",
-        "JCODE_RUN_AUTO_POKE_MAX_TURNS",
+        "BIGT_HOME",
+        "BIGT_RUN_AUTO_POKE",
+        "BIGT_RUN_AUTO_POKE_MAX_TURNS",
     ]);
     let temp = tempfile::tempdir().expect("tempdir");
-    crate::env::set_var("JCODE_HOME", temp.path());
+    crate::env::set_var("BIGT_HOME", temp.path());
     // A generous global cap must not override the per-state cap.
-    crate::env::set_var("JCODE_RUN_AUTO_POKE_MAX_TURNS", "10");
+    crate::env::set_var("BIGT_RUN_AUTO_POKE_MAX_TURNS", "10");
     for enabled in [true, false] {
-        crate::env::set_var("JCODE_RUN_AUTO_POKE", if enabled { "1" } else { "0" });
+        crate::env::set_var("BIGT_RUN_AUTO_POKE", if enabled { "1" } else { "0" });
         for mode in ["plain", "capture", "ndjson"] {
             let provider: Arc<dyn Provider> = Arc::new(TestProvider);
             let registry = Registry::new(provider.clone()).await;
@@ -1380,10 +1380,10 @@ mod run_output_modes;
 #[tokio::test]
 async fn one_shot_output_modes_close_sessions_and_clear_active_pid_markers() {
     let _guard = crate::storage::lock_test_env();
-    let _saved = SavedEnv::capture(&["JCODE_HOME", "JCODE_RUN_AUTO_POKE"]);
+    let _saved = SavedEnv::capture(&["BIGT_HOME", "BIGT_RUN_AUTO_POKE"]);
     let temp = tempfile::tempdir().expect("tempdir");
-    crate::env::set_var("JCODE_HOME", temp.path());
-    crate::env::set_var("JCODE_RUN_AUTO_POKE", "0");
+    crate::env::set_var("BIGT_HOME", temp.path());
+    crate::env::set_var("BIGT_RUN_AUTO_POKE", "0");
 
     for (mode, emit_json, emit_ndjson) in [
         ("plain", false, false),
@@ -1432,10 +1432,10 @@ async fn one_shot_output_modes_close_sessions_and_clear_active_pid_markers() {
 #[tokio::test]
 async fn resumed_one_shot_closes_the_restored_session() {
     let _guard = crate::storage::lock_test_env();
-    let _saved = SavedEnv::capture(&["JCODE_HOME", "JCODE_RUN_AUTO_POKE"]);
+    let _saved = SavedEnv::capture(&["BIGT_HOME", "BIGT_RUN_AUTO_POKE"]);
     let temp = tempfile::tempdir().expect("tempdir");
-    crate::env::set_var("JCODE_HOME", temp.path());
-    crate::env::set_var("JCODE_RUN_AUTO_POKE", "0");
+    crate::env::set_var("BIGT_HOME", temp.path());
+    crate::env::set_var("BIGT_RUN_AUTO_POKE", "0");
 
     let provider: Arc<dyn Provider> = Arc::new(TestProvider);
     let registry = Registry::new(provider.clone()).await;
@@ -1486,10 +1486,10 @@ async fn resumed_one_shot_closes_the_restored_session() {
 #[tokio::test]
 async fn one_shot_cleanup_preserves_the_original_command_error() {
     let _guard = crate::storage::lock_test_env();
-    let _saved = SavedEnv::capture(&["JCODE_HOME", "JCODE_RUN_AUTO_POKE"]);
+    let _saved = SavedEnv::capture(&["BIGT_HOME", "BIGT_RUN_AUTO_POKE"]);
     let temp = tempfile::tempdir().expect("tempdir");
-    crate::env::set_var("JCODE_HOME", temp.path());
-    crate::env::set_var("JCODE_RUN_AUTO_POKE", "0");
+    crate::env::set_var("BIGT_HOME", temp.path());
+    crate::env::set_var("BIGT_RUN_AUTO_POKE", "0");
 
     for (mode, emit_json, emit_ndjson) in [
         ("plain", false, false),
@@ -1548,7 +1548,7 @@ impl SavedEnv {
         Self {
             vars: keys
                 .iter()
-                .map(|key| (key.to_string(), jcode_env::var(key).ok()))
+                .map(|key| (key.to_string(), bigt_env::var(key).ok()))
                 .collect(),
         }
     }

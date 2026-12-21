@@ -73,7 +73,7 @@ class ValidationFixtures(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             execution = Path(tmp, 'execution.json')
             execution.write_text('{"mode":"signed-and-native-verified"}')
-            env = dict(GITHUB_REPOSITORY='1jehuang/jcode', GITHUB_SHA='a' * 40,
+            env = dict(GITHUB_REPOSITORY='bigt-ai-platform/bigt', GITHUB_SHA='a' * 40,
                        GITHUB_REF='refs/heads/master', GITHUB_RUN_ID='123',
                        GITHUB_RUN_ATTEMPT='2', GITHUB_WORKFLOW='validation',
                        TRUSTED_SHA256='b' * 64, APPLE_CERTIFICATE_PASSWORD='DO-NOT-RECORD')
@@ -91,9 +91,9 @@ class ValidationFixtures(unittest.TestCase):
                                                'ABCDEFGHIJ', execution, env=env).returncode, 0)
 
     def test_reject_untrusted_dispatch_before_credentials(self):
-        for repo, ref, event in [('fork/jcode', 'refs/heads/master', 'workflow_dispatch'),
-                                 ('1jehuang/jcode', 'refs/heads/topic', 'workflow_dispatch'),
-                                 ('1jehuang/jcode', 'refs/heads/master', 'push')]:
+        for repo, ref, event in [('fork/bigt', 'refs/heads/master', 'workflow_dispatch'),
+                                 ('bigt-ai-platform/bigt', 'refs/heads/topic', 'workflow_dispatch'),
+                                 ('bigt-ai-platform/bigt', 'refs/heads/master', 'push')]:
             env = {**os.environ, 'GITHUB_REPOSITORY': repo, 'GITHUB_REF': ref,
                    'GITHUB_EVENT_NAME': event}
             result = subprocess.run(['bash', str(SCRIPT), 'sign'], env=env,

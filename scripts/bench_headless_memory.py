@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""Headless multi-turn memory benchmark: jcode vs Claude Code.
+"""Headless multi-turn memory benchmark: bigt vs Claude Code.
 
 Swarm workers run headless, so this measures what matters for swarms: total
 PSS of every process involved after N concurrent headless sessions have each
 completed K real model turns (including tool calls).
 
-By default, jcode is benchmarked with memory disabled so the numbers reflect
-normal user configuration. Pass `jcode_memory_on` explicitly to measure the
+By default, bigt is benchmarked with memory disabled so the numbers reflect
+normal user configuration. Pass `bigt_memory_on` explicitly to measure the
 extra resident footprint of the optional memory stack.
 
-jcode:  one isolated `jcode serve` daemon, N headless sessions created over the
+bigt:  one isolated `bigt serve` daemon, N headless sessions created over the
 debug socket, turns sent with `message:` commands.
 Claude: N persistent `claude -p --input-format stream-json` processes, turns
         sent as stream-json user messages.
@@ -50,7 +50,7 @@ def log(msg: str) -> None:
 
 
 # ---------------------------------------------------------------------------
-# jcode
+# bigt
 # ---------------------------------------------------------------------------
 
 def debug_cmd(sock_path: str, cmd: str, session_id: str | None = None, timeout: float = 600) -> str:
@@ -83,34 +83,34 @@ def debug_cmd(sock_path: str, cmd: str, session_id: str | None = None, timeout: 
     raise TimeoutError(cmd[:40])
 
 
-def run_jcode(sessions: int, turns: int, cwd: str, model: str, memory: bool) -> dict:
-    jcode = os.environ.get("JCODE_BENCH_BIN") or shutil.which("jcode") or str(Path.home() / ".local/bin/jcode")
-    temp_root = tempfile.mkdtemp(prefix="jcode-headless-bench-")
+def run_bigt(sessions: int, turns: int, cwd: str, model: str, memory: bool) -> dict:
+    bigt = os.environ.get("BIGT_BENCH_BIN") or shutil.which("bigt") or str(Path.home() / ".local/bin/bigt")
+    temp_root = tempfile.mkdtemp(prefix="bigt-headless-bench-")
     home = Path(temp_root) / "home"
     run = Path(temp_root) / "run"
     home.mkdir()
     run.mkdir()
-    real = Path.home() / ".jcode"
+    real = Path.home() / ".bigt"
     for name in ("auth.json", "anthropic-auth.json", "openai-auth.json", "config.toml", "models"):
         if (real / name).exists():
             (home / name).symlink_to(real / name)
     env = os.environ.copy()
     env.update(
         {
-            "JCODE_HOME": str(home),
-            "JCODE_RUNTIME_DIR": str(run),
-            "JCODE_TEMP_SERVER": "1",
-            "JCODE_SERVER_OWNER_PID": str(os.getpid()),
-            "JCODE_NO_TELEMETRY": "1",
-            "JCODE_DEBUG_CONTROL": "1",
-            "JCODE_MEMORY_ENABLED": "1" if memory else "0",
-            "JCODE_EMBEDDING_IDLE_UNLOAD_SECS": "86400",
+            "BIGT_HOME": str(home),
+            "BIGT_RUNTIME_DIR": str(run),
+            "BIGT_TEMP_SERVER": "1",
+            "BIGT_SERVER_OWNER_PID": str(os.getpid()),
+            "BIGT_NO_TELEMETRY": "1",
+            "BIGT_DEBUG_CONTROL": "1",
+            "BIGT_MEMORY_ENABLED": "1" if memory else "0",
+            "BIGT_EMBEDDING_IDLE_UNLOAD_SECS": "86400",
         }
     )
     main_sock = str(run / "bench.sock")
     dbg_sock = str(run / "bench-debug.sock")
     server = subprocess.Popen(
-        [jcode, "--no-update", "--no-selfdev", "serve", "--socket", main_sock],
+        [bigt, "--no-update", "--no-selfdev", "serve", "--socket", main_sock],
         cwd=cwd,
         env=env,
         stdin=subprocess.DEVNULL,
@@ -122,7 +122,7 @@ def run_jcode(sessions: int, turns: int, cwd: str, model: str, memory: bool) -> 
     samples = []
     try:
         if not wait_for_socket(dbg_sock, 30):
-            raise RuntimeError("jcode debug socket not ready")
+            raise RuntimeError("bigt debug socket not ready")
         ids = []
         for _ in range(sessions):
             out = debug_cmd(dbg_sock, f"create_session:{cwd}", timeout=120)
@@ -140,7 +140,7 @@ def run_jcode(sessions: int, turns: int, cwd: str, model: str, memory: bool) -> 
             embeddings_status = "memory disabled"
         time.sleep(1.0)
         samples.append(("idle", *sum_tree_pss([server.pid], [pgid])))
-        log(f"jcode sessions={sessions} idle pss={samples[-1][1]} MB")
+        log(f"bigt sessions={sessions} idle pss={samples[-1][1]} MB")
         errors: list[str] = []
         for t in range(turns):
             prompt = TURNS[t % len(TURNS)]
@@ -158,10 +158,10 @@ def run_jcode(sessions: int, turns: int, cwd: str, model: str, memory: bool) -> 
                 th.join()
             time.sleep(1.0)
             samples.append((f"turn{t + 1}", *sum_tree_pss([server.pid], [pgid])))
-            log(f"jcode sessions={sessions} turn {t + 1} pss={samples[-1][1]} MB")
-        version = subprocess.run([jcode, "--version"], capture_output=True, text=True).stdout.strip()
+            log(f"bigt sessions={sessions} turn {t + 1} pss={samples[-1][1]} MB")
+        version = subprocess.run([bigt, "--version"], capture_output=True, text=True).stdout.strip()
         checks = {"embeddings": embeddings_status}
-        dump_dir = os.environ.get("JCODE_BENCH_MEMORY_DUMP")
+        dump_dir = os.environ.get("BIGT_BENCH_MEMORY_DUMP")
         if dump_dir:
             try:
                 Path(dump_dir).mkdir(parents=True, exist_ok=True)
@@ -178,7 +178,7 @@ def run_jcode(sessions: int, turns: int, cwd: str, model: str, memory: bool) -> 
             checks["last_response"] = debug_cmd(dbg_sock, "last_response", ids[0], timeout=30)[:200]
         except Exception as exc:  # noqa: BLE001
             checks["error"] = str(exc)[:200]
-        return {"tool": "jcode (memory on)" if memory else "jcode", "sessions": sessions,
+        return {"tool": "bigt (memory on)" if memory else "bigt", "sessions": sessions,
                 "samples": samples, "errors": errors, "version": version, "checks": checks}
     finally:
         terminate_pgroup(pgid)
@@ -268,8 +268,8 @@ def run_claude(sessions: int, turns: int, cwd: str, model: str) -> dict:
 # Codex CLI, OpenCode, pi
 # ---------------------------------------------------------------------------
 #
-# These tools are authenticated from jcode's own OpenAI OAuth account
-# (~/.jcode/openai-auth.json) into a throwaway home, so the benchmark never
+# These tools are authenticated from bigt's own OpenAI OAuth account
+# (~/.bigt/openai-auth.json) into a throwaway home, so the benchmark never
 # touches the user's real ~/.codex, ~/.local/share/opencode or ~/.pi.
 
 
@@ -295,7 +295,7 @@ def provision_openai_homes(root: Path, account: str | None) -> dict[str, dict[st
         key_auth.write_text(json.dumps({"auth_mode": "apikey", "OPENAI_API_KEY": os.environ["OPENAI_API_KEY"]}))
         key_auth.chmod(0o600)
         return homes
-    data = json.loads((Path.home() / ".jcode" / "openai-auth.json").read_text())
+    data = json.loads((Path.home() / ".bigt" / "openai-auth.json").read_text())
     label = account or data.get("active_openai_account")
     acct = next(a for a in data["openai_accounts"] if a["label"] == label)
 
@@ -368,7 +368,7 @@ class CodexSession(JsonLineProc):
     def __init__(self, codex: str, cwd: str, env: dict[str, str], model: str):
         super().__init__([codex, "app-server"], cwd, env)
         self.next_id = 1
-        self.request("initialize", {"clientInfo": {"name": "jcode-bench", "version": "1"}})
+        self.request("initialize", {"clientInfo": {"name": "bigt-bench", "version": "1"}})
         self.send({"jsonrpc": "2.0", "method": "initialized"})
         res = self.request("thread/start", {"cwd": cwd, "model": model or None,
                                             "approvalPolicy": "never", "sandbox": "read-only"})
@@ -513,7 +513,7 @@ def http_json(method: str, url: str, body: dict | None = None, timeout: float = 
 
 
 def run_opencode(sessions: int, turns: int, cwd: str, model: str, env: dict[str, str], binary: str) -> dict:
-    """One `opencode serve` server hosting N sessions, the same shape as jcode's daemon."""
+    """One `opencode serve` server hosting N sessions, the same shape as bigt's daemon."""
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
         port = s.getsockname()[1]
@@ -587,12 +587,12 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--sessions", type=int, nargs="+", default=[1, 5, 10, 20])
     ap.add_argument("--turns", type=int, default=5)
-    ap.add_argument("--tools", nargs="+", default=["jcode", "claude"])
-    ap.add_argument("--jcode-model", default="claude-sonnet-4-6")
+    ap.add_argument("--tools", nargs="+", default=["bigt", "claude"])
+    ap.add_argument("--bigt-model", default="claude-sonnet-4-6")
     ap.add_argument("--claude-model", default="claude-sonnet-4-6")
     ap.add_argument("--openai-model", default="gpt-5.4",
                     help="model for codex, opencode and pi (all use ChatGPT OAuth)")
-    ap.add_argument("--openai-account", help="jcode OpenAI account label to borrow (default: active)")
+    ap.add_argument("--openai-account", help="bigt OpenAI account label to borrow (default: active)")
     ap.add_argument("--codex-bin")
     ap.add_argument("--opencode-bin")
     ap.add_argument("--pi-bin")
@@ -614,12 +614,12 @@ def main() -> int:
 def run_all(args, results: list, homes: dict[str, dict[str, str]]) -> int:
     for n in args.sessions:
         for tool in args.tools:
-            if tool == "jcode":
-                results.append(run_jcode(n, args.turns, args.cwd, args.jcode_model, memory=False))
-            elif tool == "jcode_memory_on":
-                results.append(run_jcode(n, args.turns, args.cwd, args.jcode_model, memory=True))
-            elif tool == "jcode_memory_off":
-                results.append(run_jcode(n, args.turns, args.cwd, args.jcode_model, memory=False))
+            if tool == "bigt":
+                results.append(run_bigt(n, args.turns, args.cwd, args.bigt_model, memory=False))
+            elif tool == "bigt_memory_on":
+                results.append(run_bigt(n, args.turns, args.cwd, args.bigt_model, memory=True))
+            elif tool == "bigt_memory_off":
+                results.append(run_bigt(n, args.turns, args.cwd, args.bigt_model, memory=False))
             elif tool == "claude":
                 results.append(run_claude(n, args.turns, args.cwd, args.claude_model))
             elif tool in ("codex", "opencode", "pi"):

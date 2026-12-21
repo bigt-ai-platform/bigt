@@ -3,7 +3,7 @@
   "date": "2026-12-15",
   "title": "Video attachments, spoken replies and live worker progress",
   "highlights": [
-    "Drop a video into the terminal or use `jcode run --video` to ask about a recording on supported models, with silent frame previews for ChatGPT and Codex sign-ins",
+    "Drop a video into the terminal or use `bigt run --video` to ask about a recording on supported models, with silent frame previews for ChatGPT and Codex sign-ins",
     "Turn on spoken replies in the current conversation with `/jarvis`, check readiness with `/jarvis status` and stop playback with `/jarvis off`",
     "After a network interruption, hosted sessions reconnect to the original turn and worker instead of sending your prompt or running tools again"
   ],
@@ -16,14 +16,14 @@
   ],
   "improvements": [
     "Supported OpenAI models now default to Persistent reasoning unless you choose another effort level",
-    "Jcode adds requested, necessary and directly related follow-ups to the checklist automatically and keeps optional ideas as notes",
+    "Bigt adds requested, necessary and directly related follow-ups to the checklist automatically and keeps optional ideas as notes",
     "Forked sessions keep independent copies of the todo plan and its history",
     "Account limits appear from the local cache at startup while the latest usage loads",
     "SDK clients can opt in to inline HTML previews and send images and videos together"
   ],
   "fixes": [
     "Videos saved as images by older versions are recognized when you resume, and queued prompts keep their attachments during retries",
-    "If a hosted result cannot be confirmed, Jcode explains what happened instead of suggesting you repeat an action that may have succeeded",
+    "If a hosted result cannot be confirmed, Bigt explains what happened instead of suggesting you repeat an action that may have succeeded",
     "Reordering or signing back in to a hosted account no longer redirects an active session to a different login",
     "An expired connection no longer blocks later retries, and stopping a request also stops provider retries",
     "Persistent sessions can continue after older messages have been compacted, and worker updates survive reconnects",

@@ -1,0 +1,20 @@
+[package]
+name = "bigt-tool-core"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+name = "bigt_tool_core"
+path = "src/lib.rs"
+
+[dependencies]
+anyhow = "1"
+async-trait = "0.1"
+bigt-agent-runtime = { path = "../bigt-agent-runtime" }
+bigt-message-types = { path = "../bigt-message-types" }
+bigt-tool-types = { path = "../bigt-tool-types" }
+serde_json = "1"
+tokio = { version = "1", features = ["sync"] }
+
+[lints]
+workspace = true

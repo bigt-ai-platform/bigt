@@ -205,12 +205,12 @@ pub(super) async fn start_scriptable_login(
         }
         LoginProviderTarget::Antigravity => {
             anyhow::bail!(
-                "Antigravity ACP does not support --print-auth-url or scriptable OAuth completion. Run `jcode login --provider antigravity` or `agy acp --login` interactively."
+                "Antigravity ACP does not support --print-auth-url or scriptable OAuth completion. Run `bigt login --provider antigravity` or `agy acp --login` interactively."
             )
         }
         LoginProviderTarget::Google => {
             let creds = auth::google::load_credentials().context(
-                "Google/Gmail scriptable auth requires saved OAuth credentials first. Run `jcode login --provider google` once or save google credentials manually.",
+                "Google/Gmail scriptable auth requires saved OAuth credentials first. Run `bigt login --provider google` once or save google credentials manually.",
             )?;
             let tier = options
                 .google_access_tier
@@ -320,7 +320,7 @@ pub(super) async fn start_scriptable_login(
     // provider functions. Keep stdout machine-readable and never add a QR to
     // JSON output, but offer it on stderr for human-readable headless login.
     if !options.json
-        && let Some(qr) = jcode_terminal_prompt::qr::indented_section(
+        && let Some(qr) = bigt_terminal_prompt::qr::indented_section(
             &auth_url,
             "Scan this QR on another device to sign in:",
             "    ",
@@ -362,7 +362,7 @@ pub(super) async fn complete_scriptable_login(
         }
         LoginProviderTarget::Antigravity => {
             anyhow::bail!(
-                "Antigravity ACP does not support scriptable OAuth completion. Run `jcode login --provider antigravity` or `agy acp --login` interactively."
+                "Antigravity ACP does not support scriptable OAuth completion. Run `bigt login --provider antigravity` or `agy acp --login` interactively."
             )
         }
         LoginProviderTarget::Google => {
@@ -434,7 +434,7 @@ pub(super) async fn complete_scriptable_claude_login(
             status: "authenticated",
             provider: provider_id.to_string(),
             account_label: Some(account_label.clone()),
-            credentials_path: Some(auth::claude::jcode_path()?.display().to_string()),
+            credentials_path: Some(auth::claude::bigt_path()?.display().to_string()),
             email: profile_email.clone(),
         },
     )?;
@@ -443,7 +443,7 @@ pub(super) async fn complete_scriptable_claude_login(
         eprintln!(
             "Account '{}' stored at {}",
             auth::account_store::masked_account_name(profile_email.as_deref()),
-            auth::claude::jcode_path()?.display()
+            auth::claude::bigt_path()?.display()
         );
     }
     Ok(LoginFlowOutcome::Completed)
@@ -460,14 +460,14 @@ pub(super) async fn complete_scriptable_openai_device_login(
     } = load_pending_login(&pending_path, "openai")?
     else {
         anyhow::bail!(
-            "No pending OpenAI device-code login. Start one with `jcode login --provider openai --device-code --print-auth-url`, or finish a browser login with --callback-url."
+            "No pending OpenAI device-code login. Start one with `bigt login --provider openai --device-code --print-auth-url`, or finish a browser login with --callback-url."
         );
     };
     let tokens = auth::oauth::finish_openai_device_login(&device).await?;
     auth::oauth::save_openai_tokens_for_account(&tokens, &account_label)?;
     clear_pending_login(&pending_path);
     crate::telemetry::record_auth_success(provider_id, "oauth_device_code");
-    let credentials_path = crate::storage::jcode_dir()?.join("openai-auth.json");
+    let credentials_path = crate::storage::bigt_dir()?.join("openai-auth.json");
     emit_scriptable_auth_success(
         options.json,
         ScriptableAuthSuccess {
@@ -521,7 +521,7 @@ pub(super) async fn complete_scriptable_openai_login(
     auth::oauth::save_openai_tokens_for_account(&tokens, &account_label)?;
     clear_pending_login(&pending_path);
     crate::telemetry::record_auth_success(provider_id, "oauth");
-    let credentials_path = crate::storage::jcode_dir()?.join("openai-auth.json");
+    let credentials_path = crate::storage::bigt_dir()?.join("openai-auth.json");
     emit_scriptable_auth_success(
         options.json,
         ScriptableAuthSuccess {
@@ -609,7 +609,7 @@ pub(super) async fn complete_scriptable_google_login(
         }
     };
     let creds = auth::google::load_credentials().context(
-        "Google/Gmail completion requires saved OAuth credentials first. Run `jcode login --provider google` once or save google credentials manually.",
+        "Google/Gmail completion requires saved OAuth credentials first. Run `bigt login --provider google` once or save google credentials manually.",
     )?;
     let tokens = auth::google::exchange_callback_input(
         &creds,
@@ -899,7 +899,7 @@ pub(super) fn cancel_scoped_pending_login(path: &Path) -> Result<()> {
 }
 
 pub(super) fn pending_login_dir() -> Result<PathBuf> {
-    Ok(crate::storage::jcode_dir()?.join("pending-login"))
+    Ok(crate::storage::bigt_dir()?.join("pending-login"))
 }
 
 pub(super) fn require_scriptable_input(
@@ -912,7 +912,7 @@ pub(super) fn load_pending_login(path: &Path, provider: &str) -> Result<PendingS
     check_cancellation_marker(path)?;
     if !path.exists() {
         anyhow::bail!(
-            "No pending {} login state found. Run `jcode login --provider {} --print-auth-url` first.",
+            "No pending {} login state found. Run `bigt login --provider {} --print-auth-url` first.",
             provider,
             provider
         );
@@ -929,7 +929,7 @@ pub(super) fn load_pending_login(path: &Path, provider: &str) -> Result<PendingS
         if record.expires_at_ms <= current_time_ms() {
             clear_pending_login(path);
             anyhow::bail!(
-                "Pending {} login state expired. Run `jcode login --provider {} --print-auth-url` again.",
+                "Pending {} login state expired. Run `bigt login --provider {} --print-auth-url` again.",
                 provider,
                 provider
             );
@@ -1052,14 +1052,14 @@ pub(super) fn scriptable_resume_command(
     match input_kind {
         "callback_url" => {
             format!(
-                "jcode login --provider {} --callback-url '<url-or-query>'",
+                "bigt login --provider {} --callback-url '<url-or-query>'",
                 provider
             )
         }
-        "auth_code" => format!("jcode login --provider {} --auth-code '<code>'", provider),
-        "complete" => format!("jcode login --provider {} --complete", provider),
+        "auth_code" => format!("bigt login --provider {} --auth-code '<code>'", provider),
+        "complete" => format!("bigt login --provider {} --complete", provider),
         _ => format!(
-            "jcode login --provider {} --callback-url '<url>'  # or --auth-code '<code>'",
+            "bigt login --provider {} --callback-url '<url>'  # or --auth-code '<code>'",
             provider
         ),
     }

@@ -1,6 +1,6 @@
-# jcode Docs
+# bigt Docs
 
-Reference documentation for the jcode codebase.
+Reference documentation for the bigt codebase.
 
 ## Layout
 

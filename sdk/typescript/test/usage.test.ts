@@ -1,6 +1,6 @@
 import { test, type TestContext } from "node:test";
 import assert from "node:assert/strict";
-import { JcodeClient, type ApiEvent, type UsagePricingStatus } from "../dist/index.js";
+import { BigtClient, type ApiEvent, type UsagePricingStatus } from "../dist/index.js";
 import { startMockHarness } from "./mock-harness.ts";
 
 type UsageEvent = Extract<ApiEvent, { ev: "token_usage" }>;
@@ -19,7 +19,7 @@ async function usageClient(t: TestContext, snapshots: object[]) {
     },
   });
   t.after(() => server.close());
-  const client = await JcodeClient.connect({ socketPath: server.socketPath });
+  const client = await BigtClient.connect({ socketPath: server.socketPath });
   t.after(() => client.close());
   return client;
 }
@@ -112,7 +112,7 @@ test("history returns only recorded, lossless turn estimates and normalized prom
     },
   });
   t.after(() => server.close());
-  const client = await JcodeClient.connect({ socketPath: server.socketPath });
+  const client = await BigtClient.connect({ socketPath: server.socketPath });
   t.after(() => client.close());
   const history = await client.getHistory("s1");
   assert.deepEqual(history.map((row) => row.response_stats), [

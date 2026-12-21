@@ -23,7 +23,7 @@ pub(super) fn obtain_api_key(options: &LoginOptions, display_name: &str) -> Resu
             "Invalid API key environment variable name: {}",
             name
         );
-        let key = match jcode_env::var(name) {
+        let key = match bigt_env::var(name) {
             Ok(value) => value.trim().to_string(),
             Err(_) => String::new(),
         };

@@ -116,7 +116,7 @@ test("model provider allowlist is supported and does not include unrelated OAuth
 test("private routes refuse browser origins, CORS preflights and GETs", async () => {
   const { env, queries } = setup();
   for (const path of ["", "/check"]) {
-    const origin = await call(env, base, path, { headers: { "Content-Type": "application/json", Origin: "https://jcode.sh" } });
+    const origin = await call(env, base, path, { headers: { "Content-Type": "application/json", Origin: "https://bigt.ai" } });
     assert.equal(origin.status, 403);
     assert.equal(origin.headers.get("Access-Control-Allow-Origin"), null);
     for (const method of ["OPTIONS", "GET"]) {

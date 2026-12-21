@@ -11,7 +11,7 @@ import tarfile
 import tempfile
 
 
-MEMBER = "jcode-linux-aarch64"
+MEMBER = "bigt-linux-aarch64"
 
 
 def verify(archive, version):
@@ -52,4 +52,4 @@ def verify(archive, version):
 if __name__ == "__main__":
     if len(sys.argv) != 2:
         raise SystemExit("usage: verify_preview_arm_runtime.py ARCHIVE")
-    verify(sys.argv[1], os.environ["JCODE_BUILD_SEMVER"])
+    verify(sys.argv[1], os.environ["BIGT_BUILD_SEMVER"])

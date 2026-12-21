@@ -24,7 +24,7 @@ for i in $(seq 1 "$MAX_POLLS"); do
             exit 2
         fi
     fi
-    printf 'JCODE_PROGRESS {"message":"run %s: %s","current":%d,"total":%d,"unit":"polls"}\n' \
+    printf 'BIGT_PROGRESS {"message":"run %s: %s","current":%d,"total":%d,"unit":"polls"}\n' \
         "$RUN_ID" "$line" "$i" "$MAX_POLLS"
     case "$line" in
         "completed success")

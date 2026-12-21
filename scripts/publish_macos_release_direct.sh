@@ -10,7 +10,7 @@ tag=${2-}
 repo_root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 cd "$repo_root"
 
-log_dir="${JCODE_HOME:-$HOME/.jcode}/logs"
+log_dir="${BIGT_HOME:-$HOME/.bigt}/logs"
 mkdir -p "$log_dir"
 log_file="$log_dir/macos-release.log"
 status_file="$log_dir/macos-release-status.json"
@@ -63,16 +63,16 @@ trap on_exit EXIT
 
 write_status
 
-lock_dir="${JCODE_SCRATCH_DIR:-${TMPDIR:-/tmp}}"
+lock_dir="${BIGT_SCRATCH_DIR:-${TMPDIR:-/tmp}}"
 mkdir -p "$lock_dir"
-exec 9>"$lock_dir/jcode-macos-release.lock"
+exec 9>"$lock_dir/bigt-macos-release.lock"
 flock 9
 
 export GH_HOST=github.com
 export GH_PROMPT_DISABLED=1
-repo="1jehuang/jcode"
+repo="bigt-ai-platform/bigt"
 target="aarch64-apple-darwin"
-artifact="jcode-macos-aarch64"
+artifact="bigt-macos-aarch64"
 archive="${artifact}.tar.gz"
 
 current_step="resolve_tag"
@@ -94,7 +94,7 @@ fi
 echo "Resolved tag=$tag for sha=$sha"
 write_status
 
-work=$(mktemp -d "${JCODE_SCRATCH_DIR:-${TMPDIR:-/tmp}}/jcode-macos-release.XXXXXX")
+work=$(mktemp -d "${BIGT_SCRATCH_DIR:-${TMPDIR:-/tmp}}/bigt-macos-release.XXXXXX")
 
 # A direct uploader must never mutate public releases or a different source.
 current_step="check_source"
@@ -120,23 +120,23 @@ fi
 
 current_step="build_hosted_macos_binary"
 write_status
-JCODE_BUILD_GIT_HASH=$(git rev-parse --short "$sha")
-JCODE_BUILD_GIT_DATE=$(git log -1 --format=%ci "$sha")
-JCODE_BUILD_GIT_TAG=$(git describe --tags --always "$sha")
-JCODE_BUILD_CHANGELOG_RAW=$(git log -700 --format='%h|%ct|%D|%s' "$sha")
-export JCODE_BUILD_GIT_HASH JCODE_BUILD_GIT_DATE JCODE_BUILD_GIT_TAG JCODE_BUILD_CHANGELOG_RAW
-export JCODE_BUILD_GIT_DIRTY=false
-export JCODE_BUILD_SEMVER="$tag"
-export JCODE_RELEASE_BUILD=1 JCODE_CI_BUILD=1
+BIGT_BUILD_GIT_HASH=$(git rev-parse --short "$sha")
+BIGT_BUILD_GIT_DATE=$(git log -1 --format=%ci "$sha")
+BIGT_BUILD_GIT_TAG=$(git describe --tags --always "$sha")
+BIGT_BUILD_CHANGELOG_RAW=$(git log -700 --format='%h|%ct|%D|%s' "$sha")
+export BIGT_BUILD_GIT_HASH BIGT_BUILD_GIT_DATE BIGT_BUILD_GIT_TAG BIGT_BUILD_CHANGELOG_RAW
+export BIGT_BUILD_GIT_DIRTY=false
+export BIGT_BUILD_SEMVER="$tag"
+export BIGT_RELEASE_BUILD=1 BIGT_CI_BUILD=1
 export CARGO_BUILD_RUSTC_WRAPPER=''
 export CARGO_PROFILE_RELEASE_OPT_LEVEL=3 CARGO_INCREMENTAL=0
 export JUSTRUST_REMOTE_REQUIRED=1
 
 justrust remote use hosted
-justrust build --remote --platform=macos --locked --release --target "$target" -p jcode --bin jcode
+justrust build --remote --platform=macos --locked --release --target "$target" -p bigt --bin bigt
 
 current_step="verify_macho_binary"
-binary="$repo_root/target/$target/release/jcode"
+binary="$repo_root/target/$target/release/bigt"
 [ -f "$binary" ] || { echo "Missing hosted macOS binary: $binary"; exit 1; }
 python3 - "$binary" <<'PY'
 import pathlib, struct, sys
@@ -165,6 +165,6 @@ gh release view "$tag" --repo "$repo" --json isDraft,isPrerelease,targetCommitis
 gh release upload "$tag" "$work/$archive" "$work/SHA256SUMS.macos-aarch64" --repo "$repo" --clobber
 
 publish_state="staged"
-publish_detail="staged $archive for $tag ($JCODE_BUILD_GIT_HASH); full release CI must finalize"
+publish_detail="staged $archive for $tag ($BIGT_BUILD_GIT_HASH); full release CI must finalize"
 write_status
-echo "=== $(date -Iseconds) macos-release uploaded $archive for $tag ($JCODE_BUILD_GIT_HASH) ==="
+echo "=== $(date -Iseconds) macos-release uploaded $archive for $tag ($BIGT_BUILD_GIT_HASH) ==="

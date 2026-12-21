@@ -1,4 +1,4 @@
-pub const QUIET_ENV: &str = "JCODE_QUIET";
+pub const QUIET_ENV: &str = "BIGT_QUIET";
 
 pub fn set_quiet_enabled(enabled: bool) {
     if enabled {
@@ -9,7 +9,7 @@ pub fn set_quiet_enabled(enabled: bool) {
 }
 
 pub fn quiet_enabled() -> bool {
-    jcode_env::var(QUIET_ENV)
+    bigt_env::var(QUIET_ENV)
         .map(|value| value == "1" || value.eq_ignore_ascii_case("true"))
         .unwrap_or(false)
 }

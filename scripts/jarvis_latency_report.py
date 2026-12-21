@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read local Jcode logs and summarize Jarvis delivery without printing conversation content."""
+"""Read local Bigt logs and summarize Jarvis delivery without printing conversation content."""
 import argparse
 from collections import defaultdict
 from datetime import datetime
@@ -132,11 +132,11 @@ def summarize(lines, session=None):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, epilog='A send is local submission, not proof the model received the turn. Speech enqueue and player process start do not measure audible playback. Missing markers are unavailable, not evidence of a drop. ' + CLOCK_NOTE)
-    ap.add_argument('logs', nargs='*', help='Chronological daily log files, or - for stdin (default: today’s Jcode log)')
+    ap.add_argument('logs', nargs='*', help='Chronological daily log files, or - for stdin (default: today’s Bigt log)')
     ap.add_argument('--session', help='Only show the exact local session ID')
     ap.add_argument('--json', action='store_true', help='Emit a JSON array, using null for unavailable measurements')
     args = ap.parse_args()
-    paths = args.logs or [Path(os.getenv('JCODE_HOME', Path.home() / '.jcode')) / 'logs' / f'jcode-{datetime.now():%Y-%m-%d}.log']
+    paths = args.logs or [Path(os.getenv('BIGT_HOME', Path.home() / '.bigt')) / 'logs' / f'bigt-{datetime.now():%Y-%m-%d}.log']
     def lines():
         for path in paths:
             if path == '-':

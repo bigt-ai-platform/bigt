@@ -7,14 +7,14 @@ use std::io::{self, Write};
 
 #[cfg(feature = "allocation-meter")]
 #[global_allocator]
-static ALLOC: jcode_alloc_counter::CountingAllocator = jcode_alloc_counter::CountingAllocator;
+static ALLOC: bigt_alloc_counter::CountingAllocator = bigt_alloc_counter::CountingAllocator;
 
 /// Runs `f`, returning (calls, requested bytes, retained bytes, peak live bytes).
 #[cfg(feature = "allocation-meter")]
 fn metered<R>(f: impl FnOnce() -> R) -> (R, (u64, u64, i64, i64)) {
-    jcode_alloc_counter::start_global();
+    bigt_alloc_counter::start_global();
     let result = f();
-    let m = jcode_alloc_counter::stop_global_detailed();
+    let m = bigt_alloc_counter::stop_global_detailed();
     (result, (m.counts.calls, m.counts.bytes, m.live, m.peak))
 }
 #[cfg(not(feature = "allocation-meter"))]

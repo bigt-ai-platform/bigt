@@ -16,7 +16,7 @@ class ServerlessReleaseReloadTests(unittest.TestCase):
         workflow = WORKFLOW.read_text()
         job, steps = workflow.split('    steps:\n', 1)
         self.assertNotIn('    if:', job)
-        self.assertIn('      ADMIN_TOKEN: ${{ secrets.JCODE_SERVERLESS_ADMIN_TOKEN }}', job)
+        self.assertIn('      ADMIN_TOKEN: ${{ secrets.BIGT_SERVERLESS_ADMIN_TOKEN }}', job)
         self.assertIn("        if: ${{ env.ADMIN_TOKEN != '' }}", steps)
         self.assertIn('types: [published]', workflow)
 
@@ -42,7 +42,7 @@ class ServerlessReleaseReloadTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             args = json.loads(calls.read_text())
             self.assertEqual(json.loads(args[args.index('-d') + 1]), {'release_tag': tag})
-            self.assertIn('X-Jcode-Admin-Token: test-token', args)
+            self.assertIn('X-Bigt-Admin-Token: test-token', args)
             self.assertEqual(args[-1], 'https://invalid.example/v1/admin/reload')
             self.assertFalse((root / 'must-not-exist').exists())
 

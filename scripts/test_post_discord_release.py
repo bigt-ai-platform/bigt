@@ -56,11 +56,11 @@ class DiscordReleaseTests(unittest.TestCase):
         format_notes = lambda body: MODULE.format_message(tag=tag, name='', body=body, url='https://example.org/download')
         msg = format_notes('## Highlights\n- Captions update as you speak.\n- Configure the push-to-talk key.\n\n<!-- marker -->')
         self.assertIn('**What changed**\n- Captions update as you speak.\n- Configure the push-to-talk key.', msg)
-        self.assertIn('curl -fsSL https://jcode.sh/install | bash -s -- --prerelease', msg)
+        self.assertIn('curl -fsSL https://s3.bigt.ai/apps/bigt/install.sh | bash -s -- --prerelease', msg)
         self.assertTrue(msg.endswith('[Download & release notes](<https://example.org/download>)'))
         self.assertNotIn('marker', msg)
         self.assertNotIn('What changed', format_notes('Older build without highlights.'))
-        comparison = 'https://github.com/1jehuang/jcode/compare/' + '0' * 40 + '...' + 'ab' * 20
+        comparison = 'https://github.com/bigt-ai-platform/bigt/compare/' + '0' * 40 + '...' + 'ab' * 20
         self.assertIn(f'[All 19 commits](<{comparison}>)', format_notes(f'## Bundled changes\n\n[View all 19 commits]({comparison})'))
         self.assertLessEqual(len(format_notes('## Highlights\n' + ('- ' + '🙂' * 300 + '\n') * 8).encode('utf-16-le')) // 2, 2000)
 
@@ -215,7 +215,7 @@ class DiscordReleaseTests(unittest.TestCase):
             url="https://example.test/releases/preview.12",
         )
         self.assertEqual(message, (
-            "**jcode v1.0.0-preview.12** (preview) https://example.test/releases/preview.12\n"
+            "**bigt v1.0.0-preview.12** (preview) https://example.test/releases/preview.12\n"
             "- Fix picker\n- feat: see <https://x.test/y>"))
         self.assertEqual(len(re.findall(r"(?<!<)https?://", message)), 1)
 
@@ -226,7 +226,7 @@ class DiscordReleaseTests(unittest.TestCase):
                     tag="v1.0.0-preview.12", name="Preview", body=body,
                     url="https://example.test/preview",
                 )
-                self.assertEqual(message, "**jcode v1.0.0-preview.12** (preview) https://example.test/preview")
+                self.assertEqual(message, "**bigt v1.0.0-preview.12** (preview) https://example.test/preview")
 
     def test_preview_long_commit_list_is_truncated(self) -> None:
         for url in ("https://example.test/preview", "https://example.test/" + "x" * 10_000):
@@ -264,10 +264,10 @@ class DiscordReleaseTests(unittest.TestCase):
 
 Fast startup.
 
-<!-- jcode-platform-availability:start -->
+<!-- bigt-platform-availability:start -->
 ## Platform availability
 - Linux: available
-<!-- jcode-platform-availability:end -->
+<!-- bigt-platform-availability:end -->
 """
         message = MODULE.format_message(
             tag="v0.52.0",
@@ -286,7 +286,7 @@ Fast startup.
         self.assertTrue(message.endswith(f"… (full notes: <{url}>)"))
 
     def test_marker_is_tag_specific(self) -> None:
-        body = "notes\n\n<!-- jcode-discord-announced:v0.52.0 -->\n"
+        body = "notes\n\n<!-- bigt-discord-announced:v0.52.0 -->\n"
         self.assertTrue(MODULE.already_announced(body, "v0.52.0"))
         self.assertFalse(MODULE.already_announced(body, "v0.53.0"))
 
@@ -336,7 +336,7 @@ Fast startup.
         release = {
             "id": 52,
             "name": "v0.52.0",
-            "body": "notes\n<!-- jcode-discord-announced:v0.52.0 -->",
+            "body": "notes\n<!-- bigt-discord-announced:v0.52.0 -->",
             "html_url": "https://example.test/v0.52.0",
             "draft": False,
         }
@@ -388,7 +388,7 @@ Fast startup.
         base = "0" * 40
         sha = "ab" * 20
         tag = f"selfdev-linux-{sha}"
-        compare = f"https://github.com/1jehuang/jcode/compare/{base}...{sha}"
+        compare = f"https://github.com/bigt-ai-platform/bigt/compare/{base}...{sha}"
         long_highlight = (
             "Antigravity: support reasoning effort switching (low/medium/high/xhigh/swarm) "
             "via sibling model tiers, default to gemini-4-neon-low, and present Google login "
@@ -398,7 +398,7 @@ Fast startup.
             f"Portable Linux x86_64 self-dev build of {sha}.\n\n"
             "## Highlights\n\n"
             f"- {long_highlight}\n"
-            r"- TUI &amp; diagnostics: \`jcode login\` &amp; auth\_remote improvements @everyone https://example.test/doc" + "\n"
+            r"- TUI &amp; diagnostics: \`bigt login\` &amp; auth\_remote improvements @everyone https://example.test/doc" + "\n"
             "- Third highlight\n"
             "- Fourth highlight\n"
             "- Fifth highlight that must not be dropped\n"
@@ -415,7 +415,7 @@ Fast startup.
         )
         self.assertLessEqual(MODULE.utf16_len(msg), MODULE.DISCORD_LIMIT)
         self.assertIn(long_highlight, msg)
-        self.assertIn("TUI & diagnostics: `jcode login` & auth_remote improvements ＠everyone <https://example.test/doc>", msg)
+        self.assertIn("TUI & diagnostics: `bigt login` & auth_remote improvements ＠everyone <https://example.test/doc>", msg)
         self.assertNotIn("&amp;", msg)
         self.assertNotIn(r"\`", msg)
         self.assertNotIn(r"\_", msg)
@@ -446,7 +446,7 @@ Fast startup.
             discord_file.write_text(
                 json.dumps({
                     "changelog_sha256": "0" * 64,
-                    "messages": ["# jcode v9.0.0\n\nStale single bullet."],
+                    "messages": ["# bigt v9.0.0\n\nStale single bullet."],
                 }),
                 encoding="utf-8",
             )
@@ -458,14 +458,14 @@ Fast startup.
             discord_file.write_text(
                 json.dumps({
                     "changelog_sha256": matching_sha,
-                    "messages": ["# jcode v9.0.0\n\nComplete summary."],
+                    "messages": ["# bigt v9.0.0\n\nComplete summary."],
                 }),
                 encoding="utf-8",
             )
             with mock.patch.object(MODULE, "ANNOUNCEMENT_DIR", discord_dir):
                 self.assertEqual(
                     MODULE.load_announcement("v9.0.0"),
-                    ["# jcode v9.0.0\n\nComplete summary."],
+                    ["# bigt v9.0.0\n\nComplete summary."],
                 )
 
             # 2. Legacy plain-list announcement is rejected when git history shows
@@ -482,13 +482,13 @@ Fast startup.
             git("init", "-q")
             git("config", "user.name", "Fixture")
             git("config", "user.email", "fixture@example.invalid")
-            discord_file.write_text('["# jcode v9.0.0\\n\\nOld summary."]', encoding="utf-8")
+            discord_file.write_text('["# bigt v9.0.0\\n\\nOld summary."]', encoding="utf-8")
             git("add", ".")
             git("commit", "-qm", "initial release notes")
             with mock.patch.object(MODULE, "ANNOUNCEMENT_DIR", discord_dir):
                 self.assertEqual(
                     MODULE.load_announcement("v9.0.0"),
-                    ["# jcode v9.0.0\n\nOld summary."],
+                    ["# bigt v9.0.0\n\nOld summary."],
                 )
 
             # Update only changelog/v9.0.0.json in a newer commit.
@@ -499,25 +499,25 @@ Fast startup.
                 self.assertIsNone(MODULE.load_announcement("v9.0.0"))
 
             # Updating discord override in a newer commit makes it valid again.
-            discord_file.write_text('["# jcode v9.0.0\\n\\nUpdated summary."]', encoding="utf-8")
+            discord_file.write_text('["# bigt v9.0.0\\n\\nUpdated summary."]', encoding="utf-8")
             git("add", "discord/v9.0.0.json")
             git("commit", "-qm", "sync discord override")
             with mock.patch.object(MODULE, "ANNOUNCEMENT_DIR", discord_dir):
                 self.assertEqual(
                     MODULE.load_announcement("v9.0.0"),
-                    ["# jcode v9.0.0\n\nUpdated summary."],
+                    ["# bigt v9.0.0\n\nUpdated summary."],
                 )
 
     def test_stable_message_strips_discord_markers_and_truncates_utf16_on_line_boundary(self) -> None:
-        url = "https://github.com/1jehuang/jcode/releases/tag/v1.0.9"
+        url = "https://github.com/bigt-ai-platform/bigt/releases/tag/v1.0.9"
         body = (
             "### Highlights\n"
             "- Feature A 🙂\n\n"
-            "<!-- jcode-discord-part:v1.0.9:deadbeef:1:sent:123 -->\n"
-            "<!-- jcode-discord-announced:v1.0.9 -->\n"
+            "<!-- bigt-discord-part:v1.0.9:deadbeef:1:sent:123 -->\n"
+            "<!-- bigt-discord-announced:v1.0.9 -->\n"
         )
         short = MODULE.format_message(tag="v1.0.9", name="v1.0.9", body=body, url=url)
-        self.assertNotIn("jcode-discord-", short)
+        self.assertNotIn("bigt-discord-", short)
         self.assertIn("- Feature A 🙂", short)
 
         long_body = "\n".join(f"- Bullet {i}: " + ("🙂" * 40) for i in range(40))
@@ -587,16 +587,16 @@ Fast startup.
     def test_stable_full_changelog_url_is_wrapped_to_suppress_embeds(self) -> None:
         body = (
             "### Fixes\n\n- Fix a bug.\n\n"
-            "**Full changelog**: https://github.com/1jehuang/jcode/compare/v1.0.1...v1.0.3\n"
+            "**Full changelog**: https://github.com/bigt-ai-platform/bigt/compare/v1.0.1...v1.0.3\n"
         )
         msg = MODULE.format_message(
             tag="v1.0.3",
             name="v1.0.3",
             body=body,
-            url="https://github.com/1jehuang/jcode/releases/tag/v1.0.3",
+            url="https://github.com/bigt-ai-platform/bigt/releases/tag/v1.0.3",
         )
         self.assertIn(
-            "**Full changelog**: <https://github.com/1jehuang/jcode/compare/v1.0.1...v1.0.3>",
+            "**Full changelog**: <https://github.com/bigt-ai-platform/bigt/compare/v1.0.1...v1.0.3>",
             msg,
         )
 
@@ -608,17 +608,17 @@ Fast startup.
             "## Highlights\n\n"
             "- " + " ".join(f"`token-{i}`" for i in range(60)) + "\n\n"
             "## Bundled changes\n\n"
-            f"[View all 1 commit](https://github.com/1jehuang/jcode/compare/{prev}...{sha})\n"
+            f"[View all 1 commit](https://github.com/bigt-ai-platform/bigt/compare/{prev}...{sha})\n"
             "- fix: single commit\n"
         )
         msg = MODULE.format_message(
             tag=tag,
             name=tag,
             body=body,
-            url=f"https://github.com/1jehuang/jcode/releases/tag/{tag}",
+            url=f"https://github.com/bigt-ai-platform/bigt/releases/tag/{tag}",
         )
         self.assertIn(
-            f"[1 commit](<https://github.com/1jehuang/jcode/compare/{prev}...{sha}>)",
+            f"[1 commit](<https://github.com/bigt-ai-platform/bigt/compare/{prev}...{sha}>)",
             msg,
         )
         highlight_line = msg.split("**What changed**\n", 1)[1].splitlines()[0]
@@ -633,27 +633,27 @@ Fast startup.
     def test_selfdev_header_includes_version_from_title_or_cargo_toml(self) -> None:
         sha = "1" * 40
         tag = f"selfdev-linux-{sha}"
-        url = f"https://github.com/1jehuang/jcode/releases/tag/{tag}"
+        url = f"https://github.com/bigt-ai-platform/bigt/releases/tag/{tag}"
         msg = MODULE.format_message(
             tag=tag,
-            name=f"jcode v1.0.3-dev · Linux prerelease · {sha[:9]}",
+            name=f"bigt v1.0.3-dev · Linux prerelease · {sha[:9]}",
             body="## Highlights\n- Stream thoughts live\n",
             url=url,
         )
-        self.assertEqual(msg.splitlines()[0], "## jcode v1.0.3-dev · Linux prerelease")
+        self.assertEqual(msg.splitlines()[0], "## bigt v1.0.3-dev · Linux prerelease")
 
         # When title has no version, fall back to Cargo.toml at the commit SHA.
         head_sha = MODULE.subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
         head_tag = f"selfdev-linux-{head_sha}"
         head_msg = MODULE.format_message(
             tag=head_tag,
-            name=f"jcode Linux prerelease · {head_sha[:9]}",
+            name=f"bigt Linux prerelease · {head_sha[:9]}",
             body="## Highlights\n- Stream thoughts live\n",
-            url=f"https://github.com/1jehuang/jcode/releases/tag/{head_tag}",
+            url=f"https://github.com/bigt-ai-platform/bigt/releases/tag/{head_tag}",
         )
         self.assertRegex(
             head_msg.splitlines()[0],
-            r"^## jcode v\d+\.\d+\.\d+-dev · Linux prerelease$",
+            r"^## bigt v\d+\.\d+\.\d+-dev · Linux prerelease$",
         )
 
     def test_selfdev_splits_visual_and_non_visual_highlights(self) -> None:
@@ -661,13 +661,13 @@ Fast startup.
         tag = f"selfdev-linux-{sha}"
         msg = MODULE.format_message(
             tag=tag,
-            name=f"jcode v1.0.3-dev · Linux prerelease · {sha[:9]}",
+            name=f"bigt v1.0.3-dev · Linux prerelease · {sha[:9]}",
             body=(
                 "## Highlights\n"
                 "- Unify collapsible OAuth progress card in the TUI onboarding flow\n"
                 "- Stream Gemini thought summaries live over SSE\n"
             ),
-            url=f"https://github.com/1jehuang/jcode/releases/tag/{tag}",
+            url=f"https://github.com/bigt-ai-platform/bigt/releases/tag/{tag}",
         )
         self.assertIn("**Visual & UI**\n- Unify collapsible OAuth progress card", msg)
         self.assertIn("**What changed**\n- Stream Gemini thought summaries live over SSE", msg)
@@ -719,13 +719,13 @@ Fast startup.
                     MODULE.load_announcement_parts("v1.0.5")
 
     def test_long_stable_release_posts_one_digest_and_link(self) -> None:
-        url = "https://github.com/1jehuang/jcode/releases/tag/v0.96.0"
+        url = "https://github.com/bigt-ai-platform/bigt/releases/tag/v0.96.0"
         body = (
             "### Highlights\n\n"
             + "\n".join(f"- Highlight item {i}: " + ("important detail " * 10) for i in range(8))
             + "\n\n### Fixes\n\n"
             + "\n".join(f"- Fix item {i}: " + ("bugfix explanation " * 10) for i in range(10))
-            + "\n\n**Full changelog**: https://github.com/1jehuang/jcode/compare/v0.95.0...v0.96.0\n"
+            + "\n\n**Full changelog**: https://github.com/bigt-ai-platform/bigt/compare/v0.95.0...v0.96.0\n"
         )
         release, posts, _, request = self.announcement_http()
         release["body"] = body
@@ -759,7 +759,7 @@ Fast startup.
     def test_real_four_part_release_ships_all_comparisons_in_one_request(self) -> None:
         tag = "v1.10.0"
         release, posts, _, request = self.announcement_http()
-        release["html_url"] = f"https://github.com/1jehuang/jcode/releases/tag/{tag}"
+        release["html_url"] = f"https://github.com/bigt-ai-platform/bigt/releases/tag/{tag}"
         parts = MODULE.load_announcement_parts(tag)
         self.assertEqual(len(parts), 4)
         expected = [path.read_bytes() for _, paths in parts for path in paths]
@@ -769,7 +769,7 @@ Fast startup.
             self.assertIsNone(self.run_announcement(tag))
         self.assertEqual(len(posts), 1)
         post = posts[0]
-        self.assertIn("# jcode v1.10.0", post["content"])
+        self.assertIn("# bigt v1.10.0", post["content"])
         self.assertIn(release["html_url"], post["content"])
         self.assertNotIn("(continued)", post["content"])
         self.assertLessEqual(MODULE.utf16_len(post["content"]), MODULE.DISCORD_LIMIT)
@@ -804,7 +804,7 @@ Fast startup.
                 ["git", "rev-parse", "HEAD"], cwd=repo, text=True
             ).strip()
 
-            body = f"Compare: https://github.com/1jehuang/jcode/compare/{prev_sha}...{head_sha}"
+            body = f"Compare: https://github.com/bigt-ai-platform/bigt/compare/{prev_sha}...{head_sha}"
             found = MODULE.discover_selfdev_attachments(
                 tag=f"selfdev-linux-{head_sha}",
                 body=body,

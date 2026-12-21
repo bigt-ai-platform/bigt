@@ -16,12 +16,12 @@ fn user_texts(session: &crate::session::Session) -> impl Iterator<Item = &str> {
 async fn run_legacy_related_directions_do_not_add_turns_in_all_output_modes() {
     let _guard = crate::storage::lock_test_env();
     let _saved = SavedEnv::capture(&[
-        "JCODE_HOME",
-        "JCODE_RUN_AUTO_POKE",
-        "JCODE_RUN_AUTO_POKE_MAX_TURNS",
+        "BIGT_HOME",
+        "BIGT_RUN_AUTO_POKE",
+        "BIGT_RUN_AUTO_POKE_MAX_TURNS",
     ]);
     let home = tempfile::tempdir().unwrap();
-    crate::env::set_var("JCODE_HOME", home.path());
+    crate::env::set_var("BIGT_HOME", home.path());
     let todos = [test_todo(
         "ship",
         "completed",
@@ -56,8 +56,8 @@ async fn run_legacy_related_directions_do_not_add_turns_in_all_output_modes() {
         ("1", "4", &todos, &blocked[..], None),
         ("1", "2", &pending, &[][..], Some(incomplete.as_str())),
     ] {
-        crate::env::set_var("JCODE_RUN_AUTO_POKE", enabled);
-        crate::env::set_var("JCODE_RUN_AUTO_POKE_MAX_TURNS", max_turns);
+        crate::env::set_var("BIGT_RUN_AUTO_POKE", enabled);
+        crate::env::set_var("BIGT_RUN_AUTO_POKE_MAX_TURNS", max_turns);
         for mode in ["plain", "capture", "ndjson"] {
             let provider: Arc<dyn Provider> = Arc::new(TestProvider);
             let registry = Registry::new(provider.clone()).await;
@@ -104,15 +104,15 @@ async fn run_legacy_related_directions_do_not_add_turns_in_all_output_modes() {
 async fn two_tool_free_pokes_stop_in_all_output_modes() {
     let _guard = crate::storage::lock_test_env();
     let _saved = SavedEnv::capture(&[
-        "JCODE_HOME",
-        "JCODE_RUN_AUTO_POKE",
-        "JCODE_RUN_AUTO_POKE_MAX_TURNS",
+        "BIGT_HOME",
+        "BIGT_RUN_AUTO_POKE",
+        "BIGT_RUN_AUTO_POKE_MAX_TURNS",
     ]);
     let home = tempfile::tempdir().unwrap();
-    crate::env::set_var("JCODE_HOME", home.path());
-    crate::env::set_var("JCODE_RUN_AUTO_POKE", "1");
+    crate::env::set_var("BIGT_HOME", home.path());
+    crate::env::set_var("BIGT_RUN_AUTO_POKE", "1");
     // Bound a regression without letting the ordinary turn limit mask it.
-    crate::env::set_var("JCODE_RUN_AUTO_POKE_MAX_TURNS", "6");
+    crate::env::set_var("BIGT_RUN_AUTO_POKE_MAX_TURNS", "6");
     for mode in ["plain", "capture", "ndjson"] {
         let provider: Arc<dyn Provider> = Arc::new(TestProvider);
         let mut agent = crate::agent::Agent::new(provider.clone(), Registry::empty());
@@ -143,14 +143,14 @@ async fn two_tool_free_pokes_stop_in_all_output_modes() {
 async fn run_video_attaches_once_in_all_output_modes() {
     let _guard = crate::storage::lock_test_env();
     let _saved = SavedEnv::capture(&[
-        "JCODE_HOME",
-        "JCODE_RUN_AUTO_POKE",
-        "JCODE_RUN_AUTO_POKE_MAX_TURNS",
+        "BIGT_HOME",
+        "BIGT_RUN_AUTO_POKE",
+        "BIGT_RUN_AUTO_POKE_MAX_TURNS",
     ]);
     let home = tempfile::tempdir().unwrap();
-    crate::env::set_var("JCODE_HOME", home.path());
-    crate::env::set_var("JCODE_RUN_AUTO_POKE", "1");
-    crate::env::set_var("JCODE_RUN_AUTO_POKE_MAX_TURNS", "2");
+    crate::env::set_var("BIGT_HOME", home.path());
+    crate::env::set_var("BIGT_RUN_AUTO_POKE", "1");
+    crate::env::set_var("BIGT_RUN_AUTO_POKE_MAX_TURNS", "2");
     let video = home.path().join("demo.mp4");
     assert!(RunPrompt::load("watch", std::slice::from_ref(&video)).is_err());
     std::fs::write(&video, b"\0\0\0\x18ftypisom\0\0\0\0isommp42").unwrap();
@@ -206,14 +206,14 @@ async fn run_video_attaches_once_in_all_output_modes() {
 async fn run_dependency_resumes_same_session_in_all_output_modes() {
     let _guard = crate::storage::lock_test_env();
     let _saved = SavedEnv::capture(&[
-        "JCODE_HOME",
-        "JCODE_RUN_AUTO_POKE",
-        "JCODE_RUN_AUTO_POKE_MAX_TURNS",
+        "BIGT_HOME",
+        "BIGT_RUN_AUTO_POKE",
+        "BIGT_RUN_AUTO_POKE_MAX_TURNS",
     ]);
     let temp = tempfile::tempdir().unwrap();
-    crate::env::set_var("JCODE_HOME", temp.path());
-    crate::env::set_var("JCODE_RUN_AUTO_POKE", "1");
-    crate::env::set_var("JCODE_RUN_AUTO_POKE_MAX_TURNS", "2");
+    crate::env::set_var("BIGT_HOME", temp.path());
+    crate::env::set_var("BIGT_RUN_AUTO_POKE", "1");
+    crate::env::set_var("BIGT_RUN_AUTO_POKE_MAX_TURNS", "2");
     for (mode, json, ndjson) in [
         ("plain", false, false),
         ("capture", true, false),

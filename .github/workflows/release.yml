@@ -1,7 +1,7 @@
 name: Release
 
 env:
-  JCODE_CI: "1"
+  BIGT_CI: "1"
   RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
   RELEASE_REPAIR: ${{ inputs.recovery || 'none' }}
   # Dry runs build and package every platform from an existing tag but never
@@ -65,7 +65,7 @@ jobs:
     # transitively, so gating this one job skips the whole workflow: a skipped
     # dependency skips its dependents. Preview tags are excluded at the trigger
     # and here as defense in depth, including manual dispatch.
-    if: github.repository == '1jehuang/jcode' && !contains(inputs.tag || github.ref_name, '-preview.')
+    if: github.repository == 'bigt-ai-platform/bigt' && !contains(inputs.tag || github.ref_name, '-preview.')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     outputs:
@@ -219,9 +219,9 @@ jobs:
       - name: Check and test exact repaired companion source
         shell: pwsh
         run: |
-          & justrust check --local --locked -p jcode-companion --target ${{ matrix.target }}
+          & justrust check --local --locked -p bigt-companion --target ${{ matrix.target }}
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          & justrust test --local --locked -p jcode-companion --lib --target ${{ matrix.target }}
+          & justrust test --local --locked -p bigt-companion --lib --target ${{ matrix.target }}
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Verify preflight preserved Cargo.lock
         shell: bash
@@ -250,13 +250,13 @@ jobs:
           # Linux builds run on justrust hosted (build-linux-hosted below).
           - os: macos-latest
             target: aarch64-apple-darwin
-            artifact: jcode-macos-aarch64
+            artifact: bigt-macos-aarch64
           - # Cross-compile on Apple Silicon: the Intel runner is roughly 2x
             # slower and was the release critical path. Apple's toolchain
             # targets x86_64 natively, so the output matches a native build.
             os: macos-latest
             target: x86_64-apple-darwin
-            artifact: jcode-macos-x86_64
+            artifact: bigt-macos-x86_64
 
     steps:
       - uses: actions/checkout@v4
@@ -303,9 +303,9 @@ jobs:
           fi
           justrust build --local --locked --release --target ${{ matrix.target }}
         env:
-          JCODE_RELEASE_BUILD: "1"
-          JCODE_CI_BUILD: "1"
-          JCODE_BUILD_SEMVER: ${{ env.RELEASE_TAG }}
+          BIGT_RELEASE_BUILD: "1"
+          BIGT_CI_BUILD: "1"
+          BIGT_BUILD_SEMVER: ${{ env.RELEASE_TAG }}
 
       - name: Verify release build preserved Cargo.lock
         shell: bash
@@ -314,17 +314,17 @@ jobs:
       - name: Package binary
         run: |
           mkdir -p dist
-          cp target/${{ matrix.target }}/release/jcode dist/${{ matrix.artifact }}
+          cp target/${{ matrix.target }}/release/bigt dist/${{ matrix.artifact }}
           chmod +x dist/${{ matrix.artifact }}
           if [ "$RUNNER_OS" = "macOS" ]; then
             # The linker's ad-hoc signature uses cargo's hashed output name
-            # (`jcode-<hash>`) as the code-signing identifier, so every release
+            # (`bigt-<hash>`) as the code-signing identifier, so every release
             # looked like a different program. macOS Tahoe's "Allow in the Menu
             # Bar" keys unbundled executables on that identity, which added a new
-            # jcode toggle per update and reset the menu bar item's placement
+            # bigt toggle per update and reset the menu bar item's placement
             # (#621). Re-sign ad-hoc with a stable identifier.
-            codesign --force --sign - --identifier com.jcode.cli dist/${{ matrix.artifact }}
-            codesign -dv dist/${{ matrix.artifact }} 2>&1 | grep -qx 'Identifier=com.jcode.cli'
+            codesign --force --sign - --identifier com.bigt.cli dist/${{ matrix.artifact }}
+            codesign -dv dist/${{ matrix.artifact }} 2>&1 | grep -qx 'Identifier=com.bigt.cli'
           fi
           cd dist && tar czf ${{ matrix.artifact }}.tar.gz ${{ matrix.artifact }}
 
@@ -363,9 +363,9 @@ jobs:
       matrix:
         include:
           - target: x86_64-unknown-linux-gnu
-            artifact: jcode-linux-x86_64
+            artifact: bigt-linux-x86_64
           - target: aarch64-unknown-linux-gnu
-            artifact: jcode-linux-aarch64
+            artifact: bigt-linux-aarch64
     steps:
       - uses: actions/checkout@v4
         with:
@@ -404,11 +404,11 @@ jobs:
       - name: Build on justrust hosted
         shell: bash
         env:
-          JCODE_API_KEY: ${{ secrets.JUSTRUST_API_KEY }}
-          JCODE_BUILD_SEMVER: ${{ env.RELEASE_TAG }}
+          BIGT_API_KEY: ${{ secrets.JUSTRUST_API_KEY }}
+          BIGT_BUILD_SEMVER: ${{ env.RELEASE_TAG }}
         run: |
           set -euo pipefail
-          test -n "$JCODE_API_KEY" || { echo 'JUSTRUST_API_KEY is required for hosted Linux builds' >&2; exit 1; }
+          test -n "$BIGT_API_KEY" || { echo 'JUSTRUST_API_KEY is required for hosted Linux builds' >&2; exit 1; }
           bash scripts/build_preview_linux_hosted.sh "${{ matrix.target }}"
 
       - name: Verify release build preserved Cargo.lock
@@ -421,8 +421,8 @@ jobs:
         run: |
           set -euo pipefail
           bash scripts/package_preview_linux_hosted.sh
-          dist/jcode-linux-x86_64 --no-update --no-selfdev --version | tee "$RUNNER_TEMP/version.txt"
-          grep -F "jcode ${RELEASE_TAG} " "$RUNNER_TEMP/version.txt"
+          dist/bigt-linux-x86_64 --no-update --no-selfdev --version | tee "$RUNNER_TEMP/version.txt"
+          grep -F "bigt ${RELEASE_TAG} " "$RUNNER_TEMP/version.txt"
 
       - name: Package ARM64 (runtime acceptance runs on native ARM)
         if: matrix.target == 'aarch64-unknown-linux-gnu'
@@ -430,9 +430,9 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p dist
-          cp target/aarch64-unknown-linux-gnu/release/jcode dist/jcode-linux-aarch64
-          chmod 755 dist/jcode-linux-aarch64
-          tar czf dist/jcode-linux-aarch64.tar.gz -C dist jcode-linux-aarch64
+          cp target/aarch64-unknown-linux-gnu/release/bigt dist/bigt-linux-aarch64
+          chmod 755 dist/bigt-linux-aarch64
+          tar czf dist/bigt-linux-aarch64.tar.gz -C dist bigt-linux-aarch64
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
@@ -465,20 +465,20 @@ jobs:
       # Consume the exact hosted upload. No hosted credentials enter this job.
       - uses: actions/download-artifact@v4
         with:
-          name: jcode-linux-aarch64
+          name: bigt-linux-aarch64
           path: dist
       - name: Verify uploaded ARM archive on native Ubuntu 24.04
         shell: bash
         env:
-          JCODE_BUILD_SEMVER: ${{ env.RELEASE_TAG }}
-        run: python3 scripts/verify_preview_arm_runtime.py dist/jcode-linux-aarch64.tar.gz
+          BIGT_BUILD_SEMVER: ${{ env.RELEASE_TAG }}
+        run: python3 scripts/verify_preview_arm_runtime.py dist/bigt-linux-aarch64.tar.gz
       - name: Publish asset to release
         if: env.DRY_RUN != 'true'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release upload "${RELEASE_TAG}" dist/jcode-linux-aarch64.tar.gz --clobber
+          gh release upload "${RELEASE_TAG}" dist/bigt-linux-aarch64.tar.gz --clobber
           bash scripts/release_refresh_checksums.sh "${RELEASE_TAG}"
 
   build-windows:
@@ -502,11 +502,11 @@ jobs:
         include:
           - os: windows-latest
             target: x86_64-pc-windows-msvc
-            artifact: jcode-windows-x86_64
+            artifact: bigt-windows-x86_64
             unsigned_artifact: windows-unsigned-x86_64
           - os: windows-11-arm
             target: aarch64-pc-windows-msvc
-            artifact: jcode-windows-aarch64
+            artifact: bigt-windows-aarch64
             unsigned_artifact: windows-unsigned-aarch64
             cargo_args: "--no-default-features --features pdf"
 
@@ -571,9 +571,9 @@ jobs:
           & justrust @cargoArgs
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
         env:
-          JCODE_RELEASE_BUILD: "1"
-          JCODE_CI_BUILD: "1"
-          JCODE_BUILD_SEMVER: ${{ env.RELEASE_TAG }}
+          BIGT_RELEASE_BUILD: "1"
+          BIGT_CI_BUILD: "1"
+          BIGT_BUILD_SEMVER: ${{ env.RELEASE_TAG }}
 
       - name: Verify release build preserved Cargo.lock
         shell: bash
@@ -582,7 +582,7 @@ jobs:
       - name: Verify built Windows binary launches
         shell: pwsh
         run: |
-          & "target/${{ matrix.target }}/release/jcode.exe" --version
+          & "target/${{ matrix.target }}/release/bigt.exe" --version
           if ($LASTEXITCODE -ne 0) {
             throw "Built Windows binary failed to run --version"
           }
@@ -591,14 +591,14 @@ jobs:
         shell: pwsh
         run: |
           & ./.github/scripts/verify_windows_install.ps1 `
-            -ArtifactExePath "target/${{ matrix.target }}/release/jcode.exe" `
+            -ArtifactExePath "target/${{ matrix.target }}/release/bigt.exe" `
             -Version "${{ env.RELEASE_TAG }}"
 
       - name: Stage unsigned binary for signing
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path dist | Out-Null
-          Copy-Item "target/${{ matrix.target }}/release/jcode.exe" "dist/${{ matrix.artifact }}.exe"
+          Copy-Item "target/${{ matrix.target }}/release/bigt.exe" "dist/${{ matrix.artifact }}.exe"
 
       - name: Upload unsigned binary for signing
         uses: actions/upload-artifact@v4
@@ -743,8 +743,8 @@ jobs:
           signing-account-name: ${{ vars.WINDOWS_SIGNING_ACCOUNT }}
           certificate-profile-name: ${{ vars.WINDOWS_SIGNING_CERTIFICATE_PROFILE }}
           files: |
-            ${{ github.workspace }}\artifacts\windows-unsigned-x86_64\jcode-windows-x86_64.exe
-            ${{ github.workspace }}\artifacts\windows-unsigned-aarch64\jcode-windows-aarch64.exe
+            ${{ github.workspace }}\artifacts\windows-unsigned-x86_64\bigt-windows-x86_64.exe
+            ${{ github.workspace }}\artifacts\windows-unsigned-aarch64\bigt-windows-aarch64.exe
           file-digest: SHA256
           timestamp-rfc3161: http://timestamp.acs.microsoft.com
           timestamp-digest: SHA256
@@ -754,8 +754,8 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force -Path dist | Out-Null
           $assets = @(
-            @{ Name = 'jcode-windows-x86_64'; Path = 'artifacts/windows-unsigned-x86_64/jcode-windows-x86_64.exe' },
-            @{ Name = 'jcode-windows-aarch64'; Path = 'artifacts/windows-unsigned-aarch64/jcode-windows-aarch64.exe' }
+            @{ Name = 'bigt-windows-x86_64'; Path = 'artifacts/windows-unsigned-x86_64/bigt-windows-x86_64.exe' },
+            @{ Name = 'bigt-windows-aarch64'; Path = 'artifacts/windows-unsigned-aarch64/bigt-windows-aarch64.exe' }
           )
 
           foreach ($asset in $assets) {
@@ -776,18 +776,18 @@ jobs:
       - name: Upload final Windows artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: jcode-windows-x86_64
+          name: bigt-windows-x86_64
           path: |
-            dist/jcode-windows-x86_64.exe
-            dist/jcode-windows-x86_64.tar.gz
+            dist/bigt-windows-x86_64.exe
+            dist/bigt-windows-x86_64.tar.gz
 
       - name: Upload final Windows ARM64 artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: jcode-windows-aarch64
+          name: bigt-windows-aarch64
           path: |
-            dist/jcode-windows-aarch64.exe
-            dist/jcode-windows-aarch64.tar.gz
+            dist/bigt-windows-aarch64.exe
+            dist/bigt-windows-aarch64.tar.gz
 
       - name: Publish Windows assets to release
         if: env.DRY_RUN != 'true'
@@ -796,7 +796,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          gh release upload "${env:RELEASE_TAG}" dist/jcode-windows-x86_64.exe dist/jcode-windows-x86_64.tar.gz dist/jcode-windows-aarch64.exe dist/jcode-windows-aarch64.tar.gz --clobber
+          gh release upload "${env:RELEASE_TAG}" dist/bigt-windows-x86_64.exe dist/bigt-windows-x86_64.tar.gz dist/bigt-windows-aarch64.exe dist/bigt-windows-aarch64.tar.gz --clobber
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           & bash scripts/release_refresh_checksums.sh "${env:RELEASE_TAG}"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -833,7 +833,7 @@ jobs:
         with:
           release: "15.1"
           usesh: true
-          # Give the build VM enough room: jcode release LTO/codegen peaks >6 GB.
+          # Give the build VM enough room: bigt release LTO/codegen peaks >6 GB.
           mem: 10240
           cpu: 4
           # The project is OpenSSL-free (rustls + aws-lc-rs): only a C/C++
@@ -857,35 +857,35 @@ jobs:
             export CARGO_PROFILE_RELEASE_OPT_LEVEL="${{ env.CARGO_PROFILE_RELEASE_OPT_LEVEL }}"
             # CARGO_BUILD_JOBS keeps peak memory in check during release LTO/link.
             export CARGO_BUILD_JOBS=2
-            export JCODE_RELEASE_BUILD=1
-            export JCODE_CI_BUILD=1
-            export JCODE_BUILD_SEMVER="${{ env.RELEASE_TAG }}"
+            export BIGT_RELEASE_BUILD=1
+            export BIGT_CI_BUILD=1
+            export BIGT_BUILD_SEMVER="${{ env.RELEASE_TAG }}"
 
             # VM source sync omits .git. Keep the baseline outside the source tree.
-            lock_snapshot=$(mktemp /tmp/jcode-release-Cargo.lock.XXXXXX)
+            lock_snapshot=$(mktemp /tmp/bigt-release-Cargo.lock.XXXXXX)
             trap 'rm -f "$lock_snapshot"' EXIT
             cp Cargo.lock "$lock_snapshot"
 
-            echo "::group::cargo build (jcode binary)"
+            echo "::group::cargo build (bigt binary)"
             # justrust has no FreeBSD client or hosted worker yet.
-            cargo build --locked --release -p jcode --bin jcode
+            cargo build --locked --release -p bigt --bin bigt
             cmp "$lock_snapshot" Cargo.lock
             echo "::endgroup::"
 
             echo "::group::Verify binary launches"
-            ./target/release/jcode --version
+            ./target/release/bigt --version
             echo "::endgroup::"
 
             mkdir -p dist
-            cp target/release/jcode dist/jcode-freebsd-x86_64
-            chmod +x dist/jcode-freebsd-x86_64
-            cd dist && tar czf jcode-freebsd-x86_64.tar.gz jcode-freebsd-x86_64
+            cp target/release/bigt dist/bigt-freebsd-x86_64
+            chmod +x dist/bigt-freebsd-x86_64
+            cd dist && tar czf bigt-freebsd-x86_64.tar.gz bigt-freebsd-x86_64
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: jcode-freebsd-x86_64
-          path: dist/jcode-freebsd-x86_64.tar.gz
+          name: bigt-freebsd-x86_64
+          path: dist/bigt-freebsd-x86_64.tar.gz
 
       - name: Publish asset to release
         if: env.DRY_RUN != 'true'
@@ -893,7 +893,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release upload "${RELEASE_TAG}" "dist/jcode-freebsd-x86_64.tar.gz" --clobber
+          gh release upload "${RELEASE_TAG}" "dist/bigt-freebsd-x86_64.tar.gz" --clobber
           bash scripts/release_refresh_checksums.sh "${RELEASE_TAG}"
 
   release:
@@ -931,7 +931,7 @@ jobs:
         continue-on-error: true
         with:
           path: artifacts
-          pattern: jcode-*
+          pattern: bigt-*
 
       - name: Validate complete platform asset set
         shell: bash
@@ -939,10 +939,10 @@ jobs:
           set -euo pipefail
           # Core platforms gate publication. Others publish asynchronously.
           expected=(
-            artifacts/jcode-linux-x86_64/jcode-linux-x86_64.tar.gz
-            artifacts/jcode-macos-aarch64/jcode-macos-aarch64.tar.gz
-            artifacts/jcode-windows-x86_64/jcode-windows-x86_64.exe
-            artifacts/jcode-windows-x86_64/jcode-windows-x86_64.tar.gz
+            artifacts/bigt-linux-x86_64/bigt-linux-x86_64.tar.gz
+            artifacts/bigt-macos-aarch64/bigt-macos-aarch64.tar.gz
+            artifacts/bigt-windows-x86_64/bigt-windows-x86_64.exe
+            artifacts/bigt-windows-x86_64/bigt-windows-x86_64.tar.gz
           )
 
           missing=()
@@ -983,13 +983,13 @@ jobs:
             if [ -f "$1" ]; then printf true; else printf false; fi
           }
 
-          linux_x86_64=$(available artifacts/jcode-linux-x86_64/jcode-linux-x86_64.tar.gz)
-          linux_aarch64=$(available artifacts/jcode-linux-aarch64/jcode-linux-aarch64.tar.gz)
-          macos_aarch64=$(available artifacts/jcode-macos-aarch64/jcode-macos-aarch64.tar.gz)
-          macos_x86_64=$(available artifacts/jcode-macos-x86_64/jcode-macos-x86_64.tar.gz)
-          windows_x86_64=$(available artifacts/jcode-windows-x86_64/jcode-windows-x86_64.exe)
-          windows_aarch64=$(available artifacts/jcode-windows-aarch64/jcode-windows-aarch64.exe)
-          freebsd_x86_64=$(available artifacts/jcode-freebsd-x86_64/jcode-freebsd-x86_64.tar.gz)
+          linux_x86_64=$(available artifacts/bigt-linux-x86_64/bigt-linux-x86_64.tar.gz)
+          linux_aarch64=$(available artifacts/bigt-linux-aarch64/bigt-linux-aarch64.tar.gz)
+          macos_aarch64=$(available artifacts/bigt-macos-aarch64/bigt-macos-aarch64.tar.gz)
+          macos_x86_64=$(available artifacts/bigt-macos-x86_64/bigt-macos-x86_64.tar.gz)
+          windows_x86_64=$(available artifacts/bigt-windows-x86_64/bigt-windows-x86_64.exe)
+          windows_aarch64=$(available artifacts/bigt-windows-aarch64/bigt-windows-aarch64.exe)
+          freebsd_x86_64=$(available artifacts/bigt-freebsd-x86_64/bigt-freebsd-x86_64.tar.gz)
 
           homebrew_ready=false
           aur_ready=false
@@ -1059,8 +1059,8 @@ jobs:
 
           path = Path("release_notes.md")
           body = path.read_text(encoding="utf-8")
-          start = "<!-- jcode-platform-availability:start -->"
-          end = "<!-- jcode-platform-availability:end -->"
+          start = "<!-- bigt-platform-availability:start -->"
+          end = "<!-- bigt-platform-availability:end -->"
           body = re.sub(
               rf"\n?{re.escape(start)}.*?{re.escape(end)}\n?",
               "\n",
@@ -1144,19 +1144,36 @@ jobs:
           # shellcheck disable=SC2086 # intentional word splitting of flags
           python3 "$RUNNER_TEMP/verify-public-release.py" "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --sha "$TAG_SHA" $PENDING_PLATFORM_ARGS
 
+      - name: Publish install files and release assets to S3
+        shell: bash
+        env:
+          S3_ACCESS_KEY: ${{ secrets.S3_ACCESS_KEY }}
+          S3_SECRET_KEY: ${{ secrets.S3_SECRET_KEY }}
+          S3_ENDPOINT: ${{ secrets.S3_ENDPOINT }}
+          S3_BUCKET: ${{ secrets.S3_BUCKET }}
+          S3_PREFIX: bigt
+        if: env.S3_ACCESS_KEY != '' && env.S3_SECRET_KEY != ''
+        run: |
+          set -euo pipefail
+          args=(--tag "$RELEASE_TAG" --artifacts-dir artifacts)
+          if [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            args+=(--update-latest)
+          fi
+          bash scripts/publish_s3.sh "${args[@]}"
+
       - name: Smoke test public Linux installer in an isolated home
         if: env.RELEASE_REPAIR == 'none'
         shell: bash
         run: |
           set -euo pipefail
-          install_home="$(mktemp -d "$RUNNER_TEMP/jcode-install.XXXXXX")"
+          install_home="$(mktemp -d "$RUNNER_TEMP/bigt-install.XXXXXX")"
           HOME="$install_home" XDG_CONFIG_HOME="$install_home/.config" \
-            JCODE_HOME="$install_home/.jcode" JCODE_INSTALL_DIR="$install_home/.local/bin" \
-            JCODE_VERSION="$RELEASE_TAG" JCODE_SKIP_SERVER_RELOAD=1 JCODE_NO_TELEMETRY=1 \
+            BIGT_HOME="$install_home/.bigt" BIGT_INSTALL_DIR="$install_home/.local/bin" \
+            BIGT_VERSION="$RELEASE_TAG" BIGT_SKIP_SERVER_RELOAD=1 BIGT_NO_TELEMETRY=1 \
             bash scripts/install.sh
-          reported_version="$("$install_home/.local/bin/jcode" --version)"
+          reported_version="$("$install_home/.local/bin/bigt" --version)"
           printf '%s\n' "$reported_version"
-          [[ "$reported_version" == "jcode $RELEASE_TAG "* ]] || {
+          [[ "$reported_version" == "bigt $RELEASE_TAG "* ]] || {
             echo "Installed binary does not match published version" >&2
             exit 1
           }
@@ -1180,82 +1197,82 @@ jobs:
           VERSION="${RELEASE_TAG}"
           VERSION_NUM="${VERSION#v}"
 
-          LINUX_SHA=$(sha256sum artifacts/jcode-linux-x86_64/jcode-linux-x86_64.tar.gz | cut -d' ' -f1)
-          LINUX_ARM_SHA=$(sha256sum artifacts/jcode-linux-aarch64/jcode-linux-aarch64.tar.gz | cut -d' ' -f1)
-          MACOS_ARM_SHA=$(sha256sum artifacts/jcode-macos-aarch64/jcode-macos-aarch64.tar.gz | cut -d' ' -f1)
-          MACOS_INTEL_SHA=$(sha256sum artifacts/jcode-macos-x86_64/jcode-macos-x86_64.tar.gz | cut -d' ' -f1)
+          LINUX_SHA=$(sha256sum artifacts/bigt-linux-x86_64/bigt-linux-x86_64.tar.gz | cut -d' ' -f1)
+          LINUX_ARM_SHA=$(sha256sum artifacts/bigt-linux-aarch64/bigt-linux-aarch64.tar.gz | cut -d' ' -f1)
+          MACOS_ARM_SHA=$(sha256sum artifacts/bigt-macos-aarch64/bigt-macos-aarch64.tar.gz | cut -d' ' -f1)
+          MACOS_INTEL_SHA=$(sha256sum artifacts/bigt-macos-x86_64/bigt-macos-x86_64.tar.gz | cut -d' ' -f1)
 
           mkdir -p ~/.ssh
           echo "$HOMEBREW_DEPLOY_KEY" > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
           export GIT_SSH_COMMAND="ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no"
 
-          git clone git@github.com:1jehuang/homebrew-jcode.git /tmp/homebrew-jcode
+          git clone git@github.com:bigt-ai-platform/homebrew-bigt.git /tmp/homebrew-bigt
 
-          cat > /tmp/homebrew-jcode/Formula/jcode.rb << FORMULA
-          class Jcode < Formula
+          cat > /tmp/homebrew-bigt/Formula/bigt.rb << FORMULA
+          class Bigt < Formula
             desc "AI coding agent powered by Claude and ChatGPT"
-            homepage "https://github.com/1jehuang/jcode"
+            homepage "https://github.com/bigt-ai-platform/bigt"
             version "${VERSION_NUM}"
             license "MIT"
 
             on_macos do
               on_arm do
-                url "https://github.com/1jehuang/jcode/releases/download/${VERSION}/jcode-macos-aarch64.tar.gz"
+                url "https://s3.bigt.ai/apps/bigt/releases/${VERSION}/bigt-macos-aarch64.tar.gz"
                 sha256 "${MACOS_ARM_SHA}"
 
                 def install
-                  bin.install "jcode-macos-aarch64" => "jcode"
+                  bin.install "bigt-macos-aarch64" => "bigt"
                 end
               end
 
               on_intel do
-                url "https://github.com/1jehuang/jcode/releases/download/${VERSION}/jcode-macos-x86_64.tar.gz"
+                url "https://s3.bigt.ai/apps/bigt/releases/${VERSION}/bigt-macos-x86_64.tar.gz"
                 sha256 "${MACOS_INTEL_SHA}"
 
                 def install
-                  bin.install "jcode-macos-x86_64" => "jcode"
+                  bin.install "bigt-macos-x86_64" => "bigt"
                 end
               end
             end
 
             on_linux do
               on_intel do
-                url "https://github.com/1jehuang/jcode/releases/download/${VERSION}/jcode-linux-x86_64.tar.gz"
+                url "https://s3.bigt.ai/apps/bigt/releases/${VERSION}/bigt-linux-x86_64.tar.gz"
                 sha256 "${LINUX_SHA}"
 
                 def install
-                  libexec.install "jcode-linux-x86_64", "jcode-linux-x86_64.bin"
+                  libexec.install "bigt-linux-x86_64", "bigt-linux-x86_64.bin"
                   libexec.install Dir["libssl.so*"], Dir["libcrypto.so*"] unless Dir["libssl.so*", "libcrypto.so*"].empty?
-                  (bin/"jcode").write <<~SH
+                  (bin/"bigt").write <<~SH
                     #!/bin/sh
-                    exec "#{libexec}/jcode-linux-x86_64" "\$@"
+                    exec "#{libexec}/bigt-linux-x86_64" "\$@"
                   SH
                 end
               end
 
               on_arm do
-                url "https://github.com/1jehuang/jcode/releases/download/${VERSION}/jcode-linux-aarch64.tar.gz"
+                url "https://s3.bigt.ai/apps/bigt/releases/${VERSION}/bigt-linux-aarch64.tar.gz"
                 sha256 "${LINUX_ARM_SHA}"
 
                 def install
-                  bin.install "jcode-linux-aarch64" => "jcode"
+                  bin.install "bigt-linux-aarch64" => "bigt"
                 end
               end
             end
 
             test do
-              assert_match "jcode", shell_output("#{bin}/jcode --version")
+              assert_match "bigt", shell_output("#{bin}/bigt --version")
             end
           end
           FORMULA
 
-          sed -i 's/^          //' /tmp/homebrew-jcode/Formula/jcode.rb
+          sed -i 's/^          //' /tmp/homebrew-bigt/Formula/bigt.rb
 
-          cd /tmp/homebrew-jcode
-          git config user.name "jcode-release-bot"
-          git config user.email "release@jcode.dev"
-          git add Formula/jcode.rb
+          cd /tmp/homebrew-bigt
+          git config user.name "bigt-release-bot"
+          git config user.email "release@bigt.dev"
+          git add Formula/bigt.rb
           git commit -m "Update to ${VERSION}" || echo "No changes"
           git push
 
@@ -1286,8 +1303,8 @@ jobs:
           VERSION="${RELEASE_TAG}"
           VERSION_NUM="${VERSION#v}"
 
-          LINUX_SHA=$(sha256sum artifacts/jcode-linux-x86_64/jcode-linux-x86_64.tar.gz | cut -d' ' -f1)
-          LINUX_URL="https://github.com/1jehuang/jcode/releases/download/${VERSION}/jcode-linux-x86_64.tar.gz"
+          LINUX_SHA=$(sha256sum artifacts/bigt-linux-x86_64/bigt-linux-x86_64.tar.gz | cut -d' ' -f1)
+          LINUX_URL="https://s3.bigt.ai/apps/bigt/releases/${VERSION}/bigt-linux-x86_64.tar.gz"
 
           mkdir -p ~/.ssh
           chmod 700 ~/.ssh
@@ -1299,35 +1316,35 @@ jobs:
 
           export GIT_SSH_COMMAND="ssh -i ~/.ssh/aur_key -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$HOME/.ssh/known_hosts -o ConnectTimeout=10 -o ConnectionAttempts=3"
 
-          retry 3 5 bash -lc 'rm -rf /tmp/jcode-aur && git clone --depth 1 ssh://aur@aur.archlinux.org/jcode-bin.git /tmp/jcode-aur'
-          cd /tmp/jcode-aur
-          git remote set-url origin ssh://aur@aur.archlinux.org/jcode-bin.git
+          retry 3 5 bash -lc 'rm -rf /tmp/bigt-aur && git clone --depth 1 ssh://aur@aur.archlinux.org/bigt-bin.git /tmp/bigt-aur'
+          cd /tmp/bigt-aur
+          git remote set-url origin ssh://aur@aur.archlinux.org/bigt-bin.git
 
           cat > PKGBUILD << 'PKGBUILD_END'
           # Maintainer: Jeremy Huang <jeremyhuang55555@gmail.com>
-          pkgname=jcode-bin
+          pkgname=bigt-bin
           pkgver=VERSION_PLACEHOLDER
           pkgrel=1
           pkgdesc="AI coding agent powered by Claude and ChatGPT"
           arch=('x86_64')
-          url="https://github.com/1jehuang/jcode"
+          url="https://github.com/bigt-ai-platform/bigt"
           license=('MIT')
-          provides=('jcode')
-          conflicts=('jcode')
+          provides=('bigt')
+          conflicts=('bigt')
           source=("URL_PLACEHOLDER")
           sha256sums=('SHA_PLACEHOLDER')
 
           package() {
-              install -Dm755 "${srcdir}/jcode-linux-x86_64" "${pkgdir}/usr/lib/jcode/jcode-linux-x86_64"
-              install -Dm755 "${srcdir}/jcode-linux-x86_64.bin" "${pkgdir}/usr/lib/jcode/jcode-linux-x86_64.bin"
+              install -Dm755 "${srcdir}/bigt-linux-x86_64" "${pkgdir}/usr/lib/bigt/bigt-linux-x86_64"
+              install -Dm755 "${srcdir}/bigt-linux-x86_64.bin" "${pkgdir}/usr/lib/bigt/bigt-linux-x86_64.bin"
               if compgen -G "${srcdir}/libssl.so*" >/dev/null; then
-                  install -Dm644 "${srcdir}"/libssl.so* "${pkgdir}/usr/lib/jcode/"
+                  install -Dm644 "${srcdir}"/libssl.so* "${pkgdir}/usr/lib/bigt/"
               fi
               if compgen -G "${srcdir}/libcrypto.so*" >/dev/null; then
-                  install -Dm644 "${srcdir}"/libcrypto.so* "${pkgdir}/usr/lib/jcode/"
+                  install -Dm644 "${srcdir}"/libcrypto.so* "${pkgdir}/usr/lib/bigt/"
               fi
               mkdir -p "${pkgdir}/usr/bin"
-              ln -s /usr/lib/jcode/jcode-linux-x86_64 "${pkgdir}/usr/bin/jcode"
+              ln -s /usr/lib/bigt/bigt-linux-x86_64 "${pkgdir}/usr/bin/bigt"
           }
           PKGBUILD_END
 
@@ -1338,18 +1355,18 @@ jobs:
 
           # Generate .SRCINFO without makepkg (AUR uses tab indentation)
           {
-            printf 'pkgbase = jcode-bin\n'
+            printf 'pkgbase = bigt-bin\n'
             printf '\tpkgdesc = AI coding agent powered by Claude and ChatGPT\n'
             printf '\tpkgver = %s\n' "${VERSION_NUM}"
             printf '\tpkgrel = 1\n'
-            printf '\turl = https://github.com/1jehuang/jcode\n'
+            printf '\turl = https://github.com/bigt-ai-platform/bigt\n'
             printf '\tarch = x86_64\n'
             printf '\tlicense = MIT\n'
-            printf '\tprovides = jcode\n'
-            printf '\tconflicts = jcode\n'
+            printf '\tprovides = bigt\n'
+            printf '\tconflicts = bigt\n'
             printf '\tsource = %s\n' "${LINUX_URL}"
             printf '\tsha256sums = %s\n' "${LINUX_SHA}"
-            printf '\npkgname = jcode-bin\n'
+            printf '\npkgname = bigt-bin\n'
           } > .SRCINFO
 
           git config user.name "Jeremy Huang"
@@ -1369,7 +1386,7 @@ jobs:
           gh issue list --label "$label" --state open --json number --jq '.[].number' | while read -r issue; do
             [ -n "$issue" ] || continue
             gh issue close "$issue" \
-              --comment "Released in [${RELEASE_TAG}](https://github.com/${repo}/releases/tag/${RELEASE_TAG}). Run \`jcode update\` to get it." \
+              --comment "Released in [${RELEASE_TAG}](https://github.com/${repo}/releases/tag/${RELEASE_TAG}). Run \`bigt update\` to get it." \
               --reason completed
             gh issue edit "$issue" --remove-label "$label" || true
           done

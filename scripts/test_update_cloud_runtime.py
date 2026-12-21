@@ -20,7 +20,7 @@ class RuntimeUpdateTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.home = Path(self.temp.name)
-        self.root = self.home / ".local/share/jcode/cloud-releases"
+        self.root = self.home / ".local/share/bigt/cloud-releases"
 
     def archive(self, succeeds=True, reject_backend=False):
         output = io.BytesIO()
@@ -28,7 +28,7 @@ class RuntimeUpdateTests(unittest.TestCase):
             data = b"#!/bin/sh\nexit 0\n" if succeeds else b"#!/bin/sh\nexit 42\n"
             if reject_backend:
                 data = b'#!/bin/sh\n[ "$(basename "$0")" != backend ]\n'
-            member = tarfile.TarInfo("jcode")
+            member = tarfile.TarInfo("bigt")
             member.mode = 0o755
             member.size = len(data)
             tar.addfile(member, io.BytesIO(data))
@@ -49,7 +49,7 @@ class RuntimeUpdateTests(unittest.TestCase):
 #include <string.h>
 int main(int argc, char **argv) {
     if (argc != 2 || strcmp(argv[1], "spawn")) return 0;
-    execl("/proc/self/exe", "jcode", "child", NULL);
+    execl("/proc/self/exe", "bigt", "child", NULL);
     return 1;
 }
 """)
@@ -57,19 +57,19 @@ int main(int argc, char **argv) {
         for _ in range(2):
             result, release = self.run_install(archive.read_bytes(), digest)
             self.assertEqual(result.returncode, 0, result.stderr)
-            subprocess.run([release / "jcode", "spawn"], check=True, timeout=5)
+            subprocess.run([release / "bigt", "spawn"], check=True, timeout=5)
 
     def test_stage_is_idempotent_and_does_not_switch_launcher(self):
         data = self.archive()
         result, release = self.run_install(data)
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertTrue((release / "jcode").exists())
+        self.assertTrue((release / "bigt").exists())
         self.assertIn(b"STAGED_RUNTIME=", result.stdout)
         result, _ = self.run_install(data)
         self.assertEqual(result.returncode, 0, result.stderr)
         script = install_script(hashlib.sha256(data).hexdigest())
         self.assertNotIn("sudo", script)
-        self.assertNotIn("/opt/jcode-cloud", script)
+        self.assertNotIn("/opt/bigt-cloud", script)
         self.assertFalse(list(self.root.glob(".upload.*")))
 
     def test_corrupt_transfer_rejected_before_publication(self):
@@ -86,10 +86,10 @@ int main(int argc, char **argv) {
     def test_modified_existing_release_rejected(self):
         data = self.archive()
         _, release = self.run_install(data)
-        (release / "jcode").write_text("changed")
+        (release / "bigt").write_text("changed")
         result, _ = self.run_install(data)
         self.assertNotEqual(result.returncode, 0)
-        self.assertEqual((release / "jcode").read_text(), "changed")
+        self.assertEqual((release / "bigt").read_text(), "changed")
 
     def test_concurrent_lock_preserved(self):
         self.root.mkdir(parents=True)
@@ -112,7 +112,7 @@ int main(int argc, char **argv) {
         sudo = fake_bin / "sudo"
         sudo.write_text('#!/bin/sh\n[ "$1" = -n ] && shift\nexec "$@"\n')
         sudo.chmod(0o755)
-        script = install_script(digest, True).replace("/opt/jcode-cloud/jcode", str(backend))
+        script = install_script(digest, True).replace("/opt/bigt-cloud/bigt", str(backend))
         result = subprocess.run(["bash", "-c", script], input=data,
                                 env={**os.environ, "HOME": str(self.home),
                                      "PATH": str(fake_bin) + ":" + os.environ["PATH"]},
@@ -148,7 +148,7 @@ int main(int argc, char **argv) {
         args = ["update_cloud_runtime.py", "unused-binary"]
         if activate:
             args.append("--activate-launcher")
-        with patch("sys.argv", args), patch.dict(os.environ, {"JCODE_SCRATCH_DIR": str(self.home)}), \
+        with patch("sys.argv", args), patch.dict(os.environ, {"BIGT_SCRATCH_DIR": str(self.home)}), \
                 patch.object(runtime, "bundle", return_value=(archive, "a" * 64)), \
                 patch.object(runtime.subprocess, "run", side_effect=ssh), \
                 patch.object(runtime.time, "sleep"):

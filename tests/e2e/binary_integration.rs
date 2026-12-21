@@ -2,7 +2,7 @@ use crate::test_support::*;
 
 // ============================================================================
 // Binary Integration Tests
-// These tests run the actual jcode binary and require real credentials.
+// These tests run the actual bigt binary and require real credentials.
 // Run with: cargo test --test e2e binary_integration -- --ignored
 // ============================================================================
 
@@ -37,18 +37,18 @@ use crate::test_support::*;
 //     to a Failed verdict instead of an indefinite hang.
 // ----------------------------------------------------------------------------
 
-/// Test that the jcode binary can run independent with Claude provider
+/// Test that the bigt binary can run independent with Claude provider
 #[tokio::test]
 #[ignore] // Requires Claude credentials
 async fn binary_integration_independent_claude() -> Result<()> {
     let _env = setup_test_env()?;
 
-    let output = jcode_env::command("cargo")
+    let output = bigt_env::command("cargo")
         .args([
             "run",
             "--release",
             "--bin",
-            "jcode",
+            "bigt",
             "--",
             "run",
             "Say 'test-ok' and nothing else",
@@ -68,18 +68,18 @@ async fn binary_integration_independent_claude() -> Result<()> {
     Ok(())
 }
 
-/// Test that the jcode binary can run with OpenAI provider
+/// Test that the bigt binary can run with OpenAI provider
 #[tokio::test]
 #[ignore] // Requires OpenAI/Codex credentials
 async fn binary_integration_openai_provider() -> Result<()> {
     let _env = setup_test_env()?;
 
-    let output = jcode_env::command("cargo")
+    let output = bigt_env::command("cargo")
         .args([
             "run",
             "--release",
             "--bin",
-            "jcode",
+            "bigt",
             "--",
             "--provider",
             "openai",
@@ -106,12 +106,12 @@ async fn binary_integration_openai_provider() -> Result<()> {
     Ok(())
 }
 
-/// Test that jcode version command works
+/// Test that bigt version command works
 #[tokio::test]
 async fn binary_version_command() -> Result<()> {
     let _env = setup_test_env()?;
 
-    let output = jcode_env::command(env!("CARGO_BIN_EXE_jcode"))
+    let output = bigt_env::command(env!("CARGO_BIN_EXE_bigt"))
         .arg("--version")
         .output()?;
 
@@ -119,8 +119,8 @@ async fn binary_version_command() -> Result<()> {
 
     assert!(output.status.success(), "Version command should succeed");
     assert!(
-        stdout.contains("jcode") || stdout.contains("20"),
-        "Version should contain 'jcode' or date. Got: {}",
+        stdout.contains("bigt") || stdout.contains("20"),
+        "Version should contain 'bigt' or date. Got: {}",
         stdout
     );
 
@@ -129,7 +129,7 @@ async fn binary_version_command() -> Result<()> {
 
 /// Test full server reload handoff against a real spawned server process.
 ///
-/// Requires a built release binary at target/release/jcode because the reload
+/// Requires a built release binary at target/release/bigt because the reload
 /// flow execs into the repo's reload candidate.
 #[tokio::test]
 #[ignore]
@@ -137,7 +137,7 @@ async fn binary_integration_reload_handoff() -> Result<()> {
     let _env = setup_test_env()?;
 
     let release_binary =
-        jcode::build::release_binary_path(std::path::Path::new(env!("CARGO_MANIFEST_DIR")));
+        bigt::build::release_binary_path(std::path::Path::new(env!("CARGO_MANIFEST_DIR")));
     if !release_binary.exists() {
         anyhow::bail!(
             "release binary missing at {} (run `cargo build --release` first)",
@@ -146,7 +146,7 @@ async fn binary_integration_reload_handoff() -> Result<()> {
     }
 
     let temp_root = tempfile::Builder::new()
-        .prefix("jcode-reload-e2e-")
+        .prefix("bigt-reload-e2e-")
         .tempdir()?;
     let runtime_dir = temp_root.path().join("runtime");
     let home_dir = temp_root.path().join("home");
@@ -156,24 +156,24 @@ async fn binary_integration_reload_handoff() -> Result<()> {
     std::fs::create_dir_all(&home_dir)?;
     std::fs::create_dir_all(&install_dir)?;
 
-    let socket_path = runtime_dir.join("jcode.sock");
-    let debug_socket_path = runtime_dir.join("jcode-debug.sock");
+    let socket_path = runtime_dir.join("bigt.sock");
+    let debug_socket_path = runtime_dir.join("bigt-debug.sock");
 
     let stderr_file = std::fs::File::create(&stderr_path)?;
-    let mut child = jcode_env::command(env!("CARGO_BIN_EXE_jcode"))
+    let mut child = bigt_env::command(env!("CARGO_BIN_EXE_bigt"))
         .arg("--no-update")
         .arg("--socket")
         .arg(&socket_path)
         .arg("serve")
         // This test must exercise the real exec-based reload handoff, not the
         // in-process test shortcut used by other e2e cases.
-        .env_remove("JCODE_TEST_SESSION")
-        .env("JCODE_HOME", &home_dir)
-        .env("JCODE_RUNTIME_DIR", &runtime_dir)
-        .env("JCODE_INSTALL_DIR", &install_dir)
-        .env("JCODE_DEBUG_CONTROL", "1")
-        .env("JCODE_TEMP_SERVER", "1")
-        .env("JCODE_SERVER_OWNER_PID", std::process::id().to_string())
+        .env_remove("BIGT_TEST_SESSION")
+        .env("BIGT_HOME", &home_dir)
+        .env("BIGT_RUNTIME_DIR", &runtime_dir)
+        .env("BIGT_INSTALL_DIR", &install_dir)
+        .env("BIGT_DEBUG_CONTROL", "1")
+        .env("BIGT_TEMP_SERVER", "1")
+        .env("BIGT_SERVER_OWNER_PID", std::process::id().to_string())
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::from(stderr_file))
@@ -210,7 +210,7 @@ async fn binary_integration_reload_handoff() -> Result<()> {
         );
 
         let marker_deadline = Instant::now() + Duration::from_secs(20);
-        while jcode::server::reload_marker_active(Duration::from_secs(30)) {
+        while bigt::server::reload_marker_active(Duration::from_secs(30)) {
             if Instant::now() >= marker_deadline {
                 anyhow::bail!("reload marker remained active too long after restart");
             }
@@ -256,7 +256,7 @@ async fn binary_integration_reload_handoff() -> Result<()> {
 
 /// Test repeated self-dev reload handoff against a real TUI client running in a PTY.
 ///
-/// Requires a built release binary at target/release/jcode because the
+/// Requires a built release binary at target/release/bigt because the
 /// self-dev server reload path execs into the repo's reload candidate.
 #[cfg(unix)]
 #[tokio::test]
@@ -265,7 +265,7 @@ async fn binary_integration_selfdev_reload_reconnects_quickly() -> Result<()> {
     let _env = setup_test_env()?;
 
     let release_binary =
-        jcode::build::release_binary_path(std::path::Path::new(env!("CARGO_MANIFEST_DIR")));
+        bigt::build::release_binary_path(std::path::Path::new(env!("CARGO_MANIFEST_DIR")));
     if !release_binary.exists() {
         anyhow::bail!(
             "release binary missing at {} (run `cargo build --release` first)",
@@ -274,7 +274,7 @@ async fn binary_integration_selfdev_reload_reconnects_quickly() -> Result<()> {
     }
 
     let temp_root = tempfile::Builder::new()
-        .prefix("jcode-selfdev-reload-e2e-")
+        .prefix("bigt-selfdev-reload-e2e-")
         .tempdir()?;
     let runtime_dir = temp_root.path().join("runtime");
     let home_dir = temp_root.path().join("home");
@@ -283,23 +283,23 @@ async fn binary_integration_selfdev_reload_reconnects_quickly() -> Result<()> {
     std::fs::create_dir_all(&home_dir)?;
     std::fs::create_dir_all(&install_dir)?;
 
-    let _home_guard = EnvVarGuard::set("JCODE_HOME", &home_dir);
-    let _runtime_guard = EnvVarGuard::set("JCODE_RUNTIME_DIR", &runtime_dir);
-    let _install_guard = EnvVarGuard::set("JCODE_INSTALL_DIR", &install_dir);
+    let _home_guard = EnvVarGuard::set("BIGT_HOME", &home_dir);
+    let _runtime_guard = EnvVarGuard::set("BIGT_RUNTIME_DIR", &runtime_dir);
+    let _install_guard = EnvVarGuard::set("BIGT_INSTALL_DIR", &install_dir);
 
-    let socket_path = runtime_dir.join("jcode.sock");
-    let debug_socket_path = runtime_dir.join("jcode-debug.sock");
-    let mut command = jcode_env::command(&release_binary);
+    let socket_path = runtime_dir.join("bigt.sock");
+    let debug_socket_path = runtime_dir.join("bigt-debug.sock");
+    let mut command = bigt_env::command(&release_binary);
     command
         .arg("--no-update")
         .arg("--provider")
         .arg("antigravity")
         .arg("self-dev")
         .current_dir(env!("CARGO_MANIFEST_DIR"))
-        .env_remove("JCODE_TEST_SESSION")
-        .env("JCODE_HOME", &home_dir)
-        .env("JCODE_RUNTIME_DIR", &runtime_dir)
-        .env("JCODE_INSTALL_DIR", &install_dir);
+        .env_remove("BIGT_TEST_SESSION")
+        .env("BIGT_HOME", &home_dir)
+        .env("BIGT_RUNTIME_DIR", &runtime_dir)
+        .env("BIGT_INSTALL_DIR", &install_dir);
 
     let mut child = spawn_pty_child(command)?;
 
@@ -371,7 +371,7 @@ async fn binary_integration_selfdev_client_reload_resumes_session() -> Result<()
     let _env = setup_test_env()?;
 
     let release_binary =
-        jcode::build::release_binary_path(std::path::Path::new(env!("CARGO_MANIFEST_DIR")));
+        bigt::build::release_binary_path(std::path::Path::new(env!("CARGO_MANIFEST_DIR")));
     if !release_binary.exists() {
         anyhow::bail!(
             "release binary missing at {} (run `cargo build --release` first)",
@@ -380,7 +380,7 @@ async fn binary_integration_selfdev_client_reload_resumes_session() -> Result<()
     }
 
     let temp_root = tempfile::Builder::new()
-        .prefix("jcode-selfdev-client-reload-e2e-")
+        .prefix("bigt-selfdev-client-reload-e2e-")
         .tempdir()?;
     let runtime_dir = temp_root.path().join("runtime");
     let home_dir = temp_root.path().join("home");
@@ -389,31 +389,31 @@ async fn binary_integration_selfdev_client_reload_resumes_session() -> Result<()
     std::fs::create_dir_all(&home_dir)?;
     std::fs::create_dir_all(&install_dir)?;
 
-    let _home_guard = EnvVarGuard::set("JCODE_HOME", &home_dir);
-    let _runtime_guard = EnvVarGuard::set("JCODE_RUNTIME_DIR", &runtime_dir);
-    let _install_guard = EnvVarGuard::set("JCODE_INSTALL_DIR", &install_dir);
+    let _home_guard = EnvVarGuard::set("BIGT_HOME", &home_dir);
+    let _runtime_guard = EnvVarGuard::set("BIGT_RUNTIME_DIR", &runtime_dir);
+    let _install_guard = EnvVarGuard::set("BIGT_INSTALL_DIR", &install_dir);
 
-    let socket_path = runtime_dir.join("jcode.sock");
-    let debug_socket_path = runtime_dir.join("jcode-debug.sock");
-    let starter_binary = temp_root.path().join("jcode-selfdev-client-starter");
-    std::fs::copy(env!("CARGO_BIN_EXE_jcode"), &starter_binary)?;
+    let socket_path = runtime_dir.join("bigt.sock");
+    let debug_socket_path = runtime_dir.join("bigt-debug.sock");
+    let starter_binary = temp_root.path().join("bigt-selfdev-client-starter");
+    std::fs::copy(env!("CARGO_BIN_EXE_bigt"), &starter_binary)?;
     let starter_mtime = std::fs::metadata(&release_binary)?
         .modified()?
         .checked_sub(Duration::from_secs(60))
         .unwrap_or(std::time::UNIX_EPOCH + Duration::from_secs(1));
     set_file_mtime(&starter_binary, starter_mtime)?;
 
-    let mut command = jcode_env::command(&starter_binary);
+    let mut command = bigt_env::command(&starter_binary);
     command
         .arg("--no-update")
         .arg("--provider")
         .arg("antigravity")
         .arg("self-dev")
         .current_dir(env!("CARGO_MANIFEST_DIR"))
-        .env_remove("JCODE_TEST_SESSION")
-        .env("JCODE_HOME", &home_dir)
-        .env("JCODE_RUNTIME_DIR", &runtime_dir)
-        .env("JCODE_INSTALL_DIR", &install_dir);
+        .env_remove("BIGT_TEST_SESSION")
+        .env("BIGT_HOME", &home_dir)
+        .env("BIGT_RUNTIME_DIR", &runtime_dir)
+        .env("BIGT_INSTALL_DIR", &install_dir);
 
     let mut child = spawn_pty_child(command)?;
 
@@ -533,7 +533,7 @@ async fn binary_integration_selfdev_full_reload_resumes_session_quickly() -> Res
     let _env = setup_test_env()?;
 
     let release_binary =
-        jcode::build::release_binary_path(std::path::Path::new(env!("CARGO_MANIFEST_DIR")));
+        bigt::build::release_binary_path(std::path::Path::new(env!("CARGO_MANIFEST_DIR")));
     if !release_binary.exists() {
         anyhow::bail!(
             "release binary missing at {} (run `cargo build --release` first)",
@@ -542,7 +542,7 @@ async fn binary_integration_selfdev_full_reload_resumes_session_quickly() -> Res
     }
 
     let temp_root = tempfile::Builder::new()
-        .prefix("jcode-selfdev-full-reload-e2e-")
+        .prefix("bigt-selfdev-full-reload-e2e-")
         .tempdir()?;
     let runtime_dir = temp_root.path().join("runtime");
     let home_dir = temp_root.path().join("home");
@@ -551,31 +551,31 @@ async fn binary_integration_selfdev_full_reload_resumes_session_quickly() -> Res
     std::fs::create_dir_all(&home_dir)?;
     std::fs::create_dir_all(&install_dir)?;
 
-    let _home_guard = EnvVarGuard::set("JCODE_HOME", &home_dir);
-    let _runtime_guard = EnvVarGuard::set("JCODE_RUNTIME_DIR", &runtime_dir);
-    let _install_guard = EnvVarGuard::set("JCODE_INSTALL_DIR", &install_dir);
+    let _home_guard = EnvVarGuard::set("BIGT_HOME", &home_dir);
+    let _runtime_guard = EnvVarGuard::set("BIGT_RUNTIME_DIR", &runtime_dir);
+    let _install_guard = EnvVarGuard::set("BIGT_INSTALL_DIR", &install_dir);
 
-    let socket_path = runtime_dir.join("jcode.sock");
-    let debug_socket_path = runtime_dir.join("jcode-debug.sock");
-    let starter_binary = temp_root.path().join("jcode-selfdev-full-reload-starter");
-    std::fs::copy(env!("CARGO_BIN_EXE_jcode"), &starter_binary)?;
+    let socket_path = runtime_dir.join("bigt.sock");
+    let debug_socket_path = runtime_dir.join("bigt-debug.sock");
+    let starter_binary = temp_root.path().join("bigt-selfdev-full-reload-starter");
+    std::fs::copy(env!("CARGO_BIN_EXE_bigt"), &starter_binary)?;
     let starter_mtime = std::fs::metadata(&release_binary)?
         .modified()?
         .checked_sub(Duration::from_secs(60))
         .unwrap_or(std::time::UNIX_EPOCH + Duration::from_secs(1));
     set_file_mtime(&starter_binary, starter_mtime)?;
 
-    let mut command = jcode_env::command(&starter_binary);
+    let mut command = bigt_env::command(&starter_binary);
     command
         .arg("--no-update")
         .arg("--provider")
         .arg("antigravity")
         .arg("self-dev")
         .current_dir(env!("CARGO_MANIFEST_DIR"))
-        .env_remove("JCODE_TEST_SESSION")
-        .env("JCODE_HOME", &home_dir)
-        .env("JCODE_RUNTIME_DIR", &runtime_dir)
-        .env("JCODE_INSTALL_DIR", &install_dir);
+        .env_remove("BIGT_TEST_SESSION")
+        .env("BIGT_HOME", &home_dir)
+        .env("BIGT_RUNTIME_DIR", &runtime_dir)
+        .env("BIGT_INSTALL_DIR", &install_dir);
 
     let mut child = spawn_pty_child(command)?;
 

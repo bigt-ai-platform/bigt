@@ -19,7 +19,7 @@ concurrency:
 env:
   SHA: ${{ inputs.sha }}
   GH_REPO: ${{ github.repository }}
-  JCODE_CI: '1'
+  BIGT_CI: '1'
   CARGO_BUILD_RUSTC_WRAPPER: ''
   JUSTRUST_SLOTS: '0'
   JUSTRUST_TOOLCHAIN: system
@@ -27,7 +27,7 @@ env:
 
 jobs:
   verify:
-    if: github.repository == '1jehuang/jcode' && github.ref == 'refs/heads/master'
+    if: github.repository == 'bigt-ai-platform/bigt' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     outputs:
       state: ${{ steps.source.outputs.state }}
@@ -61,13 +61,13 @@ jobs:
       matrix:
         include:
           - os: ubuntu-latest
-            artifact: jcode-linux-x86_64
+            artifact: bigt-linux-x86_64
           - os: macos-latest
-            artifact: jcode-macos-aarch64
+            artifact: bigt-macos-aarch64
     runs-on: ${{ matrix.os }}
     timeout-minutes: 120
     env:
-      JCODE_BUILD_SEMVER: ${{ needs.verify.outputs.version }}
+      BIGT_BUILD_SEMVER: ${{ needs.verify.outputs.version }}
       ARTIFACT: ${{ matrix.artifact }}
     steps:
       - uses: actions/checkout@v4
@@ -85,7 +85,7 @@ jobs:
       - name: Build and package portable Linux archive
         if: runner.os == 'Linux'
         env:
-          JCODE_API_KEY: ${{ secrets.JUSTRUST_API_KEY }}
+          BIGT_API_KEY: ${{ secrets.JUSTRUST_API_KEY }}
         run: |
           set -euo pipefail
           bash scripts/build_preview_linux_hosted.sh x86_64-unknown-linux-gnu
@@ -96,15 +96,15 @@ jobs:
       - name: Build and package native macOS archive
         if: runner.os == 'macOS'
         env:
-          JCODE_RELEASE_BUILD: '1'
-          JCODE_CI_BUILD: '1'
+          BIGT_RELEASE_BUILD: '1'
+          BIGT_CI_BUILD: '1'
         run: |
           set -euo pipefail
-          justrust build --local --locked --release --target aarch64-apple-darwin -p jcode --bin jcode
+          justrust build --local --locked --release --target aarch64-apple-darwin -p bigt --bin bigt
           mkdir -p dist
-          cp target/aarch64-apple-darwin/release/jcode "dist/$ARTIFACT"
+          cp target/aarch64-apple-darwin/release/bigt "dist/$ARTIFACT"
           cd dist
-          codesign --force --sign - --identifier com.jcode.cli "$ARTIFACT"
+          codesign --force --sign - --identifier com.bigt.cli "$ARTIFACT"
           codesign --verify "$ARTIFACT"
           tar czf "$ARTIFACT.tar.gz" "$ARTIFACT"
       - name: Verify build identity
@@ -115,7 +115,7 @@ jobs:
           short=$(git rev-parse --short HEAD)
           stage=$(mktemp -d)
           tar xzf "dist/$ARTIFACT.tar.gz" -C "$stage"
-          "$stage/$ARTIFACT" --no-update --no-selfdev --version | grep -F -- "$JCODE_BUILD_SEMVER ($short)"
+          "$stage/$ARTIFACT" --no-update --no-selfdev --version | grep -F -- "$BIGT_BUILD_SEMVER ($short)"
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.artifact }}
@@ -135,7 +135,7 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
-          pattern: jcode-*
+          pattern: bigt-*
           merge-multiple: true
           path: dist
       - name: Publish verified snapshot
@@ -148,7 +148,7 @@ jobs:
           state=$(bash scripts/selfdev_snapshot_state.sh)
           [[ $state != complete ]] || exit 0
           cd dist
-          archives=(jcode-linux-x86_64.tar.gz jcode-macos-aarch64.tar.gz)
+          archives=(bigt-linux-x86_64.tar.gz bigt-macos-aarch64.tar.gz)
           for archive in "${archives[@]}"; do [[ -s $archive ]]; done
           sha256sum "${archives[@]}" > SHA256SUMS
           sha256sum --check SHA256SUMS

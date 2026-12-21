@@ -52,8 +52,8 @@ impl Args {
 }
 
 #[derive(Parser, Debug)]
-#[command(name = "jcode")]
-#[command(version = jcode_build_meta::version())]
+#[command(name = "bigt")]
+#[command(version = bigt_build_meta::version())]
 #[command(about = "J-Code: A coding agent using Claude Max or ChatGPT Pro subscriptions")]
 pub(crate) struct ParsedArgs<C: Subcommand> {
     /// Experimental voice conversation mode with local spoken replies
@@ -72,7 +72,7 @@ pub(crate) struct ParsedArgs<C: Subcommand> {
     #[arg(long, global = true)]
     pub(crate) jarvis_screen: bool,
 
-    /// Initial provider to use (jcode, claude, openai, openai-api, openrouter, azure, opencode, opencode-go, zai, 302ai, baseten, conifer, cortecs, comtegra, deepseek, fpt, firmware, huggingface, moonshotai, nebius, scaleway, stackit, groq, mistral, perplexity, togetherai, deepinfra, xai, grok-build, nvidia-nim, lmstudio, ollama, chutes, cerebras, alibaba-coding-plan, openai-compatible, cursor, copilot, gemini, antigravity, google, or auto-detect). Interactive sessions can switch providers with /model.
+    /// Initial provider to use (bigt, claude, openai, openai-api, openrouter, azure, opencode, opencode-go, zai, 302ai, baseten, conifer, cortecs, comtegra, deepseek, fpt, firmware, huggingface, moonshotai, nebius, scaleway, stackit, groq, mistral, perplexity, togetherai, deepinfra, xai, grok-build, nvidia-nim, lmstudio, ollama, chutes, cerebras, alibaba-coding-plan, openai-compatible, cursor, copilot, gemini, antigravity, google, or auto-detect). Interactive sessions can switch providers with /model.
     #[arg(short, long, default_value = "auto", global = true)]
     pub(crate) provider: ProviderChoice,
 
@@ -84,11 +84,11 @@ pub(crate) struct ParsedArgs<C: Subcommand> {
     #[arg(long, global = true)]
     pub(crate) remote_working_dir: Option<String>,
 
-    /// Run the UI locally and attach to the persistent Jcode server on this SSH host
+    /// Run the UI locally and attach to the persistent Bigt server on this SSH host
     #[arg(long, global = true, conflicts_with = "socket", value_name = "HOST")]
     pub(crate) ssh: Option<String>,
 
-    /// Remote Jcode executable name or literal path (requires --ssh)
+    /// Remote Bigt executable name or literal path (requires --ssh)
     #[arg(long, global = true, requires = "ssh", value_name = "PATH")]
     pub(crate) ssh_binary: Option<String>,
 
@@ -124,11 +124,11 @@ pub(crate) struct ParsedArgs<C: Subcommand> {
     #[arg(long, global = true, hide = true, value_name = "CHORD")]
     pub(crate) spawn_hotkey: Option<String>,
 
-    /// Disable auto-detection of jcode repository and self-dev mode
+    /// Disable auto-detection of bigt repository and self-dev mode
     #[arg(long, global = true)]
     pub(crate) no_selfdev: bool,
 
-    /// Rehearse first-run onboarding on launch: the real flow, as if jcode
+    /// Rehearse first-run onboarding on launch: the real flow, as if bigt
     /// were new on this machine (same as `/onboarding-sim`).
     #[arg(long = "onboarding-sim")]
     pub(crate) onboarding_sim: bool,
@@ -148,16 +148,16 @@ pub(crate) struct ParsedArgs<C: Subcommand> {
     #[arg(long, global = true)]
     pub(crate) socket: Option<String>,
 
-    /// Connect to the shared multi-tenant serverless runtime over HTTPS using your Jcode account (no SSH key required)
+    /// Connect to the shared multi-tenant serverless runtime over HTTPS using your Bigt account (no SSH key required)
     #[arg(long, global = true)]
     pub(crate) serverless: bool,
 
     /// Run plain interactive sessions against the local daemon instead of the
-    /// serverless runtime (default; JCODE_SERVERLESS=1 opts in)
+    /// serverless runtime (default; BIGT_SERVERLESS=1 opts in)
     #[arg(long, global = true, conflicts_with = "serverless")]
     pub(crate) no_serverless: bool,
 
-    /// Override the serverless gateway URL (default: JCODE_SERVERLESS_URL or https://runtime.jcode.sh)
+    /// Override the serverless gateway URL (default: BIGT_SERVERLESS_URL or https://runtime.bigt.ai)
     #[arg(long, global = true)]
     pub(crate) serverless_url: Option<String>,
 
@@ -236,10 +236,10 @@ pub(crate) enum Command {
         server_name: Option<String>,
     },
 
-    /// Run as an Agent Client Protocol (ACP) adapter backed by the Jcode daemon
+    /// Run as an Agent Client Protocol (ACP) adapter backed by the Bigt daemon
     Acp,
 
-    /// Manage the background server daemon (e.g. `jcode server stop`).
+    /// Manage the background server daemon (e.g. `bigt server stop`).
     Server {
         #[command(subcommand)]
         action: ServerCommand,
@@ -272,10 +272,10 @@ pub(crate) enum Command {
 
     /// Login to a provider via OAuth, API key, or local credentials
     Login {
-        /// Provider to log in to. Equivalent to --provider for this command, e.g. `jcode login google`.
+        /// Provider to log in to. Equivalent to --provider for this command, e.g. `bigt login google`.
         // Distinct clap id: the global `--provider` flag also has id "provider";
         // sharing the id makes clap drop the flag inside `login` (so
-        // `jcode login --provider x` errors) and propagate the global default
+        // `bigt login --provider x` errors) and propagate the global default
         // into this positional.
         #[arg(value_enum, id = "login_provider", value_name = "PROVIDER")]
         provider: Option<ProviderChoice>,
@@ -334,7 +334,7 @@ pub(crate) enum Command {
         api_base: Option<String>,
 
         /// API key for any API-key provider. Use `-` to read it from stdin.
-        /// If omitted, jcode prompts securely when needed.
+        /// If omitted, bigt prompts securely when needed.
         #[arg(long)]
         api_key: Option<String>,
 
@@ -348,13 +348,13 @@ pub(crate) enum Command {
         region: Option<String>,
     },
 
-    /// Log in to and manage your Jcode account
+    /// Log in to and manage your Bigt account
     Account {
         #[command(subcommand)]
         action: AccountCommand,
     },
 
-    /// Sync session transcripts to your Jcode account for the iOS app
+    /// Sync session transcripts to your Bigt account for the iOS app
     Mobile {
         #[command(subcommand)]
         action: MobileCommand,
@@ -363,7 +363,7 @@ pub(crate) enum Command {
     /// Run in simple REPL mode (no TUI)
     Repl,
 
-    /// Update jcode to the latest version
+    /// Update bigt to the latest version
     Update {
         /// Persist an update channel (stable permits returning from prerelease/preview).
         #[arg(long, value_parser = ["preview", "prerelease", "stable"])]
@@ -408,7 +408,7 @@ pub(crate) enum Command {
         build: bool,
     },
 
-    /// Debug socket CLI - interact with running jcode server
+    /// Debug socket CLI - interact with running bigt server
     Debug {
         /// Debug command to run (list, start, sessions, create_session, message, tool, state, history, etc.)
         #[arg(default_value = "help")]
@@ -451,7 +451,7 @@ pub(crate) enum Command {
     #[command(subcommand)]
     Ambient(AmbientCommand),
 
-    /// Optional Jcode Cloud/Jade integration commands
+    /// Optional Bigt Cloud/Jade integration commands
     #[command(subcommand)]
     Cloud(CloudCommand),
 
@@ -469,12 +469,12 @@ pub(crate) enum Command {
     /// Review and respond to pending ambient permission requests
     Permissions,
 
-    /// Inject externally transcribed text into the active Jcode TUI
+    /// Inject externally transcribed text into the active Bigt TUI
     Transcript {
         /// Transcript text. If omitted, reads from stdin.
         text: Option<String>,
 
-        /// How to apply the transcript inside Jcode
+        /// How to apply the transcript inside Bigt
         #[arg(long, value_enum, default_value = "send")]
         mode: TranscriptModeArg,
 
@@ -494,7 +494,7 @@ pub(crate) enum Command {
         #[arg(long)]
         no_voice: bool,
 
-        /// Do not show the live waveform in the focused Jcode CLI
+        /// Do not show the live waveform in the focused Bigt CLI
         #[arg(long)]
         no_voice_waveform: bool,
 
@@ -527,14 +527,14 @@ pub(crate) enum Command {
         no_browser_updates: bool,
     },
 
-    /// Run configured dictation: send to last-focused jcode client or type raw text
+    /// Run configured dictation: send to last-focused bigt client or type raw text
     Dictate {
-        /// Type the transcript into the focused app instead of sending to jcode
+        /// Type the transcript into the focused app instead of sending to bigt
         #[arg(long)]
         r#type: bool,
     },
 
-    /// Set up the platform global hotkey to launch jcode
+    /// Set up the platform global hotkey to launch bigt
     SetupHotkey {
         /// Internal: run as the macOS hotkey listener process.
         #[arg(long, hide = true)]
@@ -706,7 +706,7 @@ pub(crate) enum Command {
         coverage_limit: usize,
     },
 
-    /// Save or restore the current set of open jcode windows across a system reboot
+    /// Save or restore the current set of open bigt windows across a system reboot
     Restart {
         #[command(subcommand)]
         action: RestartCommand,
@@ -730,14 +730,14 @@ pub(crate) enum Command {
 
     /// Serve the stable harness API on a Unix socket, for SDK clients.
     ///
-    /// This is the endpoint the TypeScript SDK (`@1jehuang/jcode-sdk`) connects to. It
+    /// This is the endpoint the TypeScript SDK (`@1jehuang/bigt-sdk`) connects to. It
     /// ships in the released binary on purpose: the API is only "generally
     /// available" if reaching it does not require a Rust toolchain and a
     /// source checkout.
     #[cfg(unix)]
     #[command(name = "api-bridge", alias = "api")]
     ApiBridge {
-        /// Path of the API socket to listen on (default: $XDG_RUNTIME_DIR/jcode-api.sock)
+        /// Path of the API socket to listen on (default: $XDG_RUNTIME_DIR/bigt-api.sock)
         ///
         /// Named `--api-socket` rather than `--socket` because the global
         /// `--socket` already selects the *internal daemon* socket, and clap
@@ -776,7 +776,7 @@ pub(crate) enum AccountCommand {
         #[arg(long)]
         json: bool,
     },
-    /// Open the public Jcode account management page
+    /// Open the public Bigt account management page
     Manage,
     /// Revoke the current key when reachable, then securely clear local state
     Logout,
@@ -789,7 +789,7 @@ pub(crate) enum ServerCommand {
     #[command(hide = true)]
     Stdio,
 
-    /// Serve workspace tool calls for a remote runtime (`JCODE_EXEC_WORKER` over stdio,
+    /// Serve workspace tool calls for a remote runtime (`BIGT_EXEC_WORKER` over stdio,
     /// or outbound reverse connection via `--connect`). Holds no model credentials.
     ExecWorker {
         /// Connect outbound to a remote serverless gateway (e.g. `18.234.83.103:8788`)
@@ -798,14 +798,14 @@ pub(crate) enum ServerCommand {
         /// Session ID to attach to when using `--connect`
         #[arg(long)]
         session: Option<String>,
-        /// Signed `X-Jcode-Tenant-Grant` token when using `--connect`
+        /// Signed `X-Bigt-Tenant-Grant` token when using `--connect`
         #[arg(long)]
         grant: Option<String>,
         /// Local workspace directory to expose to the remote runtime
         #[arg(long)]
         workdir: Option<std::path::PathBuf>,
         /// Execution environment name shown to the agent's `env` tool
-        /// (default: JCODE_EXEC_ENV_NAME or the hostname), e.g. `jcode-cloud`
+        /// (default: BIGT_EXEC_ENV_NAME or the hostname), e.g. `bigt-cloud`
         #[arg(long)]
         env_name: Option<String>,
         /// Reconnect after disconnects instead of exiting
@@ -813,10 +813,10 @@ pub(crate) enum ServerCommand {
         persist: bool,
     },
 
-    /// Share this computer with your Jcode Cloud chats until Ctrl-C.
+    /// Share this computer with your Bigt Cloud chats until Ctrl-C.
     ///
-    /// Sign in first with `jcode account login`. This connects directly to
-    /// https://runtime.jcode.sh. Selected chats get full local shell access
+    /// Sign in first with `bigt account login`. This connects directly to
+    /// https://runtime.bigt.ai. Selected chats get full local shell access
     /// as your user. The working directory is not a sandbox.
     #[command(group(clap::ArgGroup::new("scope").required(true).args(["session", "all_chats"])))]
     Share {
@@ -837,13 +837,13 @@ pub(crate) enum ServerCommand {
     /// Run the multi-tenant serverless agent gateway (`start_agent_gateway`)
     /// wired to the real Agent loop and reverse-connected exec-workers.
     ServerlessGateway {
-        /// Listen address (default: JCODE_GATEWAY_BIND or 0.0.0.0:8788)
+        /// Listen address (default: BIGT_GATEWAY_BIND or 0.0.0.0:8788)
         #[arg(long)]
         bind: Option<String>,
-        /// Per-tenant isolated storage root (default: JCODE_GATEWAY_STORAGE_ROOT or /var/lib/jcode-serverless)
+        /// Per-tenant isolated storage root (default: BIGT_GATEWAY_STORAGE_ROOT or /var/lib/bigt-serverless)
         #[arg(long)]
         storage_root: Option<std::path::PathBuf>,
-        /// Out-of-process Auth Proxy URL (default: JCODE_AUTH_PROXY_URL or http://127.0.0.1:8787)
+        /// Out-of-process Auth Proxy URL (default: BIGT_AUTH_PROXY_URL or http://127.0.0.1:8787)
         #[arg(long)]
         auth_proxy: Option<String>,
     },
@@ -862,7 +862,7 @@ pub(crate) enum ServerCommand {
     /// Pin the shared server channel to an installed version.
     ///
     /// Defaults to the active `current` version. This only selects the daemon's
-    /// binary; run `jcode server reload` separately to apply it.
+    /// binary; run `bigt server reload` separately to apply it.
     Promote {
         /// Installed version to promote (defaults to the current channel)
         version: Option<String>,
@@ -978,8 +978,8 @@ pub(crate) enum CloudCommand {
 
     /// Move a live session (transcript, repo state, env notes) to a cloud host
     /// and keep working there. Your local files stay editable. Git reconciles
-    /// both sides when the session comes back with `jcode cloud return`.
-    /// Copies the session's Jcode-owned OpenAI/Claude OAuth login securely to
+    /// both sides when the session comes back with `bigt cloud return`.
+    /// Copies the session's Bigt-owned OpenAI/Claude OAuth login securely to
     /// the chosen host. Other accounts and external credentials stay local.
     Move {
         /// Session ID or name. Defaults to the session this command runs in.
@@ -1013,7 +1013,7 @@ pub(crate) enum CloudCommand {
         session: Option<String>,
         #[command(flatten)]
         target: CloudMoveTarget,
-        /// Bring the work back as refs only (refs/jcode-cloud/<session>/*) without touching the working tree.
+        /// Bring the work back as refs only (refs/bigt-cloud/<session>/*) without touching the working tree.
         #[arg(long)]
         refs_only: bool,
         /// Keep local OAuth credentials instead of importing the cloud copy. Useful when recovering an old session after signing in again locally.
@@ -1051,7 +1051,7 @@ pub(crate) enum CloudCommand {
     },
 
     /// Send a message to a cloud session. The turn runs detached on the
-    /// host; check it with `jcode cloud status` or `jcode cloud wait`.
+    /// host; check it with `bigt cloud status` or `bigt cloud wait`.
     Send {
         #[arg(long)]
         session: String,
@@ -1102,7 +1102,7 @@ pub(crate) enum CloudCommand {
     },
 
     /// Read-only health check of the cloud path: account machine state, SSH
-    /// reachability, remote jcode version, moved sessions and recent failures.
+    /// reachability, remote bigt version, moved sessions and recent failures.
     Doctor {
         #[command(flatten)]
         target: CloudMoveTarget,
@@ -1135,7 +1135,7 @@ pub(crate) enum CloudCommand {
         session: Option<String>,
     },
 
-    /// Show, wake, or stop the Jcode Cloud machine included with your Jcode
+    /// Show, wake, or stop the Bigt Cloud machine included with your Bigt
     /// subscription. Its disk persists while it sleeps.
     Machine {
         #[arg(value_enum, default_value = "status")]
@@ -1222,16 +1222,16 @@ pub(crate) enum CloudMachineAction {
 
 #[derive(Parser, Debug, Clone, Default)]
 pub(crate) struct CloudMoveTarget {
-    /// SSH host alias for the cloud machine. Defaults to $JCODE_CLOUD_HOST,
-    /// else your subscription's managed Jcode Cloud machine (`jcode-cloud`).
+    /// SSH host alias for the cloud machine. Defaults to $BIGT_CLOUD_HOST,
+    /// else your subscription's managed Bigt Cloud machine (`bigt-cloud`).
     #[arg(long)]
     pub(crate) host: Option<String>,
-    /// Remote jcode binary (name or path). Defaults to `jcode`.
+    /// Remote bigt binary (name or path). Defaults to `bigt`.
     #[arg(long)]
     pub(crate) remote_binary: Option<String>,
     /// Local command used in place of `ssh <host>` (for tests and custom
     /// transports). Receives the remote shell command as its final argument.
-    /// Also read from $JCODE_CLOUD_TRANSPORT.
+    /// Also read from $BIGT_CLOUD_TRANSPORT.
     #[arg(long, hide = true)]
     pub(crate) transport: Option<String>,
 }
@@ -1267,7 +1267,7 @@ fn share_mobile_requires_an_explicit_unambiguous_scope() {
 fn check_share_scope() {
     let parse = |args: &[&str]| {
         Args::try_parse_from(
-            ["jcode", "server", "share"]
+            ["bigt", "server", "share"]
                 .into_iter()
                 .chain(args.iter().copied()),
         )

@@ -1,0 +1,33 @@
+[package]
+name = "bigt-setup-hints"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+name = "bigt_setup_hints"
+path = "src/lib.rs"
+
+[dependencies]
+bigt-env = { path = "../bigt-env" }
+anyhow = "1"
+bigt-build-meta = { path = "../bigt-build-meta" }
+bigt-config-types = { path = "../bigt-config-types" }
+bigt-core = { path = "../bigt-core" }
+bigt-logging = { path = "../bigt-logging" }
+bigt-storage = { path = "../bigt-storage" }
+bigt-terminal-launch = { path = "../bigt-terminal-launch" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "0.8"
+bigt-sys = { path = "../bigt-sys" }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+global-hotkey = "0.7"
+
+
+[dev-dependencies]
+tempfile = "3"
+
+[lints]
+workspace = true

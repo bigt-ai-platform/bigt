@@ -3,7 +3,7 @@ use std::collections::BTreeSet;
 use std::path::Path;
 
 pub(super) fn run_command_auto_poke_enabled() -> bool {
-    let Ok(value) = jcode_env::var("JCODE_RUN_AUTO_POKE") else {
+    let Ok(value) = bigt_env::var("BIGT_RUN_AUTO_POKE") else {
         return crate::config::config().features.auto_poke;
     };
     let value = value.trim().to_ascii_lowercase();
@@ -11,7 +11,7 @@ pub(super) fn run_command_auto_poke_enabled() -> bool {
 }
 
 pub(super) fn run_command_auto_poke_max_turns() -> Option<usize> {
-    let Ok(value) = jcode_env::var("JCODE_RUN_AUTO_POKE_MAX_TURNS") else {
+    let Ok(value) = bigt_env::var("BIGT_RUN_AUTO_POKE_MAX_TURNS") else {
         return None;
     };
     match value.trim().parse::<usize>() {
@@ -19,7 +19,7 @@ pub(super) fn run_command_auto_poke_max_turns() -> Option<usize> {
         Ok(limit) => Some(limit),
         Err(error) => {
             crate::logging::warn(&format!(
-                "Ignoring invalid JCODE_RUN_AUTO_POKE_MAX_TURNS: {error}"
+                "Ignoring invalid BIGT_RUN_AUTO_POKE_MAX_TURNS: {error}"
             ));
             None
         }

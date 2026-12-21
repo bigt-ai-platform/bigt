@@ -1,3 +1,3 @@
-# @1jehuang/jcode-darwin-x64
+# @1jehuang/bigt-darwin-x64
 
-Platform runtime used by `@1jehuang/jcode-sdk`. Install the SDK rather than this package directly.
+Platform runtime used by `@1jehuang/bigt-sdk`. Install the SDK rather than this package directly.

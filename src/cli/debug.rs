@@ -21,7 +21,7 @@ pub async fn run_debug_command(
         let filename = main_path
             .file_name()
             .and_then(|n| n.to_str())
-            .unwrap_or("jcode.sock");
+            .unwrap_or("bigt.sock");
         let debug_filename = filename.replace(".sock", "-debug.sock");
         main_path.with_file_name(debug_filename)
     } else {
@@ -31,12 +31,12 @@ pub async fn run_debug_command(
     if !crate::transport::is_socket_path(&debug_socket) {
         eprintln!("Debug socket not found at {:?}", debug_socket);
         eprintln!("\nMake sure:");
-        eprintln!("  1. A jcode server is running (jcode or jcode serve)");
-        eprintln!("  2. debug_socket is enabled in ~/.jcode/config.toml");
+        eprintln!("  1. A bigt server is running (bigt or bigt serve)");
+        eprintln!("  2. debug_socket is enabled in ~/.bigt/config.toml");
         eprintln!("     [display]");
         eprintln!("     debug_socket = true");
-        eprintln!("\nOr use 'jcode debug start' to start a server.");
-        eprintln!("Use 'jcode debug list' to see running servers.");
+        eprintln!("\nOr use 'bigt debug start' to start a server.");
+        eprintln!("Use 'bigt debug list' to see running servers.");
         anyhow::bail!("Debug socket not available");
     }
 
@@ -118,7 +118,7 @@ async fn debug_list_servers() -> Result<()> {
             for entry in entries.flatten() {
                 let path = entry.path();
                 if let Some(name) = path.file_name().and_then(|n| n.to_str())
-                    && name.starts_with("jcode")
+                    && name.starts_with("bigt")
                     && name.ends_with(".sock")
                     && !name.contains("-debug")
                 {
@@ -129,19 +129,19 @@ async fn debug_list_servers() -> Result<()> {
     }
 
     if servers.is_empty() {
-        println!("No running jcode servers found.");
-        println!("\nStart one with: jcode debug start");
+        println!("No running bigt servers found.");
+        println!("\nStart one with: bigt debug start");
         return Ok(());
     }
 
-    println!("Running jcode servers:\n");
+    println!("Running bigt servers:\n");
 
     for socket_path in servers {
         let debug_socket = {
             let filename = socket_path
                 .file_name()
                 .and_then(|n| n.to_str())
-                .unwrap_or("jcode.sock");
+                .unwrap_or("bigt.sock");
             let debug_filename = filename.replace(".sock", "-debug.sock");
             socket_path.with_file_name(debug_filename)
         };
@@ -178,7 +178,7 @@ async fn debug_list_servers() -> Result<()> {
     }
 
     println!("\nUse -s/--socket to target a specific server:");
-    println!("  jcode debug -s /path/to/socket.sock sessions");
+    println!("  bigt debug -s /path/to/socket.sock sessions");
 
     Ok(())
 }
@@ -236,7 +236,7 @@ async fn debug_start_server(arg: &str, socket_path: Option<String>) -> Result<()
             .is_ok()
     {
         eprintln!("Server already running at {}", socket);
-        eprintln!("Use 'jcode debug list' to see all servers.");
+        eprintln!("Use 'bigt debug list' to see all servers.");
         return Ok(());
     }
 
@@ -244,16 +244,16 @@ async fn debug_start_server(arg: &str, socket_path: Option<String>) -> Result<()
         let filename = socket_pathbuf
             .file_name()
             .and_then(|n| n.to_str())
-            .unwrap_or("jcode.sock");
+            .unwrap_or("bigt.sock");
         let debug_filename = filename.replace(".sock", "-debug.sock");
         socket_pathbuf.with_file_name(debug_filename)
     };
     let _ = std::fs::remove_file(&debug_socket);
 
-    eprintln!("Starting jcode server...");
+    eprintln!("Starting bigt server...");
 
     let exe = std::env::current_exe()?;
-    let mut cmd = jcode_env::command(&exe);
+    let mut cmd = bigt_env::command(&exe);
     cmd.arg("serve");
 
     if socket != server::socket_path().to_string_lossy() {
@@ -285,7 +285,7 @@ async fn debug_start_server(arg: &str, socket_path: Option<String>) -> Result<()
     if crate::transport::is_socket_path(&debug_socket) {
         eprintln!("✓ Debug socket at {}", debug_socket.display());
     } else {
-        eprintln!("⚠ Debug socket not enabled. Add to ~/.jcode/config.toml:");
+        eprintln!("⚠ Debug socket not enabled. Add to ~/.bigt/config.toml:");
         eprintln!("  [display]");
         eprintln!("  debug_socket = true");
     }

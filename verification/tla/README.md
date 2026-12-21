@@ -101,7 +101,7 @@ violation, Java failure, or a parse error fails the runner.
 
 Dependencies: Java, Bash, curl, GNU `sha256sum`, `mktemp`, and `realpath`.
 The official **v1.7.4** jar is cached in
-`${TLC_CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/jcode-tlc}` and verified on every
+`${TLC_CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/bigt-tlc}` and verified on every
 run. No jar or TLC state is vendored. Downloads use private temporary files and
 are published only after verification. A corrupted-cache test confirmed the
 runner rejects a non-jar entry before Java starts. State is temporary and
@@ -125,12 +125,12 @@ runtime default/routing decision are not modeled.
 
 Implementation correspondence:
 
-* `crates/jcode-app-core/src/session_policy.rs`: explicit re-exec mode,
+* `crates/bigt-app-core/src/session_policy.rs`: explicit re-exec mode,
   default precedence, expected/observed pin guard and Serverless BYOK exception.
-* `crates/jcode-app-core/src/serverless_client.rs`: `reexec_runtime_arg` and the
+* `crates/bigt-app-core/src/serverless_client.rs`: `reexec_runtime_arg` and the
   comment explaining why inheriting the environment loses `--no-serverless`.
 * `src/cli/dispatch.rs`: startup default resolution and explicit opt-out.
-* `crates/jcode-app-core/src/agent/turn_execution.rs`: per-turn saved-account
+* `crates/bigt-app-core/src/agent/turn_execution.rs`: per-turn saved-account
   mismatch check. Production-code Kani checking is maintained separately.
 
 ## Official primary references
@@ -160,7 +160,7 @@ authenticated identities and excludes scheduling, quota exhaustion, admin
 reads, transport, task capture and filesystem behavior. It is not a proof of
 the Rust implementation or of the entire hosted process.
 
-`cargo test -p jcode-serverless --lib hosted_turn_matches_solo_execution`
+`cargo test -p bigt-serverless --lib hosted_turn_matches_solo_execution`
 replays all 100,000 length-five operation sequences (including every shorter
 prefix) on the real registry. It compares A's operation outcomes, signal,
 pending cancellation and entire progress snapshot including the private inbox.

@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 async def main():
-    with tempfile.TemporaryDirectory(dir=os.getenv('JCODE_SCRATCH_DIR')) as scratch:
+    with tempfile.TemporaryDirectory(dir=os.getenv('BIGT_SCRATCH_DIR')) as scratch:
         cert, key = [str(Path(scratch) / name) for name in ('cert.pem', 'key.pem')]
         subprocess.run(['openssl', 'req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '1',
                         '-keyout', key, '-out', cert, '-subj', '/CN=localhost',
@@ -27,8 +27,8 @@ async def main():
         async def accept(r, w):
             headers = await r.readuntil(b'\r\n\r\n')
             assert headers.startswith(f'POST /v1/sessions/{session}/worker HTTP/1.1'.encode())
-            assert b'X-Jcode-Env: elastic-linux\r\n' in headers
-            w.write(b'HTTP/1.1 101 Switching Protocols\r\nUpgrade: jcode-exec-worker\r\nConnection: Upgrade\r\n\r\n')
+            assert b'X-Bigt-Env: elastic-linux\r\n' in headers
+            w.write(b'HTTP/1.1 101 Switching Protocols\r\nUpgrade: bigt-exec-worker\r\nConnection: Upgrade\r\n\r\n')
             await w.drain()
             await connections.put((r, w))
 
@@ -36,13 +36,13 @@ async def main():
             port = server.sockets[0].getsockname()[1]
             for tenant in ('alpha', 'beta'):
                 digest = hashlib.sha256(json.dumps(['127.0.0.1', port, tenant, session]).encode()).hexdigest()
-                name = 'jcode-elastic-' + digest
+                name = 'bigt-elastic-' + digest
                 def active():
                     return subprocess.run(['docker', 'container', 'inspect', name],
                                           capture_output=True).returncode == 0
                 p = await asyncio.create_subprocess_exec(sys.executable, ROOT / 'scripts/elastic_sandbox_relay.py',
                     '--session', session, '--gateway', f'https://127.0.0.1:{port}', '--idle-seconds', '1',
-                    env={**os.environ, 'SSL_CERT_FILE': cert, 'JCODE_TENANT_GRANT': tenant + ':fixture:123.test'})
+                    env={**os.environ, 'SSL_CERT_FILE': cert, 'BIGT_TENANT_GRANT': tenant + ':fixture:123.test'})
                 try:
                     r, w = await asyncio.wait_for(connections.get(), 8)
                     async def hook(id_, cmd):
@@ -54,7 +54,7 @@ async def main():
                         return result['outcome']
                     assert not active(), 'compute should not start at attach'
                     if tenant == 'alpha':
-                        first = await hook(1, 'test "$(id -u)" = 65532 && test -z "$JCODE_TENANT_GRANT" && '
+                        first = await hook(1, 'test "$(id -u)" = 65532 && test -z "$BIGT_TENANT_GRANT" && '
                                            'test ! -e /var/run/docker.sock && sleep 2 && printf dirty > untracked && '
                                            'touch /tmp/transient && echo ok')
                         assert first['exit_code'] == 0 and first['stdout'].strip() == 'ok', first
@@ -84,7 +84,7 @@ async def main():
                         await p.wait()
                     # Only names derived from this test's random session are removed.
                     subprocess.run(['docker', 'rm', '-f', name], capture_output=True)
-                    subprocess.run(['docker', 'volume', 'rm', 'jcode-elastic-work-' + digest], capture_output=True)
+                    subprocess.run(['docker', 'volume', 'rm', 'bigt-elastic-work-' + digest], capture_output=True)
     print('PASS: lazy start, active call survives idle limit, idle removal, dirty workspace recovery, tenant separation, disconnect cleanup')
 
 

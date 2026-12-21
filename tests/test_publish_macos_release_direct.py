@@ -32,7 +32,7 @@ set -euo pipefail
 echo "justrust:$*" >> "$CALLS"
 if [ "$1" = "build" ]; then
   mkdir -p target/aarch64-apple-darwin/release
-  python3 -c 'import struct, pathlib; pathlib.Path("target/aarch64-apple-darwin/release/jcode").write_bytes(struct.pack("<III", 0xFEEDFACF, 0x0100000C, 0) + b"\\x00"*64)'
+  python3 -c 'import struct, pathlib; pathlib.Path("target/aarch64-apple-darwin/release/bigt").write_bytes(struct.pack("<III", 0xFEEDFACF, 0x0100000C, 0) + b"\\x00"*64)'
 fi
 ''', encoding='utf-8')
             justrust.chmod(0o755)
@@ -55,13 +55,13 @@ exit 0
 ''', encoding='utf-8')
             gh.chmod(0o755)
 
-            jcode_home = root / 'jcode_home'
-            jcode_home.mkdir()
+            bigt_home = root / 'bigt_home'
+            bigt_home.mkdir()
             env = dict(
                 os.environ,
                 PATH=f'{bin_dir}:{os.environ["PATH"]}',
-                JCODE_HOME=str(jcode_home),
-                JCODE_SCRATCH_DIR=str(root / 'scratch'),
+                BIGT_HOME=str(bigt_home),
+                BIGT_SCRATCH_DIR=str(root / 'scratch'),
                 CALLS=str(calls),
                 GIT_CONFIG_GLOBAL=os.devnull,
                 GIT_CONFIG_NOSYSTEM='1',
@@ -86,17 +86,17 @@ exit 0
                 env=env,
                 check=False,
             )
-            status = json.loads((jcode_home / 'logs/macos-release-status.json').read_text())
-            return proc.returncode, status, calls.read_text(), (jcode_home / 'logs/macos-release.log').read_text()
+            status = json.loads((bigt_home / 'logs/macos-release-status.json').read_text())
+            return proc.returncode, status, calls.read_text(), (bigt_home / 'logs/macos-release.log').read_text()
 
     def test_happy_path_builds_verifies_macho_and_stages(self):
         result, status, log, diagnostic = self.run_publisher()
         self.assertEqual(result, 0, diagnostic)
         self.assertEqual(status['state'], 'staged')
         self.assertEqual(status['tag'], 'v1.1.3')
-        self.assertIn('justrust:build --remote --platform=macos --locked --release --target aarch64-apple-darwin -p jcode --bin jcode', log)
+        self.assertIn('justrust:build --remote --platform=macos --locked --release --target aarch64-apple-darwin -p bigt --bin bigt', log)
         self.assertIn('gh:release upload v1.1.3', log)
-        self.assertIn('jcode-macos-aarch64.tar.gz', log)
+        self.assertIn('bigt-macos-aarch64.tar.gz', log)
         self.assertNotIn('release edit', log)
         self.assertNotIn('workflow run', log)
 

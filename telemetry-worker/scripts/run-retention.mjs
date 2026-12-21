@@ -10,7 +10,7 @@ if (process.argv.slice(2).some((arg) => arg !== "--apply")) {
   throw new Error("Usage: node scripts/run-retention.mjs [--apply]");
 }
 const health = async () => {
-  const response = await fetch("https://telemetry.jcode.sh/v1/health", {
+  const response = await fetch("https://telemetry.bigt.ai/v1/health", {
     signal: AbortSignal.timeout(30_000),
   });
   if (!response.ok) throw new Error(`Health HTTP ${response.status}`);

@@ -8,7 +8,7 @@ const script = fileURLToPath(new URL('./accept_live_local_message.mjs', import.m
 
 test('unactivated production run stops before reading state or calling daemon/API', () => {
   const result = spawnSync(process.execPath, [script, 'run', '/nonexistent-private-acceptance-dir'], {
-    encoding: 'utf8', env: { ...process.env, JCODE_PRODUCTION_LOCAL_ACTIVATED: '' }
+    encoding: 'utf8', env: { ...process.env, BIGT_PRODUCTION_LOCAL_ACTIVATED: '' }
   })
   assert.equal(result.status, 1)
   assert.equal(result.stdout, '')

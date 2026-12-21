@@ -44,7 +44,7 @@ pub(crate) enum CloudSessionsCommand {
 
     /// Upload a specific local session JSON file to Jade cloud storage
     Upload {
-        /// Path to a local Jcode session JSON file
+        /// Path to a local Bigt session JSON file
         session_file: String,
 
         /// Upload without Jade's redaction pass
@@ -55,10 +55,10 @@ pub(crate) enum CloudSessionsCommand {
         jade: JadeCloudOptions,
     },
 
-    /// Upload the newest local Jcode session to Jade cloud storage
+    /// Upload the newest local Bigt session to Jade cloud storage
     UploadLatest {
-        /// Directory containing local Jcode session JSON files
-        #[arg(long, default_value = "~/.jcode/sessions")]
+        /// Directory containing local Bigt session JSON files
+        #[arg(long, default_value = "~/.bigt/sessions")]
         sessions_dir: String,
 
         /// Upload without Jade's redaction pass
@@ -71,7 +71,7 @@ pub(crate) enum CloudSessionsCommand {
 
     /// Sync new or changed local sessions to Jade cloud storage (idempotent; safe to schedule)
     Sync {
-        /// Directory containing local Jcode session JSON files (default: ~/.jcode/sessions)
+        /// Directory containing local Bigt session JSON files (default: ~/.bigt/sessions)
         #[arg(long)]
         sessions_dir: Option<String>,
 
@@ -192,7 +192,7 @@ pub(crate) struct JadeCloudOptions {
     #[arg(long)]
     pub(crate) region: Option<String>,
 
-    /// Path to the private Jade session helper. Defaults to $JCODE_JADE_SESSIONS_HELPER or ~/jade/scripts/jade_sessions.py.
+    /// Path to the private Jade session helper. Defaults to $BIGT_JADE_SESSIONS_HELPER or ~/jade/scripts/jade_sessions.py.
     #[arg(long)]
     pub(crate) helper: Option<String>,
 }

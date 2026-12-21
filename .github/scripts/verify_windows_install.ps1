@@ -13,8 +13,8 @@ $originalEnvironment = @{
     LOCALAPPDATA = $env:LOCALAPPDATA
     APPDATA = $env:APPDATA
     USERPROFILE = $env:USERPROFILE
-    JCODE_HOME = $env:JCODE_HOME
-    JCODE_WINDOWS_SETUP_SKIP_PROCESS_LIFECYCLE = $env:JCODE_WINDOWS_SETUP_SKIP_PROCESS_LIFECYCLE
+    BIGT_HOME = $env:BIGT_HOME
+    BIGT_WINDOWS_SETUP_SKIP_PROCESS_LIFECYCLE = $env:BIGT_WINDOWS_SETUP_SKIP_PROCESS_LIFECYCLE
 }
 
 if (-not $Version) {
@@ -24,8 +24,8 @@ if (-not $Version) {
     }
 
     $artifactVersionText = ($artifactVersionOutput -join "`n")
-    if ($artifactVersionText -notmatch '(?i)\bjcode\s+v?(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)\b') {
-        throw "Could not parse jcode version from local artifact output: $artifactVersionText"
+    if ($artifactVersionText -notmatch '(?i)\bbigt\s+v?(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)\b') {
+        throw "Could not parse bigt version from local artifact output: $artifactVersionText"
     }
     $Version = 'v' + $Matches[1]
 } else {
@@ -33,28 +33,28 @@ if (-not $Version) {
 }
 
 $tempBase = if ($env:RUNNER_TEMP) { $env:RUNNER_TEMP } else { $env:TEMP }
-$tempRoot = Join-Path $tempBase ("jcode-windows-install-verify-" + [guid]::NewGuid().ToString('N'))
+$tempRoot = Join-Path $tempBase ("bigt-windows-install-verify-" + [guid]::NewGuid().ToString('N'))
 $localAppData = Join-Path $tempRoot 'localappdata'
 $appData = Join-Path $tempRoot 'appdata'
 $userProfile = Join-Path $tempRoot 'userprofile'
-$jcodeHome = Join-Path $tempRoot '.jcode'
-$installDir = Join-Path $localAppData 'jcode\bin'
+$bigtHome = Join-Path $tempRoot '.bigt'
+$installDir = Join-Path $localAppData 'bigt\bin'
 
 try {
-New-Item -ItemType Directory -Force -Path $localAppData, $appData, $userProfile, $jcodeHome | Out-Null
+New-Item -ItemType Directory -Force -Path $localAppData, $appData, $userProfile, $bigtHome | Out-Null
 
 $env:LOCALAPPDATA = $localAppData
 $env:APPDATA = $appData
 $env:USERPROFILE = $userProfile
-$env:JCODE_HOME = $jcodeHome
-$env:JCODE_WINDOWS_SETUP_SKIP_PROCESS_LIFECYCLE = '1'
+$env:BIGT_HOME = $bigtHome
+$env:BIGT_WINDOWS_SETUP_SKIP_PROCESS_LIFECYCLE = '1'
 
 $installScript = Join-Path $repoRoot 'scripts\install.ps1'
 
 # Simulate a previous CLI update that populated current before reinstall.
-$buildsDir = Join-Path $localAppData 'jcode\builds'
+$buildsDir = Join-Path $localAppData 'bigt\builds'
 $currentDir = Join-Path $buildsDir 'current'
-$currentPath = Join-Path $currentDir 'jcode.exe'
+$currentPath = Join-Path $currentDir 'bigt.exe'
 New-Item -ItemType Directory -Force -Path $currentDir | Out-Null
 Set-Content -Path $currentPath -Value 'stale client'
 Set-Content -Path (Join-Path $buildsDir 'current-version') -Value '0.0.1'
@@ -64,9 +64,9 @@ Set-Content -Path (Join-Path $buildsDir 'current-version') -Value '0.0.1'
     -Version $Version `
     -ArtifactExePath $resolvedArtifact
 
-$launcherPath = Join-Path $installDir 'jcode.exe'
-$versionDir = Join-Path $localAppData ('jcode\builds\versions\' + $Version.TrimStart('v') + '\jcode.exe')
-$stablePath = Join-Path $localAppData 'jcode\builds\stable\jcode.exe'
+$launcherPath = Join-Path $installDir 'bigt.exe'
+$versionDir = Join-Path $localAppData ('bigt\builds\versions\' + $Version.TrimStart('v') + '\bigt.exe')
+$stablePath = Join-Path $localAppData 'bigt\builds\stable\bigt.exe'
 
 foreach ($path in @($launcherPath, $versionDir, $stablePath, $currentPath)) {
     if (-not (Test-Path -LiteralPath $path)) {
@@ -79,8 +79,8 @@ if ((Get-FileHash $currentPath).Hash -ne (Get-FileHash $resolvedArtifact).Hash -
     throw 'Session resume/reload would use a stale current channel after installation'
 }
 
-$hotkeyDir = Join-Path $jcodeHome 'hotkey'
-$startupShortcut = Join-Path $appData 'Microsoft\Windows\Start Menu\Programs\Startup\jcode-hotkey.lnk'
+$hotkeyDir = Join-Path $bigtHome 'hotkey'
+$startupShortcut = Join-Path $appData 'Microsoft\Windows\Start Menu\Programs\Startup\bigt-hotkey.lnk'
 if (Test-Path -LiteralPath $hotkeyDir) {
     throw "Default install unexpectedly created optional hotkey files: $hotkeyDir"
 }
@@ -93,7 +93,7 @@ if ($LASTEXITCODE -ne 0) {
     throw "Installed launcher failed to run --version"
 }
 
-if ($versionOutput -notmatch 'jcode') {
+if ($versionOutput -notmatch 'bigt') {
     throw "Installed launcher returned unexpected version output: $versionOutput"
 }
 
@@ -135,7 +135,7 @@ if ($shortcut.Arguments -match '(?i)\bBypass\b') {
     throw "Hotkey shortcut unexpectedly bypasses PowerShell execution policy"
 }
 
-$legacyVbs = Join-Path $hotkeyDir 'jcode-hotkey-launcher.vbs'
+$legacyVbs = Join-Path $hotkeyDir 'bigt-hotkey-launcher.vbs'
 if (Test-Path -LiteralPath $legacyVbs) {
     throw "Legacy VBScript hotkey launcher still exists: $legacyVbs"
 }

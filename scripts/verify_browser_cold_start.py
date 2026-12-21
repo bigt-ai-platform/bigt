@@ -21,7 +21,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--host-netns", required=True)
     parser.add_argument("--output-dir", type=Path, required=True)
-    parser.add_argument("--jcode", type=Path)
+    parser.add_argument("--bigt", type=Path)
     parser.add_argument("--bridge-dir", type=Path)
     args = parser.parse_args()
     if sys.platform != "linux" or os.getpid() != 1:
@@ -30,12 +30,12 @@ def main():
         parser.error("a private network namespace is required")
 
     source_home = Path.home()
-    binary = (args.jcode or source_home / ".jcode/builds/shared-server/jcode").resolve()
-    source_bridge = args.bridge_dir or source_home / ".jcode/browser"
+    binary = (args.bigt or source_home / ".bigt/builds/shared-server/bigt").resolve()
+    source_bridge = args.bridge_dir or source_home / ".bigt/browser"
     args.output_dir.mkdir(parents=True, exist_ok=True)
     root = Path(tempfile.mkdtemp(prefix="firefox-cold-", dir=args.output_dir))
     home = root / "home"
-    bridge = home / ".jcode/browser"
+    bridge = home / ".bigt/browser"
     profile = home / ".mozilla/firefox/acceptance.default"
     runtime = root / "runtime"
     for directory in (bridge, profile / "extensions", runtime):
@@ -73,11 +73,11 @@ user_pref("browser.aboutwelcome.enabled", false);
         "type": "stdio",
     }))
     env = {
-        "PATH": "/usr/bin:/bin", "HOME": str(home), "JCODE_HOME": str(home / ".jcode"),
+        "PATH": "/usr/bin:/bin", "HOME": str(home), "BIGT_HOME": str(home / ".bigt"),
         "XDG_CONFIG_HOME": str(home / ".config"), "XDG_CACHE_HOME": str(home / ".cache"),
         "XDG_RUNTIME_DIR": str(runtime), "LANG": "C.UTF-8", "MOZ_HEADLESS": "1",
         "MOZ_LEGACY_PROFILES": "1", "MOZ_DISABLE_CONTENT_SANDBOX": "1",
-        "JCODE_BROWSER": "firefox", "JCODE_BROWSER_AUTO_UPDATE": "0", "JCODE_NO_TELEMETRY": "1",
+        "BIGT_BROWSER": "firefox", "BIGT_BROWSER_AUTO_UPDATE": "0", "BIGT_NO_TELEMETRY": "1",
     }
     subprocess.run(["/usr/bin/ip", "link", "set", "lo", "up"], check=True)
     zombie = subprocess.Popen(["/bin/sh", "-c", "printf firefox > /proc/self/comm; exit 0"], env=env)

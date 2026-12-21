@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Cloud handoff acceptance using only synthetic OAuth accounts and local pipes.
 
-Run: python3 tests/test_cloud_credentials.py /absolute/path/to/jcode
+Run: python3 tests/test_cloud_credentials.py /absolute/path/to/bigt
 No real account, network connection, or shared daemon is used.
 """
 import json
@@ -22,7 +22,7 @@ ROUTER_KEY = "synthetic-router-api-key-not-a-real-secret"
 
 class CloudCredentials(unittest.TestCase):
     def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory(prefix="jcode-cloud-auth-test-")
+        self.tmp = tempfile.TemporaryDirectory(prefix="bigt-cloud-auth-test-")
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name)
         self.local = self.root / "local"
@@ -33,15 +33,15 @@ class CloudCredentials(unittest.TestCase):
         self.transport = self.root / "transport"
         self.transport.write_text(
             "#!/bin/sh\nexport HOME=" + shlex.quote(str(self.root)) + "\n"
-            "export JCODE_HOME=" + shlex.quote(str(self.remote)) + "\n"
+            "export BIGT_HOME=" + shlex.quote(str(self.remote)) + "\n"
             'exec /bin/sh -c "$1"\n'
         )
         self.transport.chmod(0o700)
         self.env = {
             "PATH": os.environ.get("PATH", "/usr/bin:/bin"),
-            "HOME": str(self.root), "JCODE_HOME": str(self.local),
-            "JCODE_RUNTIME_DIR": str(self.root),
-            "JCODE_NO_TELEMETRY": "1", "JCODE_TELEMETRY": "off",
+            "HOME": str(self.root), "BIGT_HOME": str(self.local),
+            "BIGT_RUNTIME_DIR": str(self.root),
+            "BIGT_NO_TELEMETRY": "1", "BIGT_TELEMETRY": "off",
             "HTTPS_PROXY": "http://127.0.0.1:9", "HTTP_PROXY": "http://127.0.0.1:9",
         }
 
@@ -243,7 +243,7 @@ class CloudCredentials(unittest.TestCase):
         store.write_text(json.dumps(data))
         result = self.return_home(success=False)
         self.assertIn(b"remains on the cloud host", result.stderr)
-        remote_env = dict(self.env, JCODE_HOME=str(self.remote))
+        remote_env = dict(self.env, BIGT_HOME=str(self.remote))
         where = subprocess.run([BINARY, "--no-update", "--no-selfdev", "cloud", "where", "--session",
                                 "cloud-auth-test", "--json"], env=remote_env, capture_output=True, timeout=10)
         self.assertEqual(where.returncode, 0, where.stderr.decode())
@@ -263,7 +263,7 @@ class CloudCredentials(unittest.TestCase):
         self.assertEqual(remote_lease["away_host"], "returned-complete")
 
     def seed_router(self):
-        config = self.local / "config" / "jcode"
+        config = self.local / "config" / "bigt"
         config.mkdir(parents=True)
         (config / "openrouter.env").write_text("OPENROUTER_API_KEY=" + ROUTER_KEY + "\n")
         (config / "bedrock.env").write_text("AWS_BEARER_TOKEN_BEDROCK=" + ROUTER_KEY + "\n")
@@ -273,7 +273,7 @@ class CloudCredentials(unittest.TestCase):
             {"access_token": ROUTER_KEY, "refresh_token": ROUTER_KEY, "expires_at": 1}))
         (self.local / "account-pool.json").write_text(json.dumps(
             {"members": ["gemini", "openrouter"], "excluded": []}))
-        remote_config = self.remote / "config" / "jcode"
+        remote_config = self.remote / "config" / "bigt"
         remote_config.mkdir(parents=True)
         (remote_config / "openrouter.env").write_text("OPENROUTER_API_KEY=stale\n")
         (remote_config / "groq.env").write_text("GROQ_API_KEY=cloud-only\n")
@@ -309,7 +309,7 @@ class CloudCredentials(unittest.TestCase):
         # Keys are one-way: return brings back OAuth only and leaves local keys alone.
         (remote_config / "openrouter.env").write_text("OPENROUTER_API_KEY=cloud-changed\n")
         self.return_home()
-        self.assertIn(ROUTER_KEY, (self.local / "config" / "jcode" / "openrouter.env").read_text())
+        self.assertIn(ROUTER_KEY, (self.local / "config" / "bigt" / "openrouter.env").read_text())
 
     def test_router_credentials_without_oauth_account(self):
         self.seed()
@@ -340,6 +340,6 @@ class CloudCredentials(unittest.TestCase):
 
 if __name__ == "__main__":
     if len(sys.argv) < 2:
-        raise SystemExit("usage: test_cloud_credentials.py /path/to/jcode")
+        raise SystemExit("usage: test_cloud_credentials.py /path/to/bigt")
     BINARY = str(Path(sys.argv.pop(1)).resolve())
     unittest.main()

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Exercise real cloud CLI parsing against a hermetic, nonexecuting transport.
 
-Usage: python3 scripts/test_cloud_session_cli.py --binary /absolute/path/to/jcode
+Usage: python3 scripts/test_cloud_session_cli.py --binary /absolute/path/to/bigt
 No cloud account, model call, remote shell, daemon, or detached child is needed.
 """
 import argparse
@@ -33,7 +33,7 @@ if "exec" not in words:
 argv = words[words.index("exec") + 1:]
 with (root / "transport.jsonl").open("a") as output:
     output.write(json.dumps(argv) + "\n")
-if argv[:4] != ["jcode", "--no-update", "--no-selfdev", "cloud"]:
+if argv[:4] != ["bigt", "--no-update", "--no-selfdev", "cloud"]:
     raise SystemExit("unexpected remote command prefix")
 command = argv[4]
 if "--session" not in argv or argv[argv.index("--session") + 1] != "session_fixture":
@@ -80,10 +80,10 @@ def snapshot(paths):
 
 def exercise(binary, root):
     home = root / "home"
-    jcode = home / ".jcode"
+    bigt = home / ".bigt"
     runtime = root / "runtime"
     fake_bin = root / "bin"
-    for path in (home, jcode / "session_leases", runtime, fake_bin):
+    for path in (home, bigt / "session_leases", runtime, fake_bin):
         path.mkdir(parents=True, exist_ok=True)
     runtime.chmod(0o700)
     fixture = root / "fixture"
@@ -93,7 +93,7 @@ def exercise(binary, root):
     transport.write_text("#!" + sys.executable + "\n" + textwrap.dedent(TRANSPORT))
     transport.chmod(0o700)
     check(not any(char.isspace() for char in str(transport)),
-          "JCODE_SCRATCH_DIR must have no whitespace (transport CLI splits whitespace)")
+          "BIGT_SCRATCH_DIR must have no whitespace (transport CLI splits whitespace)")
     # Unexpected SSH/provisioning helpers fail locally and leave evidence.
     for name in ("ssh", "ssh-keygen", "curl", "wget"):
         guard = fake_bin / name
@@ -105,20 +105,20 @@ def exercise(binary, root):
         )
         guard.chmod(0o700)
     # Start from an allowlist, not a credential denylist. In particular do not
-    # inherit JCODE_*, provider keys, SSH_AUTH_SOCK, proxies, or cloud credentials.
+    # inherit BIGT_*, provider keys, SSH_AUTH_SOCK, proxies, or cloud credentials.
     env = {key: os.environ[key] for key in ("LANG", "LC_ALL", "TZ") if key in os.environ}
     env.update({
         "PATH": str(fake_bin) + ":/usr/bin:/bin",
-        "HOME": str(home), "JCODE_HOME": str(jcode),
+        "HOME": str(home), "BIGT_HOME": str(bigt),
         "XDG_RUNTIME_DIR": str(runtime), "TMPDIR": str(root),
         "XDG_CONFIG_HOME": str(home / ".config"),
         "XDG_DATA_HOME": str(home / ".local/share"),
         "XDG_CACHE_HOME": str(home / ".cache"),
-        "JCODE_CLOUD_TRANSPORT": str(transport),
+        "BIGT_CLOUD_TRANSPORT": str(transport),
         "CLOUD_CLI_FIXTURE": str(fixture),
         "NO_COLOR": "1", "TERM": "dumb",
     })
-    lease = jcode / "session_leases" / (SESSION + ".json")
+    lease = bigt / "session_leases" / (SESSION + ".json")
     lease.write_text(json.dumps({
         "session_id": SESSION, "away_host": "fixture-host", "epoch": 1,
         "updated_at": "2026-11-06T10:34:29Z",
@@ -175,7 +175,7 @@ def exercise(binary, root):
 
     missing = json.loads(run("problems", "--json").stdout)
     check(missing["problems"] == [] and missing["log_status"] == "missing", "missing problem log not handled")
-    logs = jcode / "logs"
+    logs = bigt / "logs"
     logs.mkdir(exist_ok=True)
     (logs / "cloud-problems.jsonl").write_text("not-json\n" + json.dumps({
         "ts": "2026-11-06T10:34:29Z", "version": "0.99.714", "command": "/cloud --host secret-value",
@@ -186,7 +186,7 @@ def exercise(binary, root):
     check(parsed["malformed_lines"] == 2 and len(parsed["problems"]) == 1, "bad malformed log handling")
     check("secret-value" not in problems.stdout, "problems leaked a secret")
     calls_before = (fixture / "transport.jsonl").read_bytes()
-    protected = [lease, jcode / "cloud", jcode / "auth", jcode / "credentials.json", home / ".ssh"]
+    protected = [lease, bigt / "cloud", bigt / "auth", bigt / "credentials.json", home / ".ssh"]
     before = snapshot(protected)
     doctor = json.loads(run("doctor", "--json").stdout)
     check(doctor["read_only"] is True and doctor["account"] == "not configured", "doctor found inherited credentials")
@@ -195,10 +195,10 @@ def exercise(binary, root):
     check((fixture / "transport.jsonl").read_bytes() == calls_before, "doctor executed transport")
     check(not (fixture / "unexpected-helper").exists(), "doctor invoked an SSH/provisioning helper")
     # Hidden inspection must reject path traversal before creating run state.
-    run_state = snapshot([jcode / "cloud_runs", jcode / "session_leases"])
+    run_state = snapshot([bigt / "cloud_runs", bigt / "session_leases"])
     for traversal in ("../escape", "../../outside", "/tmp/escape", ".", "session/child"):
         rejects("inspect", "--session", traversal)
-    check(snapshot([jcode / "cloud_runs", jcode / "session_leases"]) == run_state,
+    check(snapshot([bigt / "cloud_runs", bigt / "session_leases"]) == run_state,
           "invalid inspect ID mutated run/lease state")
     check(not marker.exists(), "fixture shell payload was executed")
     print("PASS: status, wait, logs, send quoting, response validation, problems, read-only doctor, inspect traversal")
@@ -211,9 +211,9 @@ def main():
     binary = args.binary.expanduser().resolve()
     if not (binary.is_file() and os.access(binary, os.X_OK)):
         parser.error(f"binary is not executable: {binary}")
-    scratch_value = os.environ.get("JCODE_SCRATCH_DIR")
+    scratch_value = os.environ.get("BIGT_SCRATCH_DIR")
     if not scratch_value:
-        parser.error("JCODE_SCRATCH_DIR is required for isolated fixture storage")
+        parser.error("BIGT_SCRATCH_DIR is required for isolated fixture storage")
     scratch = Path(scratch_value).expanduser().resolve()
     scratch.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="cloud-session-cli-", dir=scratch) as temporary:

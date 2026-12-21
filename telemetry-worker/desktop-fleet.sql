@@ -1,7 +1,7 @@
--- Jcode Desktop fleet update reach dashboard.
+-- Bigt Desktop fleet update reach dashboard.
 -- Usage:
 --   npm run desktop-fleet
---   wrangler d1 execute jcode-telemetry --remote --file=desktop-fleet.sql
+--   wrangler d1 execute bigt-telemetry --remote --file=desktop-fleet.sql
 --
 -- Active install = telemetry_id with a desktop_active row in the last 7 days
 -- (is_ci = 0), represented by its latest row. "Newest" version is the most

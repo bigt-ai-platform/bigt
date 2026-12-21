@@ -82,7 +82,7 @@ Proxy archive SHA-256:
 `ebfdd20968c6aa1677af2ab6559d5ef6f53805b0ba8b66973aaa78df95beb9ec`.
 Activated client binary SHA-256:
 `318c31ffdf9a300be6c83fdc33f588e1a747ec23f280cdb886d6d5a455004002`.
-Artifacts are pinned under `/opt/jcode-serverless/releases/parity-*`.
+Artifacts are pinned under `/opt/bigt-serverless/releases/parity-*`.
 
 Acceptance evidence:
 
@@ -102,7 +102,7 @@ Acceptance evidence:
   `91234` remained unchanged. Recovery of legacy in-flight checkpoints remains
   explicitly disabled for the new generation to avoid replaying stale tools.
 - New Caddy connections now go to `8793` via the narrow owner-scoped OUTPUT NAT
-  rule installed by `jcode-serverless-parity-switch`. No Caddy reload, legacy
+  rule installed by `bigt-serverless-parity-switch`. No Caddy reload, legacy
   gateway restart, auth-proxy restart, or daemon restart was performed. Existing
   legacy connections and active turns were left intact.
 - Both providers then passed real inference round trips over the public HTTPS
@@ -112,9 +112,9 @@ Acceptance evidence:
   and an empty missing-capabilities list. This protocol check is supplemental
   to, not a substitute for, the two real public inference requests above.
 
-Rollback new traffic with `systemctl stop jcode-serverless-parity-switch`.
+Rollback new traffic with `systemctl stop bigt-serverless-parity-switch`.
 Do not stop a generation with active turns. Persistent vault state is at
-`/var/lib/jcode-serverless-parity/vault.json`. Admin `active_workers` snapshots
+`/var/lib/bigt-serverless-parity/vault.json`. Admin `active_workers` snapshots
 in this revision are cumulative, not a reliable live-socket liveness check.
 Restart acceptance checked zero active turns and zero established gateway TCP
 sockets instead.
@@ -130,15 +130,15 @@ Production was still serving the 2026-12-06 build from `3724c3fa6`, so clients
 saw the pre-`835999a37` catch-all `exact route account unavailable` error.
 New generation built from `157530238` (includes `835999a37`), runtime binary
 SHA-256 `bd28044388043c1bfb6615994f55f91df7213eb4d5b5e4b79b0f33b472b69903`,
-installed at `/opt/jcode-serverless/releases/parity-runtime-bin-<sha>` with the
+installed at `/opt/bigt-serverless/releases/parity-runtime-bin-<sha>` with the
 previous bundled loader and libraries. It runs as
-`jcode-serverless-gen20261208.service` on `127.0.0.1:8794` against the same
-parity auth proxy `8792` and vault. `jcode-serverless-gen20261208-switch`
+`bigt-serverless-gen20261208.service` on `127.0.0.1:8794` against the same
+parity auth proxy `8792` and vault. `bigt-serverless-gen20261208-switch`
 redirects only new Caddy connections. The 8793 generation and its existing
 connections were left running. Real public `PARITY_OK` round trips passed for
 OpenAI and Anthropic after the switch.
 
-Rollback new traffic with `systemctl stop jcode-serverless-gen20261208-switch`.
+Rollback new traffic with `systemctl stop bigt-serverless-gen20261208-switch`.
 
 ## Provider-scoped grants, 2026-12-17 18:47 UTC
 

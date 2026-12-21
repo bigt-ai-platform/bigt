@@ -34,7 +34,7 @@ HTTP/WebSocket retry, cancellation, continuation, and warmup paths.
 Run the ignored probe explicitly:
 
 ```sh
-justrust test --release -p jcode-provider-openai-runtime --lib alternating -- --ignored --nocapture --test-threads=1
+justrust test --release -p bigt-provider-openai-runtime --lib alternating -- --ignored --nocapture --test-threads=1
 ```
 
 Both old and new paths start with an owned input vector. Input preparation is

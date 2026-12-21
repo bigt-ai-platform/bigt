@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Preflight a Jcode release or follow a pinned commit through verified publication."""
+"""Preflight a Bigt release or follow a pinned commit through verified publication."""
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 import json
@@ -13,7 +13,7 @@ import time
 import check_release_ci as ci
 
 ROOT = Path(__file__).resolve().parents[1]
-REPO = '1jehuang/jcode'
+REPO = 'bigt-ai-platform/bigt'
 CHECKS = [
     ['cargo', 'fmt', '--all', '--', '--check'],
     ['cargo', 'metadata', '--locked', '--format-version', '1'],
@@ -48,7 +48,7 @@ def preflight():
 
 
 def progress(message):
-    print('JCODE_PROGRESS ' + json.dumps({'message': message}), flush=True)
+    print('BIGT_PROGRESS ' + json.dumps({'message': message}), flush=True)
 
 
 def request_ci(sha):
@@ -175,7 +175,7 @@ def publish(tag, sha, *, auto_patch=False):
         if output('git', 'remote', 'get-url', '--push', '--all', 'origin').splitlines() != [origin]:
             raise ci.Rejected('Release requires a single origin push URL matching its fetch URL')
         if output('gh', 'repo', 'view', origin, '--json', 'nameWithOwner', '--jq', '.nameWithOwner') != REPO:
-            raise ci.Rejected('Remote publication is restricted to the canonical Jcode repository')
+            raise ci.Rejected('Remote publication is restricted to the canonical Bigt repository')
         if output('git', 'rev-parse', 'HEAD') != sha or output('git', 'status', '--porcelain'):
             raise ci.Rejected('Resume in a clean release worktree at the pinned SHA')
 

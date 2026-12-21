@@ -2,7 +2,7 @@
 //!
 //! These exercise the real server reload fan-out and streaming-interrupt paths
 //! against a `MockProvider` with multiple clients attached, without execing a
-//! new binary (the server runs with `JCODE_TEST_SESSION=1`, so
+//! new binary (the server runs with `BIGT_TEST_SESSION=1`, so
 //! `await_reload_signal` performs admission, marker writes and client fan-out
 //! but skips actual shutdown and `exec`). This covers the multi-client +
 //! streaming behavior that the binary-level reload tests cannot reach without
@@ -13,22 +13,22 @@ use crate::test_support::*;
 /// Spin up an in-process server backed by a `MockProvider`.
 async fn start_inprocess_server(
     label: &str,
-    provider: Arc<dyn jcode::provider::Provider>,
+    provider: Arc<dyn bigt::provider::Provider>,
 ) -> Result<(
     std::path::PathBuf,
     std::path::PathBuf,
     tokio::task::JoinHandle<Result<()>>,
 )> {
     let runtime_dir = short_runtime_dir(format!(
-        "jcode-reload-mc-{label}-{}",
+        "bigt-reload-mc-{label}-{}",
         std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .unwrap()
             .as_nanos()
     ));
     std::fs::create_dir_all(&runtime_dir)?;
-    let socket_path = runtime_dir.join("jcode.sock");
-    let debug_socket_path = runtime_dir.join("jcode-debug.sock");
+    let socket_path = runtime_dir.join("bigt.sock");
+    let debug_socket_path = runtime_dir.join("bigt-debug.sock");
 
     let server_instance =
         server::Server::new_with_paths(provider, socket_path.clone(), debug_socket_path.clone());
@@ -110,7 +110,7 @@ impl Provider for HeldStream {
 #[tokio::test]
 async fn hosted_peer_reload_waits_for_original_answer_before_fanout() -> Result<()> {
     let _env = setup_test_env()?;
-    let _hosted = EnvVarGuard::set("JCODE_SERVERLESS_RUNTIME", "serverless");
+    let _hosted = EnvVarGuard::set("BIGT_SERVERLESS_RUNTIME", "serverless");
     let stream = HeldStream::default();
     let (socket, debug, server) =
         start_inprocess_server("hosted", Arc::new(stream.clone())).await?;

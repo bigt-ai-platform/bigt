@@ -143,8 +143,8 @@ because production code was not edited. No counting serialization was added.
 Reproduce follow-up after building/copying the CPU executable as below:
 
 ```bash
-taskset -c 2 "$JCODE_SCRATCH_DIR/wire-cpu" cpu-conditional 21
-taskset -c 2 "$JCODE_SCRATCH_DIR/wire-cpu" cpu-conditional 21
+taskset -c 2 "$BIGT_SCRATCH_DIR/wire-cpu" cpu-conditional 21
+taskset -c 2 "$BIGT_SCRATCH_DIR/wire-cpu" cpu-conditional 21
 # Build the separate allocation-meter executable before these commands:
 examples/wire_capacity_probe/target/release/wire-capacity-probe alloc-conditional
 examples/wire_capacity_probe/target/release/wire-capacity-probe alloc-conditional
@@ -160,9 +160,9 @@ allocation-feature variant, since the latter replaces the target executable.
 justrust check --manifest-path examples/wire_capacity_probe/Cargo.toml --all-targets
 justrust test --manifest-path examples/wire_capacity_probe/Cargo.toml --release
 justrust build --manifest-path examples/wire_capacity_probe/Cargo.toml --release
-cp examples/wire_capacity_probe/target/release/wire-capacity-probe "$JCODE_SCRATCH_DIR/wire-cpu"
-taskset -c 2 "$JCODE_SCRATCH_DIR/wire-cpu" cpu 15
-taskset -c 2 "$JCODE_SCRATCH_DIR/wire-cpu" cpu 15
+cp examples/wire_capacity_probe/target/release/wire-capacity-probe "$BIGT_SCRATCH_DIR/wire-cpu"
+taskset -c 2 "$BIGT_SCRATCH_DIR/wire-cpu" cpu 15
+taskset -c 2 "$BIGT_SCRATCH_DIR/wire-cpu" cpu 15
 justrust build --manifest-path examples/wire_capacity_probe/Cargo.toml --release --features allocation-meter
 examples/wire_capacity_probe/target/release/wire-capacity-probe alloc
 ```

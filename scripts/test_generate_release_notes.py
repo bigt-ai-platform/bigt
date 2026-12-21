@@ -28,7 +28,7 @@ class GenerateReleaseNotesTests(unittest.TestCase):
         git("init", "-q")
         git("config", "user.name", "Fixture")
         git("config", "user.email", "fixture@example.invalid")
-        git("remote", "add", "origin", "https://github.com/1jehuang/jcode.git")
+        git("remote", "add", "origin", "https://github.com/bigt-ai-platform/bigt.git")
         scripts_dir = root / "scripts"
         scripts_dir.mkdir()
         shutil.copy2(SCRIPT, scripts_dir / "generate_release_notes.sh")
@@ -69,7 +69,7 @@ class GenerateReleaseNotesTests(unittest.TestCase):
             )
             env = {
                 **os.environ,
-                "JCODE_PUBLISHED_RELEASES_JSON": releases_fixture,
+                "BIGT_PUBLISHED_RELEASES_JSON": releases_fixture,
             }
             output = subprocess.check_output(
                 ["bash", str(root / "scripts/generate_release_notes.sh"), "v1.0.3"],
@@ -80,7 +80,7 @@ class GenerateReleaseNotesTests(unittest.TestCase):
             # Must compare against published v1.0.1, NOT unpublished draft v1.0.2,
             # and must include the commit from v1.0.2 in fallback commit grouping.
             self.assertIn(
-                "**Full changelog**: https://github.com/1jehuang/jcode/compare/v1.0.1...v1.0.3",
+                "**Full changelog**: https://github.com/bigt-ai-platform/bigt/compare/v1.0.1...v1.0.3",
                 output,
             )
             self.assertIn("preserve screenshot history", output)
@@ -101,7 +101,7 @@ class GenerateReleaseNotesTests(unittest.TestCase):
                     }
                 )
             )
-            env = {**os.environ, "JCODE_SKIP_GITHUB_API": "1"}
+            env = {**os.environ, "BIGT_SKIP_GITHUB_API": "1"}
             output = subprocess.check_output(
                 ["bash", str(root / "scripts/generate_release_notes.sh"), "v1.0.3"],
                 cwd=root,
@@ -109,7 +109,7 @@ class GenerateReleaseNotesTests(unittest.TestCase):
                 text=True,
             )
             self.assertIn(
-                "**Full changelog**: https://github.com/1jehuang/jcode/compare/v1.0.1...v1.0.3",
+                "**Full changelog**: https://github.com/bigt-ai-platform/bigt/compare/v1.0.1...v1.0.3",
                 output,
             )
 
@@ -117,7 +117,7 @@ class GenerateReleaseNotesTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             self._init_repo(root)
-            env = {**os.environ, "JCODE_SKIP_GITHUB_API": "1"}
+            env = {**os.environ, "BIGT_SKIP_GITHUB_API": "1"}
             output = subprocess.check_output(
                 ["bash", str(root / "scripts/generate_release_notes.sh"), "v1.0.3", "v1.0.2"],
                 cwd=root,
@@ -125,7 +125,7 @@ class GenerateReleaseNotesTests(unittest.TestCase):
                 text=True,
             )
             self.assertIn(
-                "**Full changelog**: https://github.com/1jehuang/jcode/compare/v1.0.2...v1.0.3",
+                "**Full changelog**: https://github.com/bigt-ai-platform/bigt/compare/v1.0.2...v1.0.3",
                 output,
             )
 
@@ -137,7 +137,7 @@ class GenerateReleaseNotesTests(unittest.TestCase):
             return subprocess.check_output(
                 ["bash", str(root / "scripts/generate_release_notes.sh"), "v1.0.3", "v1.0.2"],
                 cwd=root,
-                env={**os.environ, "JCODE_SKIP_GITHUB_API": "1"},
+                env={**os.environ, "BIGT_SKIP_GITHUB_API": "1"},
                 text=True,
             )
 
@@ -155,7 +155,7 @@ class GenerateReleaseNotesTests(unittest.TestCase):
             "### Visual & UI\n\n- Clearer status labels\n- Task lists stay readable at narrow widths\n\n"
             "### Improvements\n\n- More reliable reconnects\n\n"
             "### Fixes\n\n- Preserve screenshot history\n\n"
-            "**Full changelog**: https://github.com/1jehuang/jcode/compare/v1.0.2...v1.0.3\n"
+            "**Full changelog**: https://github.com/bigt-ai-platform/bigt/compare/v1.0.2...v1.0.3\n"
         ))
 
     def test_missing_or_empty_visual_ui_keeps_existing_output_unchanged(self) -> None:

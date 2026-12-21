@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Offline Linux fresh-session PSS: python3 scripts/bench_session_pss.py PATH/TO/jcode > runs.json
+"""Offline Linux fresh-session PSS: python3 scripts/bench_session_pss.py PATH/TO/bigt > runs.json
 
 Requires Python 3.11+, unshare (user namespaces), mount, ip and smaps_rollup.
 Each arm gets a fresh PID/net namespace, empty workspace and private tmpfs.
@@ -72,10 +72,10 @@ def gateway(base, common):
     root = Path("/tmp/gateway")
     root.mkdir()
     (root / "tasks").mkdir()
-    binary = shutil.copy("/tmp/jcode", root / "jcode")
-    env = dict(common, HOME=str(root), TMPDIR=str(root / "tasks"), JCODE_HOME=str(root / ".jcode"),
-               JCODE_RUNTIME_DIR=str(root / "run"), JCODE_ADMIN_TOKEN=secrets.token_hex(18),
-               JCODE_PROXY_SIGNING_KEY=secrets.token_hex(32))
+    binary = shutil.copy("/tmp/bigt", root / "bigt")
+    env = dict(common, HOME=str(root), TMPDIR=str(root / "tasks"), BIGT_HOME=str(root / ".bigt"),
+               BIGT_RUNTIME_DIR=str(root / "run"), BIGT_ADMIN_TOKEN=secrets.token_hex(18),
+               BIGT_PROXY_SIGNING_KEY=secrets.token_hex(32))
     addr = f"{GATEWAY[0]}:{GATEWAY[1]}"
     proc = start([binary, "server", "serverless-gateway", "--bind", addr,
                   "--storage-root", str(root / "store"), "--auth-proxy", base], env)
@@ -157,7 +157,7 @@ def prepare_client(binary):
     # Independent inodes prevent unrelated users of the original (and the
     # excluded gateway) from taking a share of our executable's mapped pages.
     Path("/tmp/client").mkdir()
-    client = shutil.copy("/tmp/jcode", "/tmp/client/jcode")
+    client = shutil.copy("/tmp/bigt", "/tmp/client/bigt")
     with open(client, "rb") as stream:
         digest = hashlib.file_digest(stream, "sha256").hexdigest()
     return client, digest
@@ -168,10 +168,10 @@ def start_fixture(handler):
     threading.Thread(target=api.serve_forever, daemon=True).start()
     base = f"http://127.0.0.1:{api.server_port}"
     common = dict(PATH=os.defpath, LANG="C.UTF-8", TERM="xterm-256color", TMPDIR="/tmp/tasks",
-                  JCODE_API_BASE=base + "/v1", JCODE_TEST_SESSION="1", JCODE_NO_TELEMETRY="1",
-                  JCODE_MEMORY_ENABLED="0")
-    env = dict(common, HOME="/tmp/home", JCODE_HOME=str(pool.HOME), JCODE_RUNTIME_DIR=str(pool.RUNTIME),
-               JCODE_DEBUG_CONTROL="1", ANTHROPIC_API_KEY=pool.KEY)
+                  BIGT_API_BASE=base + "/v1", BIGT_TEST_SESSION="1", BIGT_NO_TELEMETRY="1",
+                  BIGT_MEMORY_ENABLED="0")
+    env = dict(common, HOME="/tmp/home", BIGT_HOME=str(pool.HOME), BIGT_RUNTIME_DIR=str(pool.RUNTIME),
+               BIGT_DEBUG_CONTROL="1", ANTHROPIC_API_KEY=pool.KEY)
     return base, common, env
 
 
@@ -180,16 +180,16 @@ def run_arm(binary, arm):
     base, common, env = start_fixture(Account)
     argv = [client, "--no-update", "--no-selfdev"]
     companion = start([*argv, "companion"], env)
-    assert cli.wait_for_socket(str(pool.RUNTIME / "jcode-companion.sock"), 10), "no companion"
+    assert cli.wait_for_socket(str(pool.RUNTIME / "bigt-companion.sock"), 10), "no companion"
     roles = {companion.pid: "companion"}
     hosted = arm == "serverless"
     if hosted:
         gw, url = gateway(base, common)
         roles[gw.pid] = "gateway"
-        env["JCODE_API_KEY"] = "fake-a"
+        env["BIGT_API_KEY"] = "fake-a"
         argv += ["--serverless", "--serverless-url", url]
     else:
-        env.update(ANTHROPIC_BASE_URL=base, JCODE_TEMP_SERVER="1", JCODE_SERVER_OWNER_PID="1")
+        env.update(ANTHROPIC_BASE_URL=base, BIGT_TEMP_SERVER="1", BIGT_SERVER_OWNER_PID="1")
         daemon = start([*argv, "serve", "--socket", LOCAL_SOCKET], env)
         assert cli.wait_for_socket(LOCAL_SOCKET, 10), "no local daemon"
         argv += ["--socket", LOCAL_SOCKET]
@@ -205,7 +205,7 @@ def run_arm(binary, arm):
             server = attached
             assert server["scope"] == "temporary" and Path(term.socket).parent == pool.RUNTIME, server
             if hosted:
-                assert server["owner_pid"] is None and Path(term.socket).name != "jcode.sock", server
+                assert server["owner_pid"] is None and Path(term.socket).name != "bigt.sock", server
                 assert Account.account_seen.is_set() and Account.imported.is_set(), "no gateway import"
             else:
                 assert server["pid"] == daemon.pid and term.socket == LOCAL_SOCKET, server

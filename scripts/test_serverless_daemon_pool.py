@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Offline regression: python3 scripts/test_serverless_daemon_pool.py PATH/TO/jcode [--wait-idle]
+"""Offline regression: python3 scripts/test_serverless_daemon_pool.py PATH/TO/bigt [--wait-idle]
 
 Requires Linux with user namespaces, unshare, mount and ip. No live-network
 fallback. --wait-idle also waits for the 30-second reconnect grace for the
@@ -46,9 +46,9 @@ def isolate(binary):
     # through the mount, including when the build itself lives under /tmp.
     with binary.open("rb") as source:
         subprocess.run(["mount", "-t", "tmpfs", "tmpfs", "/tmp"], check=True)
-        Path("/tmp/jcode").touch()
+        Path("/tmp/bigt").touch()
         subprocess.run(["mount", "--no-canonicalize", "--bind",
-                        f"/proc/1/fd/{source.fileno()}", "/tmp/jcode"], check=True)
+                        f"/proc/1/fd/{source.fileno()}", "/tmp/bigt"], check=True)
     os.chdir("/tmp")
     for directory in (HOME, RUNTIME, Path("home"), Path("tasks")):
         directory.mkdir(mode=0o700)
@@ -133,10 +133,10 @@ class Terminal:
         self.model = model
         self.tail = b""
         env = dict(PATH="/usr/bin:/bin", TERM="xterm-256color", LANG="C.UTF-8",
-                   HOME="/tmp/home", JCODE_HOME=str(HOME), TMPDIR="/tmp/tasks",
-                   JCODE_RUNTIME_DIR=str(RUNTIME), JCODE_TEST_SESSION="1",
-                   JCODE_NO_TELEMETRY="1", JCODE_MEMORY_ENABLED="0", JCODE_DEBUG_CONTROL="1",
-                   JCODE_TEMP_SERVER_IDLE_SECS="1", JCODE_API_KEY=account, ANTHROPIC_API_KEY=KEY)
+                   HOME="/tmp/home", BIGT_HOME=str(HOME), TMPDIR="/tmp/tasks",
+                   BIGT_RUNTIME_DIR=str(RUNTIME), BIGT_TEST_SESSION="1",
+                   BIGT_NO_TELEMETRY="1", BIGT_MEMORY_ENABLED="0", BIGT_DEBUG_CONTROL="1",
+                   BIGT_TEMP_SERVER_IDLE_SECS="1", BIGT_API_KEY=account, ANTHROPIC_API_KEY=KEY)
         args = []
         if team_key is not None:
             env["TEAM_CREDENTIAL"] = team_key
@@ -144,7 +144,7 @@ class Terminal:
         self.master, slave = pty.openpty()
         fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", 40, 120, 0, 0))
         self.proc = subprocess.Popen([
-            "/tmp/jcode", "--no-update", "--no-selfdev", "--serverless",
+            "/tmp/bigt", "--no-update", "--no-selfdev", "--serverless",
             "--serverless-url", url, "--model", model, *args,
         ], env=env, cwd=self.cwd, stdin=slave, stdout=slave, stderr=slave, start_new_session=True)
         os.close(slave)
@@ -291,7 +291,7 @@ def exercise(url, wait_idle):
     sibling = eventually(b.attached)
     assert shared == sibling, (shared, sibling)
     assert Gateway.ready.is_set()
-    assert Path(a.socket).parent == RUNTIME and Path(a.socket).name != "jcode.sock", a.socket
+    assert Path(a.socket).parent == RUNTIME and Path(a.socket).name != "bigt.sock", a.socket
     shared = check_recovery(shared, a, b)
 
     # Close whichever terminal actually won the replacement race.

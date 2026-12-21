@@ -8,7 +8,7 @@
 // keeps newly observed labels priced without anyone remembering to do it.
 //
 // Source catalog: the free models.dev API, the same one the CLI uses in
-// crates/jcode-base/src/model_pricing.rs.
+// crates/bigt-base/src/model_pricing.rs.
 
 export const CATALOG_URL = "https://models.dev/api.json";
 
@@ -22,7 +22,7 @@ export const CACHE_INCLUSIVE_PROVIDERS = new Set([
   "codex",
   "chatgpt",
   "opencode-go",
-  "jcode",
+  "bigt",
   "openrouter",
   "copilot",
   "gemini",
@@ -41,8 +41,8 @@ export const CACHE_INCLUSIVE_PROVIDERS = new Set([
 ]);
 
 // Published short-context standard list rates, USD per million tokens:
-// [input, output, cache read, cache write]. See jcode-provider-core/src/pricing.rs
-// and jcode-base/src/provider/usage_pricing.rs (2026-12-19). Anthropic writes use
+// [input, output, cache read, cache write]. See bigt-provider-core/src/pricing.rs
+// and bigt-base/src/provider/usage_pricing.rs (2026-12-19). Anthropic writes use
 // the 5-minute list reference, not a claim about actual TTLs. Aggregates do
 // not identify per-request speeds, prompt sizes or retention premiums.
 // Keep this separate from the downloaded index: no fuzzy family inheritance,
@@ -84,7 +84,7 @@ function nativeListEntry(candidates) {
   return null;
 }
 
-// jcode's own internal route labels, which are real priced traffic but are not
+// bigt's own internal route labels, which are real priced traffic but are not
 // models.dev ids. Mapped explicitly so they do not land in the unpriced bucket.
 const LABEL_ALIASES = new Map([
   // The auto code-review pass runs on the Codex model family.
@@ -131,7 +131,7 @@ export function normalizeLabel(label) {
   let s = String(label ?? "").trim();
   const alias = LABEL_ALIASES.get(s.toLowerCase());
   if (alias) return [alias];
-  // Strip jcode's own suffixes/markers.
+  // Strip bigt's own suffixes/markers.
   s = s.replace(/\[1m\]$/i, "").replace(/\[web\]$/i, "");
   // Parenthesized reasoning effort from routers: `cc/claude-opus-5-5(high)`.
   s = s.replace(new RegExp(`\\((${EFFORT})\\)$`, "i"), "");
@@ -144,7 +144,7 @@ export function normalizeLabel(label) {
   // Reasoning-effort suffixes (`-xhigh`, `-high`) never change price.
   s = s.replace(/-(xhigh|x-high|max-effort)$/i, "");
   const candidates = new Set([s]);
-  // jcode route prefix `provider:model` (`anthropic-oauth:opus-5-5`,
+  // bigt route prefix `provider:model` (`anthropic-oauth:opus-5-5`,
   // `zai-api:glm-5.3`). Only the first colon, and only when the left side
   // looks like a route name rather than part of a model id.
   const colon = s.match(/^([a-z][a-z0-9_-]*):(.+)$/i);

@@ -4,11 +4,11 @@
   "title": "Smaller screenshot requests and local recovery",
   "highlights": [
     "Long chats now send fewer old screenshots so requests stay small, even when you resume a session or the latest turns contain many images",
-    "When a hosted turn fails and Jcode offers F2, you can continue the unfinished work locally without resending the original prompt or submitting your draft"
+    "When a hosted turn fails and Bigt offers F2, you can continue the unfinished work locally without resending the original prompt or submitting your draft"
   ],
   "improvements": [
     "Older images omitted from a request no longer count as full images toward the next context compaction, and the saved chat keeps its attachments",
-    "Before switching to local execution, Jcode checks the saved request, model and account and stops if another window already continued the turn"
+    "Before switching to local execution, Bigt checks the saved request, model and account and stops if another window already continued the turn"
   ],
   "fixes": [
     "Queued prompts wait for a hosted update to finish and no longer get stuck when automatic reloads are paused",

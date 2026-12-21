@@ -21,8 +21,8 @@ PROBE = "jqx92"
 DEFAULT_TIMEOUT_S = 20.0
 DEFAULT_SETTLE_S = 1.0
 DEFAULT_TOOLS = [
-    "jcode_memory_off",
-    "jcode_memory_on",
+    "bigt_memory_off",
+    "bigt_memory_on",
     "pi",
     "prime_agent",
     "codex",
@@ -40,7 +40,7 @@ class ToolSpec:
     argv: list[str]
     version_argv: list[str]
     env: dict[str, str] | None = None
-    jcode: bool = False
+    bigt: bool = False
     # Command-line substrings for detached daemons/workers that escape the
     # launched process tree (e.g. Prime Agent's daemon and Python kernels).
     extra_proc_patterns: tuple[str, ...] = ()
@@ -87,7 +87,7 @@ def detect_pi_bin() -> str:
 
 
 def build_specs() -> dict[str, ToolSpec]:
-    jcode = shutil.which("jcode") or str(Path.home() / ".local/bin/jcode")
+    bigt = shutil.which("bigt") or str(Path.home() / ".local/bin/bigt")
     codex = shutil.which("codex") or "/usr/bin/codex"
     opencode = shutil.which("opencode") or "/usr/bin/opencode"
     copilot = shutil.which("copilot") or str(Path.home() / ".local/bin/copilot")
@@ -96,19 +96,19 @@ def build_specs() -> dict[str, ToolSpec]:
     agy = shutil.which("agy") or str(Path.home() / ".local/bin/agy")
     prime_agent = shutil.which("prime-agent") or str(Path.home() / ".local/bin/prime-agent")
     specs = {
-        "jcode_memory_off": ToolSpec(
-            name="jcode_memory_off",
-            argv=[jcode, "--no-update", "--no-selfdev"],
-            version_argv=[jcode, "version"],
-            env={"JCODE_NO_TELEMETRY": "1", "JCODE_MEMORY_ENABLED": "0"},
-            jcode=True,
+        "bigt_memory_off": ToolSpec(
+            name="bigt_memory_off",
+            argv=[bigt, "--no-update", "--no-selfdev"],
+            version_argv=[bigt, "version"],
+            env={"BIGT_NO_TELEMETRY": "1", "BIGT_MEMORY_ENABLED": "0"},
+            bigt=True,
         ),
-        "jcode_memory_on": ToolSpec(
-            name="jcode_memory_on",
-            argv=[jcode, "--no-update", "--no-selfdev"],
-            version_argv=[jcode, "version"],
-            env={"JCODE_NO_TELEMETRY": "1", "JCODE_MEMORY_ENABLED": "1"},
-            jcode=True,
+        "bigt_memory_on": ToolSpec(
+            name="bigt_memory_on",
+            argv=[bigt, "--no-update", "--no-selfdev"],
+            version_argv=[bigt, "version"],
+            env={"BIGT_NO_TELEMETRY": "1", "BIGT_MEMORY_ENABLED": "1"},
+            bigt=True,
         ),
         "pi": ToolSpec(
             name="pi",
@@ -402,17 +402,17 @@ def run_tool(spec: ToolSpec, sessions: int, cwd: Path, timeout_s: float, settle_
     cleanup_pgids: list[int] = []
     temp_root: str | None = None
     try:
-        if spec.jcode:
-            temp_root = tempfile.mkdtemp(prefix="jcode-memory-bench-")
+        if spec.bigt:
+            temp_root = tempfile.mkdtemp(prefix="bigt-memory-bench-")
             env = os.environ.copy()
             if spec.env:
                 env.update(spec.env)
-            env["JCODE_HOME"] = os.path.join(temp_root, "home")
-            env["JCODE_RUNTIME_DIR"] = os.path.join(temp_root, "run")
-            env["JCODE_TEMP_SERVER"] = "1"
-            env["JCODE_SERVER_OWNER_PID"] = str(os.getpid())
-            os.makedirs(env["JCODE_HOME"], exist_ok=True)
-            os.makedirs(env["JCODE_RUNTIME_DIR"], exist_ok=True)
+            env["BIGT_HOME"] = os.path.join(temp_root, "home")
+            env["BIGT_RUNTIME_DIR"] = os.path.join(temp_root, "run")
+            env["BIGT_TEMP_SERVER"] = "1"
+            env["BIGT_SERVER_OWNER_PID"] = str(os.getpid())
+            os.makedirs(env["BIGT_HOME"], exist_ok=True)
+            os.makedirs(env["BIGT_RUNTIME_DIR"], exist_ok=True)
             for auth_name in (
                 "anthropic-auth.json",
                 "openai-auth.json",
@@ -420,16 +420,16 @@ def run_tool(spec: ToolSpec, sessions: int, cwd: Path, timeout_s: float, settle_
                 "gemini_oauth.json",
                 "config.toml",
             ):
-                real_auth = Path.home() / ".jcode" / auth_name
-                bench_auth = Path(env["JCODE_HOME"]) / auth_name
+                real_auth = Path.home() / ".bigt" / auth_name
+                bench_auth = Path(env["BIGT_HOME"]) / auth_name
                 if real_auth.exists() and not bench_auth.exists():
                     bench_auth.symlink_to(real_auth)
-            if spec.name == "jcode_memory_on":
-                real_models = Path.home() / ".jcode" / "models"
-                bench_models = Path(env["JCODE_HOME"]) / "models"
+            if spec.name == "bigt_memory_on":
+                real_models = Path.home() / ".bigt" / "models"
+                bench_models = Path(env["BIGT_HOME"]) / "models"
                 if real_models.exists() and not bench_models.exists():
                     bench_models.symlink_to(real_models)
-            socket_path = os.path.join(env["JCODE_RUNTIME_DIR"], "bench.sock")
+            socket_path = os.path.join(env["BIGT_RUNTIME_DIR"], "bench.sock")
             server_proc = subprocess.Popen(
                 [spec.argv[0], "--no-update", "--no-selfdev", "serve", "--socket", socket_path],
                 cwd=str(cwd),
@@ -441,10 +441,10 @@ def run_tool(spec: ToolSpec, sessions: int, cwd: Path, timeout_s: float, settle_
             )
             cleanup_pgids.append(os.getpgid(server_proc.pid))
             if not wait_for_socket(socket_path, timeout_s):
-                raise RuntimeError("jcode server did not become ready")
-            if spec.name == "jcode_memory_on":
+                raise RuntimeError("bigt server did not become ready")
+            if spec.name == "bigt_memory_on":
                 time.sleep(max(settle_s, 5.0))
-            per_session_settle = max(settle_s, 2.0) if spec.name == "jcode_memory_on" else settle_s
+            per_session_settle = max(settle_s, 2.0) if spec.name == "bigt_memory_on" else settle_s
             for _ in range(sessions):
                 launches.append(
                     launch_interactive(

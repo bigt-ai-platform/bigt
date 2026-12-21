@@ -37,7 +37,7 @@ def request(path, command, session=None):
 def main():
     binary = str(Path(sys.argv[1]).resolve())
     with tempfile.TemporaryDirectory(
-        prefix="jd-color-", dir=os.getenv("JCODE_SCRATCH_DIR")
+        prefix="jd-color-", dir=os.getenv("BIGT_SCRATCH_DIR")
     ) as root:
         home, run, tmp = [Path(root) / name for name in ("home", "run", "tmp")]
         for d in (home, run, tmp):
@@ -48,19 +48,19 @@ def main():
         )
         env = dict(
             os.environ,
-            JCODE_HOME=str(home),
+            BIGT_HOME=str(home),
             TMPDIR=str(tmp),
-            JCODE_TEST_SESSION="1",
-            JCODE_RUNTIME_DIR=str(run),
-            JCODE_SOCKET=str(run / "jcode.sock"),
-            JCODE_DEBUG_CONTROL="1",
-            JCODE_NO_TELEMETRY="1",
+            BIGT_TEST_SESSION="1",
+            BIGT_RUNTIME_DIR=str(run),
+            BIGT_SOCKET=str(run / "bigt.sock"),
+            BIGT_DEBUG_CONTROL="1",
+            BIGT_NO_TELEMETRY="1",
             COLORTERM="truecolor",
-            JCODE_TEMP_SERVER="1",
-            JCODE_SERVER_OWNER_PID=str(os.getpid()),
-            JCODE_THEME="dark",
+            BIGT_TEMP_SERVER="1",
+            BIGT_SERVER_OWNER_PID=str(os.getpid()),
+            BIGT_THEME="dark",
         )
-        debug = run / "jcode-debug.sock"
+        debug = run / "bigt-debug.sock"
         cmd, resp = run / "client_cmd", run / "client_resp"
         with (run / "log").open("wb") as log:
             server = subprocess.Popen(
@@ -68,7 +68,7 @@ def main():
                     binary,
                     "serve",
                     "--socket",
-                    env["JCODE_SOCKET"],
+                    env["BIGT_SOCKET"],
                     "--debug-socket",
                     "--no-update",
                     "--no-selfdev",

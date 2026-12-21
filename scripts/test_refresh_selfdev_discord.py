@@ -10,9 +10,9 @@ class RefreshTest(unittest.TestCase):
     def setUp(self):
         tag = 'selfdev-linux-' + 'a' * 40
         self.mid = '123456789012345678'
-        self.args = dict(tag=tag, message_id=self.mid, repository='1jehuang/jcode',
+        self.args = dict(tag=tag, message_id=self.mid, repository='bigt-ai-platform/bigt',
                          token='test', webhook_url='https://discord.invalid/api/webhooks/1/x')
-        self.url = 'https://github.com/1jehuang/jcode/releases/tag/' + tag
+        self.url = 'https://github.com/bigt-ai-platform/bigt/releases/tag/' + tag
         self.release = dict(tag_name=tag, html_url=self.url, prerelease=True, draft=False,
                             body=refresh.announcements.announcement_marker(tag))
         self.message = dict(id=self.mid, content='Download: ' + self.url)
@@ -59,7 +59,7 @@ class RefreshTest(unittest.TestCase):
 
     def test_refresh_stable_release_by_url_and_heading(self):
         tag = 'v1.0.3'
-        url = 'https://github.com/1jehuang/jcode/releases/tag/' + tag
+        url = 'https://github.com/bigt-ai-platform/bigt/releases/tag/' + tag
         release = dict(
             tag_name=tag,
             name=tag,
@@ -72,12 +72,12 @@ class RefreshTest(unittest.TestCase):
         stable_args = {**self.args, 'tag': tag}
 
         # 1. Existing message matching release URL uses single-part override when available.
-        self.message['content'] = f'# jcode {tag}\nOld blurb\nDownload: <{url}>'
-        with patch.object(refresh.announcements, 'load_announcement', return_value=['# jcode v1.0.3\n\nSynced!']):
+        self.message['content'] = f'# bigt {tag}\nOld blurb\nDownload: <{url}>'
+        with patch.object(refresh.announcements, 'load_announcement', return_value=['# bigt v1.0.3\n\nSynced!']):
             refresh.refresh(**stable_args)
         self.assertEqual(self.methods(), ['GET', 'PATCH'])
         req = self.http.call_args.args[0]
-        self.assertEqual(json.loads(req.data)['content'], '# jcode v1.0.3\n\nSynced!')
+        self.assertEqual(json.loads(req.data)['content'], '# bigt v1.0.3\n\nSynced!')
 
         # 2. Existing message matching heading falls back to format_message when no override.
         self.http.reset_mock()
@@ -139,9 +139,9 @@ class RefreshTest(unittest.TestCase):
         self.message['content'] = content
         self.fetch.return_value = dict(
             tag_name=tag, draft=False, prerelease=False,
-            html_url=f'https://github.com/1jehuang/jcode/releases/tag/{tag}',
+            html_url=f'https://github.com/bigt-ai-platform/bigt/releases/tag/{tag}',
             body=refresh.announcements.announcement_marker(tag) + '\n' +
-            refresh.announcements.gallery.receipt('jcode', tag, self.mid, content))
+            refresh.announcements.gallery.receipt('bigt', tag, self.mid, content))
         refresh.refresh(**{**self.args, 'tag': tag})
         self.assertEqual(self.methods(), ['GET', 'PATCH'])
         payload = json.loads(self.http.call_args.args[0].data)

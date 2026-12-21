@@ -130,15 +130,15 @@ class RecoveryTests(unittest.TestCase):
 
     def test_fork_rejected(self):
         with self.assertRaises(ValueError):
-            recovery.reconcile(repository="fork/jcode", api=self.api)
+            recovery.reconcile(repository="fork/bigt", api=self.api)
         self.assertEqual(self.calls, [])
 
     def test_workflow_only_executes_trusted_master_with_no_publish_permission(self):
         workflow = (ROOT / ".github/workflows/preview-recovery.yml").read_text()
         for required in ("workflow_dispatch:", "cancel-in-progress: false", "contents: read",
                          "actions: write", "ref: master", "persist-credentials: false",
-                         "github.ref == 'refs/heads/master'", "github.repository == '1jehuang/jcode'",
-                         "vars.JCODE_V1_PREVIEW_ENABLED != 'false'"):
+                         "github.ref == 'refs/heads/master'", "github.repository == 'bigt-ai-platform/bigt'",
+                         "vars.BIGT_V1_PREVIEW_ENABLED != 'false'"):
             self.assertIn(required, workflow)
         for automatic in ('  push:', '  workflow_run:', '  schedule:'):
             self.assertNotIn(automatic, workflow)

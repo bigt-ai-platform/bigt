@@ -76,10 +76,10 @@ struct AcpTestHome {
 impl AcpTestHome {
     fn new() -> Self {
         let directory = tempfile::tempdir().expect("ACP test home");
-        let previous_home = jcode_env::var_os("JCODE_HOME");
-        let previous_runtime_dir = jcode_env::var_os("JCODE_RUNTIME_DIR");
-        crate::env::set_var("JCODE_HOME", directory.path());
-        crate::env::set_var("JCODE_RUNTIME_DIR", directory.path().join("runtime"));
+        let previous_home = bigt_env::var_os("BIGT_HOME");
+        let previous_runtime_dir = bigt_env::var_os("BIGT_RUNTIME_DIR");
+        crate::env::set_var("BIGT_HOME", directory.path());
+        crate::env::set_var("BIGT_RUNTIME_DIR", directory.path().join("runtime"));
         Self {
             _directory: directory,
             previous_home,
@@ -91,14 +91,14 @@ impl AcpTestHome {
 impl Drop for AcpTestHome {
     fn drop(&mut self) {
         if let Some(previous) = &self.previous_home {
-            crate::env::set_var("JCODE_HOME", previous);
+            crate::env::set_var("BIGT_HOME", previous);
         } else {
-            crate::env::remove_var("JCODE_HOME");
+            crate::env::remove_var("BIGT_HOME");
         }
         if let Some(previous) = &self.previous_runtime_dir {
-            crate::env::set_var("JCODE_RUNTIME_DIR", previous);
+            crate::env::set_var("BIGT_RUNTIME_DIR", previous);
         } else {
-            crate::env::remove_var("JCODE_RUNTIME_DIR");
+            crate::env::remove_var("BIGT_RUNTIME_DIR");
         }
     }
 }
@@ -240,7 +240,7 @@ fn json_rpc_parse_errors_use_standard_codes() {
 mod prompt_content_tests;
 
 #[test]
-fn initialize_standard_omits_jcode_meta() {
+fn initialize_standard_omits_bigt_meta() {
     let result = initialize_result(&json!({"protocolVersion": 1}), AcpProfile::Standard);
     assert_eq!(result["protocolVersion"], 1);
     assert!(result["agentCapabilities"].get("_meta").is_none());
@@ -300,10 +300,10 @@ fn fork_rejects_unsupported_options_instead_of_ignoring_them() {
 }
 
 #[test]
-fn initialize_full_advertises_jcode_extension_meta() {
+fn initialize_full_advertises_bigt_extension_meta() {
     let result = initialize_result(&json!({"protocolVersion": 1}), AcpProfile::Full);
     assert_eq!(
-        result["agentCapabilities"]["_meta"]["jcode"]["profile"],
+        result["agentCapabilities"]["_meta"]["bigt"]["profile"],
         "full"
     );
 }
@@ -472,7 +472,7 @@ fn advertised_commands_parse_to_real_dispatch_variants() {
 fn project_skills(names: &[&str]) -> (tempfile::TempDir, crate::skill::SkillRegistry) {
     let dir = tempfile::tempdir().unwrap();
     for name in names {
-        let skill_dir = dir.path().join(".jcode/skills").join(name);
+        let skill_dir = dir.path().join(".bigt/skills").join(name);
         std::fs::create_dir_all(&skill_dir).unwrap();
         std::fs::write(
             skill_dir.join("SKILL.md"),
@@ -519,7 +519,7 @@ fn unknown_escaped_and_path_like_slash_text_is_untouched() {
 #[test]
 fn explicit_skill_metadata_is_read_from_prompt_meta() {
     assert_eq!(
-        explicit_skill_from_params(&json!({"_meta": {"jcode": {"skill": "/interrogate"}}})),
+        explicit_skill_from_params(&json!({"_meta": {"bigt": {"skill": "/interrogate"}}})),
         Some("interrogate".to_string())
     );
     assert_eq!(
@@ -991,7 +991,7 @@ mod reconnect {
     }
 
     /// A config change on a dead connection used to propagate the I/O error
-    /// out of the request loop and end the `jcode acp` process.
+    /// out of the request loop and end the `bigt acp` process.
     #[tokio::test]
     async fn set_config_option_reattaches_instead_of_exiting() {
         let mut harness = Harness::new();

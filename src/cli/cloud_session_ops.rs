@@ -87,11 +87,11 @@ pub(super) fn fork(
 
 fn target() -> super::Target {
     super::Target {
-        transport: match jcode_env::var("JCODE_CLOUD_TRANSPORT") {
+        transport: match bigt_env::var("BIGT_CLOUD_TRANSPORT") {
             Ok(value) => Some(value).filter(|v| !v.trim().is_empty()),
             Err(std::env::VarError::NotPresent) => None,
             Err(std::env::VarError::NotUnicode(_)) => {
-                crate::logging::info("Ignoring non-Unicode JCODE_CLOUD_TRANSPORT");
+                crate::logging::info("Ignoring non-Unicode BIGT_CLOUD_TRANSPORT");
                 None
             }
         },
@@ -223,7 +223,7 @@ fn checked_id(id: &str) -> Result<()> {
 
 fn run_directory(id: &str) -> Result<PathBuf> {
     checked_id(id)?;
-    Ok(storage::jcode_dir()?.join("cloud_runs").join(id))
+    Ok(storage::bigt_dir()?.join("cloud_runs").join(id))
 }
 
 fn lock_file(path: &Path) -> Result<File> {
@@ -387,11 +387,11 @@ pub(super) fn run_detached(reference: &str, message: &str) -> Result<()> {
             .mode(0o600)
             .open(directory.join("run.log"))?;
         log.set_permissions(std::fs::Permissions::from_mode(0o600))?;
-        let mut command = jcode_env::command("/bin/sh");
+        let mut command = bigt_env::command("/bin/sh");
         command
             .arg("-c")
             .arg(SUPERVISOR)
-            .arg("jcode-cloud-run")
+            .arg("bigt-cloud-run")
             .arg(std::env::current_exe()?)
             .arg(&id)
             .arg(&exit_path)
@@ -404,18 +404,18 @@ pub(super) fn run_detached(reference: &str, message: &str) -> Result<()> {
         }
         // Duplicate above the reserved destinations first to avoid descriptor overlap.
         let duplicate =
-            |file: &File| -> Result<File> { Ok(jcode_sys::dup_cloexec_at_least(file, 64)?) };
+            |file: &File| -> Result<File> { Ok(bigt_sys::dup_cloexec_at_least(file, 64)?) };
         let migration_fd = duplicate(&migration[0])?;
         let owner_fd = duplicate(&owner)?;
         let mfd = migration_fd.as_raw_fd();
         let ofd = owner_fd.as_raw_fd();
-        // SAFETY: the hook only calls async-signal-safe jcode_sys wrappers on
+        // SAFETY: the hook only calls async-signal-safe bigt_sys wrappers on
         // descriptors the parent keeps open until spawn returns.
         unsafe {
             command.pre_exec(move || {
-                jcode_sys::setsid()?;
-                jcode_sys::dup2_raw(mfd, 8)?;
-                jcode_sys::dup2_raw(ofd, 9)
+                bigt_sys::setsid()?;
+                bigt_sys::dup2_raw(mfd, 8)?;
+                bigt_sys::dup2_raw(ofd, 9)
             });
         }
         let child = command.spawn().context("launch detached cloud turn")?;
@@ -499,12 +499,12 @@ mod tests {
     fn supervisor_preserves_literal_prompt_and_failed_exit() {
         use std::os::unix::fs::PermissionsExt;
         let dir = tempfile::tempdir().unwrap();
-        let executable = dir.path().join("fake jcode");
+        let executable = dir.path().join("fake bigt");
         std::fs::write(&executable, "#!/bin/sh\nprintf '%s' \"$8\"\nexit 7\n").unwrap();
         std::fs::set_permissions(&executable, std::fs::Permissions::from_mode(0o700)).unwrap();
         let exit = dir.path().join("exit status");
         let prompt = "$(touch should-not-exist); 'quoted'\nnext line";
-        let out = jcode_env::command("/bin/sh")
+        let out = bigt_env::command("/bin/sh")
             .arg("-c")
             .arg(SUPERVISOR)
             .arg("fixture")

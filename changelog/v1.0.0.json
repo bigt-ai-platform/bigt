@@ -4,11 +4,11 @@
   "title": "Swarms, Cloud, and a lighter terminal",
   "highlights": [
     "Reworked swarms plan jobs in phases and parallel lanes, automatically start workers as dependencies finish, and show the whole team's progress in one pinned view",
-    "jcode Cloud officially launches: move a session or coordinated swarm to a VM with /cloud, keep working after disconnecting, and bring the conversation and repository back with /local",
+    "bigt Cloud officially launches: move a session or coordinated swarm to a VM with /cloud, keep working after disconnecting, and bring the conversation and repository back with /local",
     "A lighter terminal with lower CPU usage, fewer background wakeups, faster transcript rendering, and less rendered-text memory"
   ],
   "improvements": [
-    "In our own jcode development sessions, worker launches increased from 88 to 174 between November 2–8 and November 9–15, averaging roughly three times as many worker dispatches per active session",
+    "In our own bigt development sessions, worker launches increased from 88 to 174 between November 2–8 and November 9–15, averaging roughly three times as many worker dispatches per active session",
     "A profiled release client used 25% less CPU, idle client wakeups fell from 2.68 to 1.51 per second, and rendered-span memory in a large conversation fell from 20.4 MB to 14.6 MB",
     "Spinner-frame processing became 3.5 times faster and append-frame processing on a 4,000-message transcript became 8.3 times faster",
     "Cloud sessions load recent history first and fetch older messages on demand; a 7,000-message session's initial history payload shrank from 14.3 MB to 261 KB",

@@ -14,9 +14,9 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  JCODE_CI: "1"
+  BIGT_CI: "1"
   # Actions does not allow the secrets context in step conditions.
-  JCODE_CI_HAS_JUSTRUST: ${{ secrets.JUSTRUST_API_KEY != '' }}
+  BIGT_CI_HAS_JUSTRUST: ${{ secrets.JUSTRUST_API_KEY != '' }}
   # CI builds without the local parallel-frontend rustc wrapper from
   # .cargo/config.toml (a POSIX shell script; see scripts/rustc-parallel-frontend).
   CARGO_BUILD_RUSTC_WRAPPER: ""
@@ -43,18 +43,18 @@ jobs:
           components: rust-src
 
       - name: Install hosted justrust client
-        if: ${{ env.JCODE_CI_HAS_JUSTRUST == 'true' }}
+        if: ${{ env.BIGT_CI_HAS_JUSTRUST == 'true' }}
         run: bash scripts/install_justrust_hosted_ci.sh
 
       - uses: Swatinem/rust-cache@v2
-        if: ${{ env.JCODE_CI_HAS_JUSTRUST != 'true' }}
+        if: ${{ env.BIGT_CI_HAS_JUSTRUST != 'true' }}
         with:
           key: linux-release-stablepin
 
       - name: Build Linux release
         shell: bash
         env:
-          JCODE_API_KEY: ${{ secrets.JUSTRUST_API_KEY }}
+          BIGT_API_KEY: ${{ secrets.JUSTRUST_API_KEY }}
         run: |
           RUSTC="$(rustup which rustc)"
           export RUSTC
@@ -161,23 +161,23 @@ jobs:
         run: |
           python3 .github/scripts/run_with_timeout.py 600 \
             "$(rustup which cargo)" test --locked --target ${{ matrix.target }} \
-            -p jcode-app-core --lib serverless
+            -p bigt-app-core --lib serverless
           python3 .github/scripts/run_with_timeout.py 600 \
             "$(rustup which cargo)" test --locked --target ${{ matrix.target }} \
-            -p jcode-base --lib -- serverless_external_store serverless_wait_ignores_foreign_progress
+            -p bigt-base --lib -- serverless_external_store serverless_wait_ignores_foreign_progress
 
       - name: Run secret-input pty cohort
         shell: bash
         run: |
           python3 .github/scripts/run_with_timeout.py 600 \
             "$(rustup which cargo)" test --locked --target ${{ matrix.target }} \
-            -p jcode-base --lib secret_input -- --nocapture
+            -p bigt-base --lib secret_input -- --nocapture
 
       - name: Run browser session liveness and reuse regressions
         shell: bash
         run: |
-          cargo test --locked --target ${{ matrix.target }} -p jcode-base --lib browser_session -- --nocapture
-          cargo test --locked --target ${{ matrix.target }} -p jcode-app-core --lib browser_session -- --nocapture
+          cargo test --locked --target ${{ matrix.target }} -p bigt-base --lib browser_session -- --nocapture
+          cargo test --locked --target ${{ matrix.target }} -p bigt-app-core --lib browser_session -- --nocapture
 
       - name: Run stdin-forwarding cohort
         shell: bash
@@ -185,7 +185,7 @@ jobs:
         run: |
           python3 .github/scripts/run_with_timeout.py 600 \
             "$(rustup which cargo)" test --locked --target ${{ matrix.target }} \
-            -p jcode-app-core --lib tool::bash::tests::test_stdin_forwarding -- --nocapture
+            -p bigt-app-core --lib tool::bash::tests::test_stdin_forwarding -- --nocapture
 
       - name: Run provider matrix tests
         shell: bash
@@ -295,12 +295,12 @@ jobs:
           & ./scripts/invoke_cargo_with_timeout.ps1 `
             -Name 'Windows setup-hints tests' `
             -TimeoutSeconds 300 `
-            -CargoArgs @('test', '--locked', '--target', 'x86_64-pc-windows-msvc', '-p', 'jcode-setup-hints', '--lib', '--', '--nocapture')
+            -CargoArgs @('test', '--locked', '--target', 'x86_64-pc-windows-msvc', '-p', 'bigt-setup-hints', '--lib', '--', '--nocapture')
 
           & ./scripts/invoke_cargo_with_timeout.ps1 `
             -Name 'Windows power-inhibit tests' `
             -TimeoutSeconds 900 `
-            -CargoArgs @('test', '--locked', '--target', 'x86_64-pc-windows-msvc', '-p', 'jcode-base', '--no-default-features', '--lib', 'power_inhibit::tests::windows_', '--', '--nocapture')
+            -CargoArgs @('test', '--locked', '--target', 'x86_64-pc-windows-msvc', '-p', 'bigt-base', '--no-default-features', '--lib', 'power_inhibit::tests::windows_', '--', '--nocapture')
 
       - name: Run Windows search resource safety tests
         shell: pwsh
@@ -308,17 +308,17 @@ jobs:
           & ./scripts/invoke_cargo_with_timeout.ps1 `
             -Name 'Windows process memory telemetry tests' `
             -TimeoutSeconds 300 `
-            -CargoArgs @('test', '--locked', '--target', 'x86_64-pc-windows-msvc', '-p', 'jcode-base', '--no-default-features', '--lib', 'process_memory::tests::', '--', '--nocapture')
+            -CargoArgs @('test', '--locked', '--target', 'x86_64-pc-windows-msvc', '-p', 'bigt-base', '--no-default-features', '--lib', 'process_memory::tests::', '--', '--nocapture')
 
           & ./scripts/invoke_cargo_with_timeout.ps1 `
             -Name 'Windows search cancellation tests' `
             -TimeoutSeconds 300 `
-            -CargoArgs @('test', '--locked', '--target', 'x86_64-pc-windows-msvc', '-p', 'jcode-app-core', '--no-default-features', '--lib', 'tool::agentgrep::tests::search_cancellation_', '--', '--nocapture')
+            -CargoArgs @('test', '--locked', '--target', 'x86_64-pc-windows-msvc', '-p', 'bigt-app-core', '--no-default-features', '--lib', 'tool::agentgrep::tests::search_cancellation_', '--', '--nocapture')
 
           & ./scripts/invoke_cargo_with_timeout.ps1 `
             -Name 'Windows adopted background cancellation tests' `
             -TimeoutSeconds 300 `
-            -CargoArgs @('test', '--locked', '--target', 'x86_64-pc-windows-msvc', '-p', 'jcode-base', '--no-default-features', '--lib', 'background::tests::adopted_task_', '--', '--nocapture')
+            -CargoArgs @('test', '--locked', '--target', 'x86_64-pc-windows-msvc', '-p', 'bigt-base', '--no-default-features', '--lib', 'background::tests::adopted_task_', '--', '--nocapture')
 
       - name: Run Windows launcher backup sweep test
         shell: pwsh
@@ -330,7 +330,7 @@ jobs:
           & ./scripts/invoke_cargo_with_timeout.ps1 `
             -Name 'Windows launcher backup sweep test' `
             -TimeoutSeconds 300 `
-            -CargoArgs @('test', '--locked', '--target', 'x86_64-pc-windows-msvc', '-p', 'jcode-build-support', '--lib', 'sweep_removes_only_old_launcher_backups', '--', '--nocapture')
+            -CargoArgs @('test', '--locked', '--target', 'x86_64-pc-windows-msvc', '-p', 'bigt-build-support', '--lib', 'sweep_removes_only_old_launcher_backups', '--', '--nocapture')
 
       - name: Run Windows e2e smoke tests
         shell: pwsh
@@ -350,9 +350,9 @@ jobs:
       - name: Run Windows lifecycle e2e tests
         shell: pwsh
         env:
-          JCODE_E2E_ARTIFACT_DIR: ${{ runner.temp }}/jcode-windows-e2e-logs
+          BIGT_E2E_ARTIFACT_DIR: ${{ runner.temp }}/bigt-windows-e2e-logs
         run: |
-          New-Item -ItemType Directory -Force -Path $env:JCODE_E2E_ARTIFACT_DIR | Out-Null
+          New-Item -ItemType Directory -Force -Path $env:BIGT_E2E_ARTIFACT_DIR | Out-Null
           $tests = @(
             'windows_lifecycle::windows_binary_server_accepts_clients_and_debug_cli',
             'windows_lifecycle::windows_binary_server_rebinds_named_pipe_after_exit'
@@ -369,13 +369,13 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: windows-e2e-diagnostics
-          path: ${{ runner.temp }}/jcode-windows-e2e-logs
+          path: ${{ runner.temp }}/bigt-windows-e2e-logs
           if-no-files-found: ignore
 
       - name: Verify built binary launches
         shell: pwsh
         run: |
-          & "target/x86_64-pc-windows-msvc/release/jcode.exe" --version
+          & "target/x86_64-pc-windows-msvc/release/bigt.exe" --version
           if ($LASTEXITCODE -ne 0) {
             throw 'Built Windows binary failed to run --version'
           }
@@ -398,7 +398,7 @@ jobs:
           # this identity from the root package version and appends `-dev`.
           $version = 'v' + $cargoVersion.Matches[0].Groups[1].Value + '-dev'
           & ./.github/scripts/verify_windows_install.ps1 `
-            -ArtifactExePath 'target/x86_64-pc-windows-msvc/release/jcode.exe' `
+            -ArtifactExePath 'target/x86_64-pc-windows-msvc/release/bigt.exe' `
             -Version $version
 
   windows-arm64-check:
@@ -438,5 +438,5 @@ jobs:
         shell: pwsh
         # Use the native MSVC toolchain and release features, including the companion.
         run: |
-          & justrust check --local --locked -p jcode --bins --target aarch64-pc-windows-msvc --no-default-features --features pdf
+          & justrust check --local --locked -p bigt --bins --target aarch64-pc-windows-msvc --no-default-features --features pdf
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

@@ -1,0 +1,161 @@
+[package]
+name = "bigt-app-core"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+# Application core for bigt: all non-presentation modules (server, agent,
+# provider, auth, session, tool, config, etc.) extracted out of the monolithic
+# root `bigt` crate so they compile as a separate rustc unit. The root `bigt`
+# crate (cli + tui + bin) re-exports this crate's modules via `pub use
+# bigt_app_core::*`, preserving every existing `crate::<module>` path.
+
+[lib]
+name = "bigt_app_core"
+path = "src/lib.rs"
+
+[dependencies]
+bigt-env = { path = "../bigt-env" }
+bigt-sys = { path = "../bigt-sys" }
+# NOTE: the jemalloc allocator stats live in `bigt-base` (process_memory) and
+# local embeddings live in `bigt-base` (embedding); this crate forwards those
+# features to bigt-base rather than depending on the backing crates directly.
+
+# Async runtime
+tokio = { version = "1", features = ["fs", "io-std", "io-util", "macros", "net", "process", "rt-multi-thread", "signal", "sync", "time"] }
+tokio-util = { version = "0.7", features = ["rt"] }
+tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12"] }
+webpki-roots = "1"
+socket2 = "0.6"
+futures = "0.3"
+async-stream = "0.3"
+async-trait = "0.1"
+
+# HTTP client
+reqwest = { version = "0.12", default-features = false, features = ["json", "stream", "blocking", "charset", "http2", "system-proxy", "rustls-tls", "rustls-tls-native-roots"] }
+
+# Serialization
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["raw_value"] }
+toml = "0.8"
+
+# CLI
+
+# File operations
+similar = "2"            # diffing for edits
+
+# Utilities
+anyhow = "1"
+libc = "0.2"             # Unix system calls (flock)
+chrono = { version = "0.4", features = ["serde"] }
+regex = "1"
+urlencoding = "2"        # URL encoding for web search
+uuid = { version = "1", features = ["v4", "v5"] }
+bigt-applet-types = { path = "../bigt-applet-types" }
+
+# Embeddings (local inference) live in bigt-base; this crate forwards the
+# `embeddings` feature to bigt-base rather than depending on bigt-embedding.
+bigt-harness-api = { path = "../bigt-harness-api" }
+bigt-productivity-core = { path = "../bigt-productivity-core" }
+bigt-import-core = { path = "../bigt-import-core" }
+
+# OAuth
+base64 = "0.22"
+sha2 = "0.10"
+rand = "0.9.3"
+rand10 = { package = "rand", version = "0.10" }
+russh = { version = "0.65", default-features = false, features = ["ring"] }
+url = "2"
+bigt-agent-runtime = { path = "../bigt-agent-runtime" }
+bigt-ambient-types = { path = "../bigt-ambient-types" }
+bigt-notify-email = { path = "../bigt-notify-email" }
+bigt-provider-core = { path = "../bigt-provider-core" }
+bigt-schema-dialect = { path = "../bigt-schema-dialect" }
+# NOTE: bigt-app-core does NOT depend on any bigt-tui-* crate. They were
+# unused dead dependency edges here (the TUI declares them itself). Removing
+# them stops a bigt-tui-* edit from cascading a recompile through app-core.
+bigt-update-core = { path = "../bigt-update-core" }
+
+# Streaming
+tokio-stream = "0.1"
+
+# NOTE: no ratatui/crossterm here. Terminal rendering and prompts belong to the
+# CLI and bigt-tui, so the shared runtime never touches a terminal.
+
+# PDF parsing (behind feature flag)
+bigt-pdf = { path = "../bigt-pdf", optional = true }
+bigt-build-support = { path = "../bigt-build-support" }
+bigt-build-meta = { path = "../bigt-build-meta" }
+
+# Foundational layer (provider, auth, config, session, message, memory, ...).
+# Re-exported via `pub use bigt_base::*` in lib.rs. default-features=false so
+# this crate controls bigt-base's optional features (see [features] below).
+bigt-base = { path = "../bigt-base", default-features = false }
+bigt-command-risk = { path = "../bigt-command-risk" }
+bigt-core = { path = "../bigt-core" }
+bigt-message-types = { path = "../bigt-message-types" }
+bigt-overnight-core = { path = "../bigt-overnight-core" }
+bigt-plan = { path = "../bigt-plan" }
+bigt-swarm-core = { path = "../bigt-swarm-core" }
+bigt-selfdev-types = { path = "../bigt-selfdev-types" }
+bigt-session-types = { path = "../bigt-session-types" }
+bigt-setup-hints = { path = "../bigt-setup-hints" }
+bigt-task-types = { path = "../bigt-task-types" }
+bigt-tool-core = { path = "../bigt-tool-core" }
+bigt-codemode = { path = "../bigt-codemode" }
+bigt-tool-types = { path = "../bigt-tool-types" }
+
+# Archive extraction (for auto-update)
+flate2 = "1"
+tar = "0.4"
+tempfile = "3"
+bigt-serverless = { path = "../bigt-serverless" }
+agentgrep = { git = "https://github.com/1jehuang/agentgrep.git", rev = "ff7ba82913f4c3a1d69062767d7661de7de80e4b" }
+
+[features]
+default = ["pdf", "bedrock"]
+# jemalloc allocator stats live in bigt-base (process_memory); forward there.
+jemalloc = ["bigt-base/jemalloc"]
+jemalloc-prof = ["bigt-base/jemalloc-prof"]
+# local embeddings live in bigt-base (embedding); forward there.
+embeddings = ["bigt-base/embeddings"]
+# live AWS Bedrock support lives in bigt-base (provider/bedrock); forward there.
+bedrock = ["bigt-base/bedrock"]
+# Used only by the CentOS 7 portable Linux release build.
+linux-compat-vendored-openssl = ["bigt-notify-email/linux-compat-vendored-openssl"]
+# PDF text extraction lives in this crate (tool/read.rs).
+pdf = ["dep:bigt-pdf"]
+# Compiles this crate's test-only helpers/accessors (e.g. the
+# ExternalAuthReviewCandidate read accessors) as `pub` and forwards
+# bigt-base's `test-support` so downstream crates' test targets can reach the
+# whole stack's helpers. Never enabled in normal (non-test) builds.
+test-support = ["bigt-base/test-support"]
+
+[dev-dependencies]
+bigt-provider-anthropic-runtime = { path = "../bigt-provider-anthropic-runtime" }
+bigt-provider-openai-runtime = { path = "../bigt-provider-openai-runtime" }
+bigt-alloc-counter = { path = "../bigt-alloc-counter" }
+# The application consumes a corpus registered by the executable. Only its
+# own documentation tests need to embed the real corpus directly.
+bigt-docs-data = { path = "../bigt-docs-data" }
+# Paused-time browser tests must compile when this package is tested alone,
+# without inheriting test-util from another workspace package's dev-dependencies.
+tokio = { version = "1", features = ["test-util"] }
+# Enables bigt-base's test-support helpers (storage::lock_test_env,
+# auth::test_sandbox, bus::reset_models_updated_publish_state_for_tests) for
+# *this* crate's own test target. Feature unification applies this only to
+# test/bench/example builds, not to a normal `cargo build`.
+bigt-base = { path = "../bigt-base", default-features = false, features = ["test-support"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_System_Threading"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+global-hotkey = "0.7"
+# Native desktop control for the `macos_computer_use` tool (synthetic mouse/keyboard
+# events, cursor positioning, display bounds). `highsierra` enables the
+# CGEventCreateScrollWheelEvent2 binding used for scroll.
+core-graphics = { version = "0.23", features = ["highsierra"] }
+
+[lints]
+workspace = true

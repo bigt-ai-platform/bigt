@@ -4,9 +4,9 @@
 
 Earlier first-pass profiler runs showed stable sampled application live heap but higher `stats.allocated` and private memory. The comparison also had different thread populations. These controls rerun the same private 16-session native Responses fixture against the same two pinned first-pass profiler binaries. They do **not** measure all later optimizations or establish a lower production RAM floor.
 
-Fixture: eight 128 KiB tool outputs per session, asserted exact output/call identity and ordering, local synthetic SSE responses, isolated `JCODE_HOME`, runtime directory and socket, `JCODE_TEST_SESSION=1`. No real inference or user session history. Both binaries used `prof:true,prof_active:true,lg_prof_sample:15,prof_accum:true`. Thread counts and names were captured at each sample.
+Fixture: eight 128 KiB tool outputs per session, asserted exact output/call identity and ordering, local synthetic SSE responses, isolated `BIGT_HOME`, runtime directory and socket, `BIGT_TEST_SESSION=1`. No real inference or user session history. Both binaries used `prof:true,prof_active:true,lg_prof_sample:15,prof_accum:true`. Thread counts and names were captured at each sample.
 
-Diagnostic script and full JSON artifacts are under `~/.jcode/scratch/ram-fork/allocator-attribution-probe.py` and the directories below. These depend on earlier local fixture artifacts and are not a portable standalone benchmark.
+Diagnostic script and full JSON artifacts are under `~/.bigt/scratch/ram-fork/allocator-attribution-probe.py` and the directories below. These depend on earlier local fixture artifacts and are not a portable standalone benchmark.
 
 ## Measurements
 

@@ -1,7 +1,7 @@
 //! Standalone harnesses include production code, not a hand-copied model.
 #![allow(dead_code)]
 
-#[path = "../../crates/jcode-app-core/src/session_policy.rs"]
+#[path = "../../crates/bigt-app-core/src/session_policy.rs"]
 mod policy;
 
 #[kani::proof]

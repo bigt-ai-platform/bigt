@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Populate the platform npm packages from jcode release tarballs.
+# Populate the platform npm packages from bigt release tarballs.
 set -euo pipefail
 
 if [ "$#" -ne 1 ]; then
@@ -20,9 +20,9 @@ prepare() {
   chmod +x "$package_dir/bin/$installed_binary"
 }
 
-prepare linux-x64 jcode-linux-x86_64.tar.gz jcode-linux-x86_64 jcode
-prepare linux-arm64 jcode-linux-aarch64.tar.gz jcode-linux-aarch64 jcode
-prepare darwin-x64 jcode-macos-x86_64.tar.gz jcode-macos-x86_64 jcode
-prepare darwin-arm64 jcode-macos-aarch64.tar.gz jcode-macos-aarch64 jcode
-prepare win32-x64 jcode-windows-x86_64.tar.gz jcode-windows-x86_64.exe jcode.exe
-prepare win32-arm64 jcode-windows-aarch64.tar.gz jcode-windows-aarch64.exe jcode.exe
+prepare linux-x64 bigt-linux-x86_64.tar.gz bigt-linux-x86_64 bigt
+prepare linux-arm64 bigt-linux-aarch64.tar.gz bigt-linux-aarch64 bigt
+prepare darwin-x64 bigt-macos-x86_64.tar.gz bigt-macos-x86_64 bigt
+prepare darwin-arm64 bigt-macos-aarch64.tar.gz bigt-macos-aarch64 bigt
+prepare win32-x64 bigt-windows-x86_64.tar.gz bigt-windows-x86_64.exe bigt.exe
+prepare win32-arm64 bigt-windows-aarch64.tar.gz bigt-windows-aarch64.exe bigt.exe

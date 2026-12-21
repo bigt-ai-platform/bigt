@@ -18,13 +18,13 @@ These are function-local CPU and cumulative allocation-request measurements, not
 
 ## Reproduction and coverage
 
-- `crates/jcode-provider-anthropic/src/repair_cpu_probe.rs`: native repair, frozen oracle and alternating Linux calling-thread CPU/allocation comparison.
-- `crates/jcode-provider-anthropic/src/repair_cow_probe.rs`: hoist and dedupe sparse/dense/empty/prefix-tail cases.
-- `crates/jcode-provider-anthropic/src/native_display_probe.rs`: original, first accepted and final native formatting implementations, replay/fallback/downgrade and ordinary text.
-- `crates/jcode-app-core/examples/search_projection_probe.rs`: optimized projection benchmark, fixture setup excluded and result destruction included. Timing and allocation-counting passes are separate.
-- `crates/jcode-session-types/tests/search_traversal_probe.md`: threshold traversal CPU table, exact-oracle coverage, commands and rejected experiments.
+- `crates/bigt-provider-anthropic/src/repair_cpu_probe.rs`: native repair, frozen oracle and alternating Linux calling-thread CPU/allocation comparison.
+- `crates/bigt-provider-anthropic/src/repair_cow_probe.rs`: hoist and dedupe sparse/dense/empty/prefix-tail cases.
+- `crates/bigt-provider-anthropic/src/native_display_probe.rs`: original, first accepted and final native formatting implementations, replay/fallback/downgrade and ordinary text.
+- `crates/bigt-app-core/examples/search_projection_probe.rs`: optimized projection benchmark, fixture setup excluded and result destruction included. Timing and allocation-counting passes are separate.
+- `crates/bigt-session-types/tests/search_traversal_probe.md`: threshold traversal CPU table, exact-oracle coverage, commands and rejected experiments.
 
-Use `justrust test -p jcode-provider-anthropic --release --lib probe:: -- --ignored --nocapture --test-threads=1` for the provider probes. Use `justrust run -p jcode-app-core --release --example search_projection_probe` for projection. Release here is the repository's optimized opt-level 1 profile, not the selfdev opt-level 0 profile.
+Use `justrust test -p bigt-provider-anthropic --release --lib probe:: -- --ignored --nocapture --test-threads=1` for the provider probes. Use `justrust run -p bigt-app-core --release --example search_projection_probe` for projection. Release here is the repository's optimized opt-level 1 profile, not the selfdev opt-level 0 profile.
 
 ## Rejected candidates
 
@@ -47,7 +47,7 @@ The final projection rerun passed all eleven shapes. Representative original-to-
 
 ## Matched-instrumentation memory challenge
 
-The initial retained run used `prof_accum:false`, while the subsequent cumulative run used `prof_accum:true`. Those resident-memory totals were not a controlled comparison. Both pinned first-pass binaries were rerun sequentially through the same cumulative fixture, with private home, test-session flag, unique socket, fake credentials and local-only native Responses output assertions. Artifacts: `~/.jcode/scratch/ram-fork/matched-accum-{before,after}-20261118/`.
+The initial retained run used `prof_accum:false`, while the subsequent cumulative run used `prof_accum:true`. Those resident-memory totals were not a controlled comparison. Both pinned first-pass binaries were rerun sequentially through the same cumulative fixture, with private home, test-session flag, unique socket, fake credentials and local-only native Responses output assertions. Artifacts: `~/.bigt/scratch/ram-fork/matched-accum-{before,after}-20261118/`.
 
 At sixteen active sessions, private memory was **148.137 versus 156.289 MiB**, allocator live **75,341,160 versus 81,279,472 bytes**. After completion allocator live was **38,326,616 versus 44,488,696 bytes**, thread count **22 versus 34**. The previously observed approximately 54 MiB private-memory increase did not reproduce in magnitude, but a smaller increase remains. Thread population differs, while independently symbolized sampled retained application heap was **24.6 versus 24.5 MiB**. Thus the large payload-retention regression did not appear in this retained sample, but the roughly 6 MB allocator-live difference is not fully attributed. These binaries bracket the first pass, not the final broader-workload changes. This experiment does not establish a lower RSS floor or isolate the cause of the remaining increase.
 

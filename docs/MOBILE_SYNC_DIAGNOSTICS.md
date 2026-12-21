@@ -37,19 +37,19 @@ metadata, rather than a broken SSH connection or an outdated local daemon.
 Ask for these outputs, not credentials or full raw logs:
 
 ```sh
-jcode --version
-jcode mobile status
-jcode mobile sync
+bigt --version
+bigt mobile status
+bigt mobile sync
 ```
 
-If sync is off, sign in to the same Jcode account. A running daemon enables
+If sync is off, sign in to the same Bigt account. A running daemon enables
 sync automatically for entitled accounts unless the user ran
-`jcode mobile disable`, in which case `jcode mobile enable` re-enables it.
+`bigt mobile disable`, in which case `bigt mobile enable` re-enables it.
 `mobile status` reports local persisted configuration, not proof of the version
 or configuration held by an already running daemon. Likewise a new CLI binary
 alone is not proof the long-lived daemon was updated.
 
-Daemon logs live under `$JCODE_HOME/logs/`, normally `~/.jcode/logs/`.
+Daemon logs live under `$BIGT_HOME/logs/`, normally `~/.bigt/logs/`.
 Locally inspect `mobile_sync` stage records around a reproduction. Share only
 those sanitized records and the sync summary, not whole logs which can contain
 unrelated private information. Useful outcomes include `skipped_disabled`,

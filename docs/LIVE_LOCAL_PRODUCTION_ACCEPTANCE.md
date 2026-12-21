@@ -1,48 +1,48 @@
 # Own-account live computer message acceptance
 
-This uses the already-running local daemon and `https://api.jcode.sh/v1`, not a synthetic host. It does not build, install, restart, deploy, migrate, change mobile settings, or touch billing. Run from this repository with Node 20 or newer. Only the dedicated debug-created session receives messages.
+This uses the already-running local daemon and `https://api.bigt.ai/v1`, not a synthetic host. It does not build, install, restart, deploy, migrate, change mobile settings, or touch billing. Run from this repository with Node 20 or newer. Only the dedicated debug-created session receives messages.
 
 ## Headless debug-session prerequisite
 
-Current debug-created sessions are marked `is_debug=true`, and ordinary mobile sync intentionally skips them. `prepare` creates the requested `IsolatedTest` setup session. After its warm inference succeeds, `wire` creates a **new**, dedicated nondebug session on the same actual daemon using supported normal `Subscribe`, with no `target_session_id`, the same private working directory, and `continue_on_disconnect:true`. The registry `~/.jcode/servers.json` must identify exactly one active daemon. The returned `SessionId` becomes the only production message destination. `wire` configures only that new ID to OpenAI `gpt-6.1-sol`, and `warm` verifies its real inference and persistence. No persisted flags or production source are modified. The old debug ID is retained only for scoped cleanup after successful evidence. Targeted `agent:info` proves registration because `debug sessions` lists connected clients, not detached/headless registrations. Normal daemon upload and heartbeat must independently publish the warm transcript and live presence before `check` passes. `check` and `run` attach only the recorded new normal ID using supported `Subscribe`, verify the returned ID matches, and keep that transport open until verification finishes. They wait up to 40 seconds for the actual runner heartbeat. A retained but disconnected normal session is registered yet not necessarily drivable, so continuation alone is insufficient for this live-message acceptance.
+Current debug-created sessions are marked `is_debug=true`, and ordinary mobile sync intentionally skips them. `prepare` creates the requested `IsolatedTest` setup session. After its warm inference succeeds, `wire` creates a **new**, dedicated nondebug session on the same actual daemon using supported normal `Subscribe`, with no `target_session_id`, the same private working directory, and `continue_on_disconnect:true`. The registry `~/.bigt/servers.json` must identify exactly one active daemon. The returned `SessionId` becomes the only production message destination. `wire` configures only that new ID to OpenAI `gpt-6.1-sol`, and `warm` verifies its real inference and persistence. No persisted flags or production source are modified. The old debug ID is retained only for scoped cleanup after successful evidence. Targeted `agent:info` proves registration because `debug sessions` lists connected clients, not detached/headless registrations. Normal daemon upload and heartbeat must independently publish the warm transcript and live presence before `check` passes. `check` and `run` attach only the recorded new normal ID using supported `Subscribe`, verify the returned ID matches, and keep that transport open until verification finishes. They wait up to 40 seconds for the actual runner heartbeat. A retained but disconnected normal session is registered yet not necessarily drivable, so continuation alone is insufficient for this live-message acceptance.
 
 ## Activation gate
 
-`prepare` may run before backend activation. It creates an `IsolatedTest` memory-scope session using `~/.local/bin/jcode debug create_session:<private-directory>/workspace` and performs one minimal local inference to verify that test session. The `wire` and `warm` steps then prepare the normal session used for real uploader acceptance. Its provider/model is inherited from the daemon. The warm reply must exactly match its unique token. If inheritance selects an unavailable model, inspect `debug --session ID state` and adjust **only this dedicated session** with `set_provider:...` / `set_model:...`. Do not alter the daemon defaults or any existing user session.
+`prepare` may run before backend activation. It creates an `IsolatedTest` memory-scope session using `~/.local/bin/bigt debug create_session:<private-directory>/workspace` and performs one minimal local inference to verify that test session. The `wire` and `warm` steps then prepare the normal session used for real uploader acceptance. Its provider/model is inherited from the daemon. The warm reply must exactly match its unique token. If inheritance selects an unavailable model, inspect `debug --session ID state` and adjust **only this dedicated session** with `set_provider:...` / `set_model:...`. Do not alter the daemon defaults or any existing user session.
 
 If a warm attempt failed, after adjusting only that dedicated provider/model run `node scripts/accept_live_local_message.mjs warm "$D"` to recover the `created` checkpoint. This does not enqueue a production command.
 
 `check` is read-only against production. It requires the real daemon registration, matching working directory, fresh live presence, and the uploaded warm reply. The root coordinator must explicitly confirm backend activation before `run`. Do not interpret source changes, passing mock tests, a TestFlight build, or a fresh desktop binary as activation.
 
 ```sh
-D="$HOME/.jcode/scratch/live-local-production-20261114"
+D="$HOME/.bigt/scratch/live-local-production-20261114"
 node scripts/accept_live_local_message.mjs prepare "$D"
 # If inherited setup provider is unavailable, adjust only that debug ID and use warm.
 node scripts/accept_live_local_message.mjs wire "$D"
 node scripts/accept_live_local_message.mjs warm "$D"
 ```
 
-Create `$D/auth.json` privately with mode `0600`, containing `{"api_base":"https://api.jcode.sh/v1","api_key":"OWN_ACCOUNT_CREDENTIAL"}`. Never paste or print the credential. For the existing account's owner-only Jcode env file, this Node snippet copies only the needed fields without printing them or executing shell config:
+Create `$D/auth.json` privately with mode `0600`, containing `{"api_base":"https://api.bigt.ai/v1","api_key":"OWN_ACCOUNT_CREDENTIAL"}`. Never paste or print the credential. For the existing account's owner-only Bigt env file, this Node snippet copies only the needed fields without printing them or executing shell config:
 
 ```sh
 node --input-type=module - "$D" <<'NODE'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
-const source = readFileSync(join(homedir(), '.config/jcode/jcode-subscription.env'), 'utf8')
+const source = readFileSync(join(homedir(), '.config/bigt/bigt-subscription.env'), 'utf8')
 const values = {}
 for (const line of source.split('\n')) {
-  const m = line.match(/^\s*(?:export\s+)?(JCODE_API_KEY|JCODE_API_BASE)\s*=\s*(.*?)\s*$/)
+  const m = line.match(/^\s*(?:export\s+)?(BIGT_API_KEY|BIGT_API_BASE)\s*=\s*(.*?)\s*$/)
   if (m) values[m[1]] = m[2].replace(/^(['"])(.*)\1$/, '$2')
 }
-if (!values.JCODE_API_KEY) throw new Error('Account credential absent')
+if (!values.BIGT_API_KEY) throw new Error('Account credential absent')
 writeFileSync(join(process.argv[2], 'auth.json'), JSON.stringify({
-  api_base: values.JCODE_API_BASE || 'https://api.jcode.sh/v1', api_key: values.JCODE_API_KEY
+  api_base: values.BIGT_API_BASE || 'https://api.bigt.ai/v1', api_key: values.BIGT_API_KEY
 }), { mode: 0o600, flag: 'wx' })
 NODE
 node scripts/accept_live_local_message.mjs check "$D"
 # ONLY after explicit activation confirmation from root:
-JCODE_PRODUCTION_LOCAL_ACTIVATED=yes node scripts/accept_live_local_message.mjs run "$D"
+BIGT_PRODUCTION_LOCAL_ACTIVATED=yes node scripts/accept_live_local_message.mjs run "$D"
 node scripts/accept_live_local_message.mjs cleanup "$D"
 ```
 
@@ -73,4 +73,4 @@ On November 14, 2026 at 02:39:44 UTC, the actual installed daemon `v0.99.1-dev (
 - `enqueue_attempted` means uncertain delivery or a later assertion failure. Inspect command status with the private credential and inspect the dedicated session. Never reset the phase to retry.
 - `passed` means evidence has been written and cleanup is safe. `cleaned` means that dedicated runtime registration was destroyed.
 
-Protocol references: `~/jcode-mobile/SYNCED_CONTINUATION.md`, desktop `docs/CLOUD_LATENCY.md`, `crates/jcode-base/src/mobile_sync.rs`, `crates/jcode-base/src/mobile_runner.rs`, and backend `workers/api/src/mobile_sync.js` plus `docs/MOBILE_LIVE_LOCAL_MESSAGING.md`. No Rust build is required, particularly on battery.
+Protocol references: `~/bigt-mobile/SYNCED_CONTINUATION.md`, desktop `docs/CLOUD_LATENCY.md`, `crates/bigt-base/src/mobile_sync.rs`, `crates/bigt-base/src/mobile_runner.rs`, and backend `workers/api/src/mobile_sync.js` plus `docs/MOBILE_LIVE_LOCAL_MESSAGING.md`. No Rust build is required, particularly on battery.

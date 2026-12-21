@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Stdlib-only public MCP CLI acceptance replay. All mutable state stays in scratch.
 
-python3 cli_acceptance.py --binary /absolute/path/jcode --output /scratch/result.json
+python3 cli_acceptance.py --binary /absolute/path/bigt --output /scratch/result.json
 No CLI output, credentials, or authorization URLs are persisted in the report.
 """
 import argparse
@@ -22,7 +22,7 @@ import time
 import urllib.parse
 import urllib.request
 
-DEFAULT_SCRATCH_ROOT = Path(os.environ.get('JCODE_SCRATCH_DIR', str(Path.home() / '.jcode' / 'scratch')))
+DEFAULT_SCRATCH_ROOT = Path(os.environ.get('BIGT_SCRATCH_DIR', str(Path.home() / '.bigt' / 'scratch')))
 
 
 def require(condition, message):
@@ -210,16 +210,16 @@ class Replay:
         self.root = root
         self.fixture = fixture
         self.home = root / 'home'
-        self.jhome = root / 'jcode-home'
+        self.jhome = root / 'bigt-home'
         self.bin = root / 'browser-guards'
         for path in (self.home, self.jhome, self.bin):
             path.mkdir(mode=0o700)
         # Deliberately whitelist environment rather than inherit API keys/MCP credentials.
-        self.env = {'HOME': str(self.home), 'JCODE_HOME': str(self.jhome),
+        self.env = {'HOME': str(self.home), 'BIGT_HOME': str(self.jhome),
                     'XDG_CONFIG_HOME': str(root / 'xdg-config'), 'XDG_CACHE_HOME': str(root / 'xdg-cache'),
                     'XDG_DATA_HOME': str(root / 'xdg-data'), 'XDG_RUNTIME_DIR': str(root / 'runtime'),
                     'PATH': str(self.bin) + ':/usr/bin:/bin', 'LANG': 'C.UTF-8', 'TERM': 'dumb',
-                    'JCODE_DISABLE_CLAUDE_MCP': '1', 'NO_PROXY': '127.0.0.1,localhost'}
+                    'BIGT_DISABLE_CLAUDE_MCP': '1', 'NO_PROXY': '127.0.0.1,localhost'}
         (root / 'runtime').mkdir(mode=0o700)
         self.browser_marker = root / 'browser-invoked'
         for name in ('xdg-open', 'gio', 'sensible-browser', 'firefox', 'chromium', 'google-chrome'):
@@ -286,7 +286,7 @@ def main():
     parser.add_argument('--binary', required=True, type=Path)
     parser.add_argument('--output', required=True, type=Path)
     parser.add_argument('--scratch-root', type=Path, default=DEFAULT_SCRATCH_ROOT,
-                        help='Scratch parent for isolated temporary runs and output (defaults to JCODE_SCRATCH_DIR or ~/.jcode/scratch)')
+                        help='Scratch parent for isolated temporary runs and output (defaults to BIGT_SCRATCH_DIR or ~/.bigt/scratch)')
     args = parser.parse_args()
     binary = args.binary.resolve()
     output = args.output.resolve()

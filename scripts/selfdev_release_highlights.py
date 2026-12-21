@@ -101,7 +101,7 @@ def body(sha, notes, tags):
     result = f'Portable Linux x86_64 self-dev build of {sha}.\n\n## Highlights\n\n' + '\n'.join(items or ['- Build ' + sha[:12]]) + '\n'
     if previous:
         revision = f'{previous}..{sha}'
-        compare = f'https://github.com/1jehuang/jcode/compare/{previous}...{sha}'
+        compare = f'https://github.com/bigt-ai-platform/bigt/compare/{previous}...{sha}'
         commit_noun = 'commit' if count == 1 else 'commits'
         result += f'\n## Bundled changes\n\n[View all {count} {commit_noun}]({compare})\n'
         if authored:

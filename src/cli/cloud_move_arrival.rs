@@ -44,7 +44,7 @@ pub(super) fn append_arrival(
         .map(|id| crate::message::ContentBlock::ToolResult {
             tool_use_id: id.clone(),
             content: format!(
-                "jcode cloud move completed. This session now runs on cloud host `{host}`. This tool call was interrupted by the move; rerun it here if its result still matters."
+                "bigt cloud move completed. This session now runs on cloud host `{host}`. This tool call was interrupted by the move; rerun it here if its result still matters."
             ),
             is_error: None,
         })
@@ -108,7 +108,7 @@ pub(super) fn arrival_context(manifest: &MoveManifest) -> Vec<String> {
 
 pub(super) fn arrival_notice(manifest: &MoveManifest) -> String {
     let mut lines = arrival_context(manifest);
-    lines.push("There is no local display, desktop, browser or ssh-agent on this host. Keep working on the task exactly where you left off. The user can bring the session back with /local (`jcode cloud return`). Git will merge your work with any local edits.".to_string());
+    lines.push("There is no local display, desktop, browser or ssh-agent on this host. Keep working on the task exactly where you left off. The user can bring the session back with /local (`bigt cloud return`). Git will merge your work with any local edits.".to_string());
     lines.push(crate::cloud_environment::migration_guidance(
         &manifest.session_id,
     ));
@@ -117,7 +117,7 @@ pub(super) fn arrival_notice(manifest: &MoveManifest) -> String {
 
 pub(super) fn describe_local_only_state(session_id: &str) -> Vec<String> {
     let mut items = Vec::new();
-    let dir = std::env::temp_dir().join("jcode-bg-tasks");
+    let dir = std::env::temp_dir().join("bigt-bg-tasks");
     if let Ok(entries) = std::fs::read_dir(dir) {
         for entry in entries.flatten() {
             let path = entry.path();

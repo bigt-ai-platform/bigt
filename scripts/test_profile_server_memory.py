@@ -14,21 +14,21 @@ spec.loader.exec_module(profile)
 
 
 class ProfileTests(unittest.TestCase):
-    def test_environment_strips_all_inherited_jcode_routes(self):
+    def test_environment_strips_all_inherited_bigt_routes(self):
         env = profile.isolated_env(Path("/private"), {
-            "JCODE_SOCKET": "real.sock", "JCODE_HOME": "/real", "JCODE_SESSION_ID": "real",
-            "JCODE_CONFIG": "/real/config", "JCODE_UNKNOWN_FUTURE_ROUTE": "bad", "PATH": "/bin"})
-        self.assertEqual(env["JCODE_HOME"], "/private/home")
-        self.assertEqual(env["JCODE_RUNTIME_DIR"], "/private/run")
+            "BIGT_SOCKET": "real.sock", "BIGT_HOME": "/real", "BIGT_SESSION_ID": "real",
+            "BIGT_CONFIG": "/real/config", "BIGT_UNKNOWN_FUTURE_ROUTE": "bad", "PATH": "/bin"})
+        self.assertEqual(env["BIGT_HOME"], "/private/home")
+        self.assertEqual(env["BIGT_RUNTIME_DIR"], "/private/run")
         self.assertEqual(env["TMPDIR"], "/private/tmp")
         self.assertEqual(env["TMP"], "/private/tmp")
         self.assertEqual(env["TEMP"], "/private/tmp")
-        self.assertEqual(env["JCODE_TEST_SESSION"], "1")
+        self.assertEqual(env["BIGT_TEST_SESSION"], "1")
         self.assertEqual(env["PATH"], "/bin")
-        self.assertNotIn("JCODE_SOCKET", env)
-        self.assertNotIn("JCODE_SESSION_ID", env)
-        self.assertNotIn("JCODE_UNKNOWN_FUTURE_ROUTE", env)
-        self.assertNotIn("JCODE_CONFIG", env)
+        self.assertNotIn("BIGT_SOCKET", env)
+        self.assertNotIn("BIGT_SESSION_ID", env)
+        self.assertNotIn("BIGT_UNKNOWN_FUTURE_ROUTE", env)
+        self.assertNotIn("BIGT_CONFIG", env)
 
     def test_startup_heap_sampling_environment(self):
         env = profile.isolated_env(Path("/private"), {"MALLOC_CONF": "prof:false"}, True)
@@ -87,13 +87,13 @@ class ProfileTests(unittest.TestCase):
 
     def test_failure_preserves_manifest_and_stops_server(self):
         with tempfile.TemporaryDirectory() as temp:
-            args = argparse.Namespace(output=Path(temp) / "artifacts", binary=Path("/fake/jcode"),
+            args = argparse.Namespace(output=Path(temp) / "artifacts", binary=Path("/fake/bigt"),
                                       cwd=Path(temp), turns=1, prompt="done", model=None,
                                       settle_seconds=0, startup_settle_seconds=0, heap_profile=False,
                                       require_pricing_refresh=False,
                                       timeout=1, auth_from=Path(temp) / "noauth")
             proc = MagicMock(pid=99999999)
-            with patch.object(profile.subprocess, "run", return_value=MagicMock(stdout="jcode test-hash")), \
+            with patch.object(profile.subprocess, "run", return_value=MagicMock(stdout="bigt test-hash")), \
                  patch.object(profile.subprocess, "Popen", return_value=proc), \
                  patch.object(profile, "debug_cmd", side_effect=RuntimeError("provider failed")), \
                  patch.object(profile.Path, "exists", return_value=True), \
@@ -108,14 +108,14 @@ class ProfileTests(unittest.TestCase):
 
     def test_required_pricing_refresh_timeout_stops_server_before_sampling(self):
         with tempfile.TemporaryDirectory() as temp:
-            args = argparse.Namespace(output=Path(temp) / "artifacts", binary=Path("/fake/jcode"),
+            args = argparse.Namespace(output=Path(temp) / "artifacts", binary=Path("/fake/bigt"),
                                       cwd=Path(temp), turns=0, prompt="done", model=None,
                                       settle_seconds=0, startup_settle_seconds=0, heap_profile=False,
                                       require_pricing_refresh=True,
                                       timeout=1, auth_from=Path(temp) / "noauth")
             proc = MagicMock(pid=99999999)
             proc.poll.return_value = None
-            with patch.object(profile.subprocess, "run", return_value=MagicMock(stdout="jcode test")), \
+            with patch.object(profile.subprocess, "run", return_value=MagicMock(stdout="bigt test")), \
                  patch.object(profile.subprocess, "Popen", return_value=proc), \
                  patch.object(profile, "debug_cmd") as command, \
                  patch.object(profile.Path, "exists", return_value=True), \
@@ -131,7 +131,7 @@ class ProfileTests(unittest.TestCase):
 
     def test_stages_and_explicit_purge_order(self):
         with tempfile.TemporaryDirectory() as temp:
-            args = argparse.Namespace(output=Path(temp) / "artifacts", binary=Path("/fake/jcode"),
+            args = argparse.Namespace(output=Path(temp) / "artifacts", binary=Path("/fake/bigt"),
                                       cwd=Path(temp), turns=2, prompt="done", model=None,
                                       settle_seconds=0, startup_settle_seconds=0, heap_profile=True,
                                       require_pricing_refresh=False,
@@ -159,7 +159,7 @@ class ProfileTests(unittest.TestCase):
                 return "{}"
 
             proc = MagicMock(pid=99999999)
-            with patch.object(profile.subprocess, "run", return_value=MagicMock(stdout="jcode test-hash")), \
+            with patch.object(profile.subprocess, "run", return_value=MagicMock(stdout="bigt test-hash")), \
                  patch.object(profile.subprocess, "Popen", return_value=proc) as popen, \
                  patch.object(profile, "full_smaps", return_value={"pid": proc.pid, "raw": "mapping"}), \
                  patch.object(profile, "debug_cmd", side_effect=command), \
@@ -169,7 +169,7 @@ class ProfileTests(unittest.TestCase):
                 profile.run(args)
             result = json.loads((args.output / "profile.json").read_text())
             self.assertEqual(result["status"], "complete")
-            self.assertEqual(result["binary_version"], "jcode test-hash")
+            self.assertEqual(result["binary_version"], "bigt test-hash")
             self.assertEqual(result["startup_settle_seconds"], 0)
             self.assertTrue(result["isolation"]["private_tmpdir"])
             self.assertEqual(result["stages"], ["startup", "session_idle", "turn_001", "turn_002",
@@ -182,7 +182,7 @@ class ProfileTests(unittest.TestCase):
             for stage in result["stages"]:
                 sample = json.loads((args.output / f"{stage}.json").read_text())
                 self.assertEqual(sample["explicit_purge_completed"], stage == "after_explicit_purge")
-            self.assertEqual(popen.call_args.kwargs["env"]["JCODE_TEST_SESSION"], "1")
+            self.assertEqual(popen.call_args.kwargs["env"]["BIGT_TEST_SESSION"], "1")
             self.assertEqual(proc.wait.call_count, 1)
 
 

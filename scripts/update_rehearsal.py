@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Rehearse the real jcode release-update flow in a throwaway sandbox.
+"""Rehearse the real bigt release-update flow in a throwaway sandbox.
 
 Runs the genuine updater code path (check -> download -> checksum -> install ->
 channel symlinks -> graceful client reload -> shared-server catch-up) against a
 fake "latest release" served from localhost. Nothing outside the sandbox is
-touched: JCODE_HOME, the runtime/socket dir, and the launcher dir all live under
-the sandbox, and the release-URL override is only honored by jcode when
-JCODE_HOME is sandboxed.
+touched: BIGT_HOME, the runtime/socket dir, and the launcher dir all live under
+the sandbox, and the release-URL override is only honored by bigt when
+BIGT_HOME is sandboxed.
 
 Every run wipes the sandbox, so the experience is exactly repeatable.
 
@@ -38,11 +38,11 @@ import time
 from pathlib import Path
 
 ASSET_STEM = {
-    ("linux", "x86_64"): "jcode-linux-x86_64",
-    ("linux", "aarch64"): "jcode-linux-aarch64",
-    ("darwin", "x86_64"): "jcode-macos-x86_64",
-    ("darwin", "arm64"): "jcode-macos-aarch64",
-    ("darwin", "aarch64"): "jcode-macos-aarch64",
+    ("linux", "x86_64"): "bigt-linux-x86_64",
+    ("linux", "aarch64"): "bigt-linux-aarch64",
+    ("darwin", "x86_64"): "bigt-macos-x86_64",
+    ("darwin", "arm64"): "bigt-macos-aarch64",
+    ("darwin", "aarch64"): "bigt-macos-aarch64",
 }
 
 REPO_DIR = Path(__file__).resolve().parent.parent
@@ -62,14 +62,14 @@ def asset_stem() -> str:
 
 def default_root() -> Path:
     base = os.environ.get("XDG_CACHE_HOME") or str(Path.home() / ".cache")
-    return Path(base) / "jcode-update-rehearsal"
+    return Path(base) / "bigt-update-rehearsal"
 
 
 def default_binary() -> Path:
-    candidates = [REPO_DIR / "target" / "selfdev" / "jcode", REPO_DIR / "target" / "release" / "jcode"]
+    candidates = [REPO_DIR / "target" / "selfdev" / "bigt", REPO_DIR / "target" / "release" / "bigt"]
     existing = [c for c in candidates if c.exists()]
     if not existing:
-        sys.exit("no built jcode binary found (expected target/selfdev/jcode); run a selfdev build first")
+        sys.exit("no built bigt binary found (expected target/selfdev/bigt); run a selfdev build first")
     return max(existing, key=lambda p: p.stat().st_mtime)
 
 
@@ -96,10 +96,10 @@ def wrapper_script(version: str, payload_name: str) -> str:
     # Mirrors the fast-release wrapper produced by scripts/quick-release.sh.
     return f"""#!/usr/bin/env sh
 set -eu
-export JCODE_RUNTIME_RELEASE_SEMVER="{version}"
-export JCODE_RUNTIME_RELEASE_GIT_HASH="{git_short_hash()}"
-export JCODE_RUNTIME_RELEASE_GIT_DATE="rehearsal"
-export JCODE_RUNTIME_RELEASE_GIT_TAG="v{version}"
+export BIGT_RUNTIME_RELEASE_SEMVER="{version}"
+export BIGT_RUNTIME_RELEASE_GIT_HASH="{git_short_hash()}"
+export BIGT_RUNTIME_RELEASE_GIT_DATE="rehearsal"
+export BIGT_RUNTIME_RELEASE_GIT_TAG="v{version}"
 self=$0
 while [ -L "$self" ]; do
     link=$(readlink -- "$self")
@@ -184,16 +184,16 @@ def install_old_version(home: Path, payload: Path, version: str, stem: str) -> P
     vdir = builds / "versions" / version
     vdir.mkdir(parents=True)
     link_or_copy(payload, vdir / f"{stem}.bin")
-    wrapper = vdir / "jcode"
+    wrapper = vdir / "bigt"
     wrapper.write_text(wrapper_script(version, f"{stem}.bin"))
     wrapper.chmod(0o755)
     for channel in ("stable", "current", "shared-server"):
         (builds / channel).mkdir(parents=True)
-        (builds / channel / "jcode").symlink_to(wrapper)
+        (builds / channel / "bigt").symlink_to(wrapper)
         (builds / f"{channel}-version").write_text(version)
     (home / "bin").mkdir()
-    (home / "bin" / "jcode").symlink_to(builds / "current" / "jcode")
-    return home / "bin" / "jcode"
+    (home / "bin" / "bigt").symlink_to(builds / "current" / "bigt")
+    return home / "bin" / "bigt"
 
 
 def write_sandbox_config(home: Path, manual: bool) -> None:
@@ -334,8 +334,8 @@ def make_handler(sc: Scenario):
 
 
 def sandbox_pids(home: Path) -> list[int]:
-    """Processes whose environment points at this sandbox's JCODE_HOME."""
-    needle = f"JCODE_HOME={home}".encode()
+    """Processes whose environment points at this sandbox's BIGT_HOME."""
+    needle = f"BIGT_HOME={home}".encode()
     pids = []
     proc = Path("/proc")
     if not proc.exists():
@@ -372,15 +372,15 @@ def scrubbed_env(home: Path, run_dir: Path, release_url: str) -> dict[str, str]:
     env = {
         k: v
         for k, v in os.environ.items()
-        if not k.startswith("JCODE_") and k not in ("XDG_RUNTIME_DIR",)
+        if not k.startswith("BIGT_") and k not in ("XDG_RUNTIME_DIR",)
     }
     env.update(
         {
-            "JCODE_HOME": str(home),
-            "JCODE_RUNTIME_DIR": str(run_dir),
-            "JCODE_INSTALL_DIR": str(home / "bin"),
-            "JCODE_UPDATE_RELEASE_URL": release_url,
-            "JCODE_NO_TELEMETRY": "1",
+            "BIGT_HOME": str(home),
+            "BIGT_RUNTIME_DIR": str(run_dir),
+            "BIGT_INSTALL_DIR": str(home / "bin"),
+            "BIGT_UPDATE_RELEASE_URL": release_url,
+            "BIGT_NO_TELEMETRY": "1",
             "PATH": f"{home / 'bin'}:{env.get('PATH', '')}",
         }
     )
@@ -448,7 +448,7 @@ def headless_check(launcher, env, workspace, home, old, new, server, args) -> in
 
 def main() -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--binary", type=Path, help="jcode binary to package (default: newest target/selfdev or release)")
+    p.add_argument("--binary", type=Path, help="bigt binary to package (default: newest target/selfdev or release)")
     p.add_argument("--root", type=Path, default=default_root(), help="sandbox root (wiped every run)")
     p.add_argument("--from-version", help="version the sandbox starts on (default: Cargo version)")
     p.add_argument("--to-version", help="version of the fake release (default: from + 1 patch)")
@@ -460,14 +460,14 @@ def main() -> int:
     p.add_argument("--up-to-date", action="store_true", help="serve a release that is not newer")
     p.add_argument("--manual", action="store_true", help="disable auto-update; trigger it yourself with /update")
     p.add_argument("--no-strip", action="store_true", help="package the binary unstripped (bigger, slower)")
-    p.add_argument("--keep", action="store_true", help="leave sandbox jcode processes running after exit")
+    p.add_argument("--keep", action="store_true", help="leave sandbox bigt processes running after exit")
     p.add_argument("--prepare-only", action="store_true", help="build the sandbox and fake release, then exit")
     p.add_argument(
         "--headless-check",
         action="store_true",
-        help="no TUI: run `jcode update` in the sandbox and verify the install (CI/smoke test)",
+        help="no TUI: run `bigt update` in the sandbox and verify the install (CI/smoke test)",
     )
-    p.add_argument("jcode_args", nargs=argparse.REMAINDER, help="extra args passed to jcode after --")
+    p.add_argument("bigt_args", nargs=argparse.REMAINDER, help="extra args passed to bigt after --")
     args = p.parse_args()
 
     if sys.platform != "linux":
@@ -530,14 +530,14 @@ def main() -> int:
 
     env = scrubbed_env(home, run_dir, release_url)
     if args.prepare_only:
-        log(f"prepared. run: env JCODE_HOME={home} JCODE_RUNTIME_DIR={run_dir} {launcher}")
+        log(f"prepared. run: env BIGT_HOME={home} BIGT_RUNTIME_DIR={run_dir} {launcher}")
         server.shutdown()
         return 0
 
     if args.headless_check:
         return headless_check(launcher, env, workspace, home, old, new, server, args)
 
-    extra = [a for a in args.jcode_args if a != "--"]
+    extra = [a for a in args.bigt_args if a != "--"]
     cmd = [str(launcher), "--no-selfdev", *extra]
     log("launching: " + " ".join(cmd))
     time.sleep(0.6)

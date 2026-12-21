@@ -1,8 +1,8 @@
 # Changelog entries
 
-User-facing changelog entries for jcode releases. One JSON file per release,
+User-facing changelog entries for bigt releases. One JSON file per release,
 written by the agent during `/cut-release`, reviewed in the release diff, and
-consumed by jcode.sh and the GitHub release body.
+consumed by bigt.ai and the GitHub release body.
 
 ## Files
 
@@ -57,7 +57,7 @@ to the full release. The full changelog belongs on GitHub.
 
 ## Writing guidelines
 
-- Write for users of jcode, not contributors. Describe the effect, not the
+- Write for users of bigt, not contributors. Describe the effect, not the
   implementation ("swarm agents no longer lose retried commands", not
   "close mutation-dedup races").
 - Skip internal-only changes entirely: refactors, CI, test-only, code moves.
@@ -82,7 +82,7 @@ to the full release. The full changelog belongs on GitHub.
   **before tagging**. When both versioned executables are already available,
   the Kitty renderer's `--bin-dir` and `--discord-dir changelog/discord`
   can generate it from the same scene. Otherwise, capture matching TUI frames
-  (`client:cells:64x34`) showing that change. Use `cargo run --locked -p jcode-compose --`
+  (`client:cells:64x34`) showing that change. Use `cargo run --locked -p bigt-compose --`
   with `--before-cells` and `--after-cells` to make and inspect a separate
   `changelog/discord/v<version>-<bullet-slug>-before-after.png` for each pair.
   Use `--sanitize` for cell captures and give each comparison a short `--title`.
@@ -103,7 +103,7 @@ to the full release. The full changelog belongs on GitHub.
   `python3 scripts/release_visuals/render.py --output "$out" changelog/visuals/v<version>/*.json`
   (set `out` to a scratch directory and substitute the tag). Inspect each
   pair and follow the [website publication checklist](../scripts/release_visuals/README.md#publish-after-the-release-is-public).
-  Verify the live [Visual changes](https://jcode.sh/releases#visual-changes)
+  Verify the live [Visual changes](https://bigt.ai/releases#visual-changes)
   links on desktop and mobile. Skip this step if there are no scenes.
 - `title` is optional. Use it only when a release has an obvious theme.
 - Keep the full commit log as the source of truth; the changelog is a
@@ -111,10 +111,10 @@ to the full release. The full changelog belongs on GitHub.
 
 ## Discord after website review
 
-New public stable posts also embed every reviewed `jcode` comparison for the
-exact tag from `https://jcode.sh/release-visuals/discord.json`. This does not
+New public stable posts also embed every reviewed `bigt` comparison for the
+exact tag from `https://bigt.ai/release-visuals/discord.json`. This does not
 replace the pre-tag attachments. A missing or unavailable gallery never blocks
-posting. Only new deliveries receive a `jcode-discord-gallery` receipt alongside
+posting. Only new deliveries receive a `bigt-discord-gallery` receipt alongside
 the existing single-message acknowledgement.
 
 Every six hours `discord-gallery.yml` checks up to five matching opted-in stable

@@ -12,7 +12,7 @@ SCRIPT = ROOT / "scripts/watch_release_run.sh"
 
 class WatchReleaseTests(unittest.TestCase):
     def setUp(self):
-        self.temp = tempfile.TemporaryDirectory(dir=os.environ.get("JCODE_SCRATCH_DIR"))
+        self.temp = tempfile.TemporaryDirectory(dir=os.environ.get("BIGT_SCRATCH_DIR"))
         self.addCleanup(self.temp.cleanup)
         self.directory = Path(self.temp.name)
         gh = self.directory / "gh"

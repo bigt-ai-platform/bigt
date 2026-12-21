@@ -1,21 +1,21 @@
 import { test, mock } from "node:test";
 import assert from "node:assert/strict";
-import { JcodeClient } from "../dist/index.js";
+import { BigtClient } from "../dist/index.js";
 import { startMockHarness, type MockOptions } from "./mock-harness.ts";
 
 /** Make the next transport write fail the way a broken pipe does. */
-function breakWrites(client: JcodeClient): void {
+function breakWrites(client: BigtClient): void {
   (client as any).transport.write = () => {
     throw new Error("EPIPE");
   };
 }
 
 async function withClient(
-  body: (client: JcodeClient, server: Awaited<ReturnType<typeof startMockHarness>>) => Promise<void>,
+  body: (client: BigtClient, server: Awaited<ReturnType<typeof startMockHarness>>) => Promise<void>,
   onRequest?: MockOptions["onRequest"],
 ): Promise<void> {
   const server = await startMockHarness({ onRequest });
-  const client = await JcodeClient.connect({ socketPath: server.socketPath });
+  const client = await BigtClient.connect({ socketPath: server.socketPath });
   try {
     await body(client, server);
   } finally {
@@ -24,7 +24,7 @@ async function withClient(
   }
 }
 
-function listenerCounts(client: JcodeClient): { event: number; close: number } {
+function listenerCounts(client: BigtClient): { event: number; close: number } {
   return { event: client.listenerCount("event"), close: client.listenerCount("close") };
 }
 
@@ -38,8 +38,8 @@ test("run() releases its event stream when sendMessage fails", async () => {
 });
 
 for (const [name, send] of [
-  ["sendMessage()", (c: JcodeClient) => c.sendMessage("s1", "hi")],
-  ["sendMessageWithReminder()", (c: JcodeClient) => c.sendMessageWithReminder("s1", "hi", [], "remember")],
+  ["sendMessage()", (c: BigtClient) => c.sendMessage("s1", "hi")],
+  ["sendMessageWithReminder()", (c: BigtClient) => c.sendMessageWithReminder("s1", "hi", [], "remember")],
 ] as const) {
   test(`${name} releases its accept waiter and timer when the write fails`, async () => {
     await withClient(async (client) => {

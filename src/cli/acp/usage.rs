@@ -165,7 +165,7 @@ impl TurnUsage {
         if self.extended
             && let Some(nanos) = totals.metered
         {
-            usage["_meta"] = json!({"jcode": {"meteredCostNanos": nanos.to_string()}});
+            usage["_meta"] = json!({"bigt": {"meteredCostNanos": nanos.to_string()}});
         }
         Some(usage)
     }

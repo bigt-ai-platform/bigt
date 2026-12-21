@@ -35,7 +35,7 @@ with open(os.environ["TEST_GH_LOG"], "a") as log:
     log.write(json.dumps(args) + "\n")
 dispatched = Path(os.environ['TEST_CI_CONFIG']).with_suffix('.requested')
 if args[:2] == ['workflow', 'run']:
-    assert args == ['workflow', 'run', 'ci.yml', '--repo', '1jehuang/jcode', '--ref', 'master']
+    assert args == ['workflow', 'run', 'ci.yml', '--repo', 'bigt-ai-platform/bigt', '--ref', 'master']
     assert scenario in ('need_ci', 'moving_head', 'dispatch_error', 'dispatched_red')
     assert not dispatched.exists()
     if scenario == 'dispatch_error':
@@ -48,7 +48,7 @@ if args[:2] == ["repo", "view"]:
     print(config.get("repository", "owner/repo"))
     sys.exit(0)
 if args[:2] == ["run", "view"]:
-    assert args[2] == '234' and os.environ['GH_REPO'] == '1jehuang/jcode'
+    assert args[2] == '234' and os.environ['GH_REPO'] == 'bigt-ai-platform/bigt'
     print('completed failure' if scenario == 'release_failed' else 'completed success')
     sys.exit(0)
 if args[0] == "release":
@@ -74,7 +74,7 @@ run = dict(id=100, run_number=10, run_attempt=1, head_sha=config["sha"],
            event="push", head_branch="master", path=".github/workflows/ci.yml",
            status="completed", conclusion="success")
 if dispatched.exists() and ('/workflows/ci.yml/' in endpoint or '/runs/100' in endpoint):
-    run.update(event='workflow_dispatch', head_repository={'full_name': '1jehuang/jcode'})
+    run.update(event='workflow_dispatch', head_repository={'full_name': 'bigt-ai-platform/bigt'})
     if scenario == 'dispatched_red':
         run['conclusion'] = 'failure'
 if scenario == "failure":
@@ -126,7 +126,7 @@ elif "/workflows/ci.yml/runs?" in endpoint:
     missing = scenario in ('missing', 'need_ci', 'old_head', 'moving_head', 'dispatch_error', 'dispatched_red')
     if scenario == 'delayed_index':
         missing = 'head_sha=' in endpoint
-        run.update(event='workflow_dispatch', head_repository={'full_name': '1jehuang/jcode'},
+        run.update(event='workflow_dispatch', head_repository={'full_name': 'bigt-ai-platform/bigt'},
                    status='queued', conclusion=None)
     page = {"workflow_runs": [] if missing and not dispatched.exists() else [run]}
     assert ('--paginate' in args) == ('head_sha=' in endpoint)
@@ -160,7 +160,7 @@ else:
 
 class QuickReleaseTests(unittest.TestCase):
     def setUp(self):
-        scratch = os.environ.get("JCODE_SCRATCH_DIR")
+        scratch = os.environ.get("BIGT_SCRATCH_DIR")
         self.temp = tempfile.TemporaryDirectory(prefix="quick-release-test-", dir=scratch)
         self.addCleanup(self.temp.cleanup)
         self.base = Path(self.temp.name)
@@ -212,7 +212,7 @@ class QuickReleaseTests(unittest.TestCase):
         self.env["HOME"] = str(self.base)
         fake_bin = self.base / "bin"
         programs = {
-            "cargo": "mkdir -p target/aarch64-apple-darwin/release\nprintf fixture > target/aarch64-apple-darwin/release/jcode\n",
+            "cargo": "mkdir -p target/aarch64-apple-darwin/release\nprintf fixture > target/aarch64-apple-darwin/release/bigt\n",
             "docker": "exit 0\n",
             "rcodesign": "exit 0\n",
             "file": "echo 'ELF 64-bit Mach-O 64-bit'\n",
@@ -224,7 +224,7 @@ class QuickReleaseTests(unittest.TestCase):
             program.chmod(0o755)
         (self.repo / ".gitignore").write_text("target/\n")
         builder = self.repo / "scripts/build_linux_compat.sh"
-        builder.write_text('#!/bin/sh\nset -eu\nprintf "#!/bin/sh\\n" > "$1/jcode-linux-x86_64"\nprintf fixture > "$1/jcode-linux-x86_64.bin"\n(cd "$1" && tar czf jcode-linux-x86_64.tar.gz jcode-linux-x86_64 jcode-linux-x86_64.bin)\n')
+        builder.write_text('#!/bin/sh\nset -eu\nprintf "#!/bin/sh\\n" > "$1/bigt-linux-x86_64"\nprintf fixture > "$1/bigt-linux-x86_64.bin"\n(cd "$1" && tar czf bigt-linux-x86_64.tar.gz bigt-linux-x86_64 bigt-linux-x86_64.bin)\n')
         builder.chmod(0o755)
         self.git("add", ".gitignore", "scripts/build_linux_compat.sh")
         self.git("commit", "-m", "Local build fixtures")
@@ -257,7 +257,7 @@ class QuickReleaseTests(unittest.TestCase):
                 shutil.copy2(ROOT / 'scripts' / name, scripts / name)
             (scripts / 'verify_public_release.py').write_text(
                 'import os, sys, subprocess\n'
-                'assert sys.argv[1:] == ["v1.2.3", "--repo", "1jehuang/jcode", "--sha", os.environ["EXPECTED_SHA"]]\n'
+                'assert sys.argv[1:] == ["v1.2.3", "--repo", "bigt-ai-platform/bigt", "--sha", os.environ["EXPECTED_SHA"]]\n'
                 'open(os.environ["DOWNLOADED"], "w").close()\n'
                 'if os.environ["REMOVE_FIXTURE_TAG"] == "1":\n'
                 '    subprocess.run(["git", "--git-dir", os.environ["TEST_ORIGIN"], "update-ref", "-d", "refs/tags/v1.2.3"], check=True)\n'
@@ -267,7 +267,7 @@ class QuickReleaseTests(unittest.TestCase):
             self.git('push', 'origin', 'master')
             self.sha = self.git('rev-parse', 'HEAD').stdout.strip()
         self.config.write_text(json.dumps(dict(scenario=scenario, sha=self.sha,
-                                               jobs=MANDATORY_JOBS, repository='1jehuang/jcode')))
+                                               jobs=MANDATORY_JOBS, repository='bigt-ai-platform/bigt')))
         marker = self.base / 'downloaded'
         marker.unlink(missing_ok=True)
         return subprocess.run(['python3', 'scripts/remote_release.py', 'publish', TAG, '--sha', self.sha],

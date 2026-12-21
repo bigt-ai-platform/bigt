@@ -33,8 +33,8 @@ if (positionals.length !== 1) {
 const [file] = positionals;
 
 function queryRows(sql) {
-  // A `-- db: <name>` line picks the database (e.g. jcode-telemetry-bulk).
-  const db = sql.match(/^--\s*db:\s*(\S+)/m)?.[1] ?? "jcode-telemetry";
+  // A `-- db: <name>` line picks the database (e.g. bigt-telemetry-bulk).
+  const db = sql.match(/^--\s*db:\s*(\S+)/m)?.[1] ?? "bigt-telemetry";
   const raw = execFileSync(
     "npx",
     // `--command=<sql>` rather than `--command <sql>`: dashboard files open with

@@ -1,9 +1,9 @@
 /**
- * TypeScript SDK for the jcode harness API.
+ * TypeScript SDK for the bigt harness API.
  *
  * ```ts
- * import { JcodeClient } from "@1jehuang/jcode-sdk";
- * const client = await JcodeClient.connect({ clientName: "my-app/1.0" });
+ * import { BigtClient } from "@1jehuang/bigt-sdk";
+ * const client = await BigtClient.connect({ clientName: "my-app/1.0" });
  * const session = await client.createSession(process.cwd());
  * const turn = await client.run(session.session_id, "hello");
  * console.log(turn.text);
@@ -18,12 +18,12 @@ export { HarnessError } from "./errors.js";
 export {
   launchInstance,
   inheritCredentials,
-  userJcodeHome,
+  userBigtHome,
   userAppConfigDir,
 } from "./launch.js";
 export type { LaunchOptions, LaunchedInstance } from "./launch.js";
-export { bundledJcodeBinary, platformBinaryPackage } from "./binary.js";
-export { JcodeClient, unixSocketTransport } from "./client.js";
+export { bundledBigtBinary, platformBinaryPackage } from "./binary.js";
+export { BigtClient, unixSocketTransport } from "./client.js";
 export type { SdkTool, SessionToolsOptions, ToolExecutionContext, ToolResult } from "./tools.js";
 export type {
   AssistantTextMessage,

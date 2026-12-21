@@ -53,17 +53,17 @@ def run(root, binary):
     def isolated(name):
         home = root / name
         home.mkdir()
-        return dict(PATH=os.defpath, HOME=str(home), JCODE_HOME=str(home / '.jcode'),
-                    JCODE_TEST_SESSION='1', JCODE_NO_TELEMETRY='1', HTTPS_PROXY='http://127.0.0.1:1', NO_PROXY='127.0.0.1', JCODE_API_BASE=base + '/v1', JCODE_SOCKET=str(home / 'sock'))
+        return dict(PATH=os.defpath, HOME=str(home), BIGT_HOME=str(home / '.bigt'),
+                    BIGT_TEST_SESSION='1', BIGT_NO_TELEMETRY='1', HTTPS_PROXY='http://127.0.0.1:1', NO_PROXY='127.0.0.1', BIGT_API_BASE=base + '/v1', BIGT_SOCKET=str(home / 'sock'))
 
     admin = secrets.token_hex(24)
-    env = dict(isolated('host'), JCODE_PROXY_SIGNING_KEY=secrets.token_hex(32), JCODE_ADMIN_TOKEN=admin)
+    env = dict(isolated('host'), BIGT_PROXY_SIGNING_KEY=secrets.token_hex(32), BIGT_ADMIN_TOKEN=admin)
     # CLI discovery alone must not outrank a configured worker credential.
     agy = root / "agy"
     agy.write_text("#!/bin/sh\nexit 1\n")
     agy.chmod(0o700)
-    client = dict(isolated('client'), JCODE_API_KEY='test-account-token',
-                  GEMINI_API_KEY=key, GEMINI_API_ENDPOINT=base, JCODE_ANTIGRAVITY_CLI=str(agy))
+    client = dict(isolated('client'), BIGT_API_KEY='test-account-token',
+                  GEMINI_API_KEY=key, GEMINI_API_ENDPOINT=base, BIGT_ANTIGRAVITY_CLI=str(agy))
     proof = secrets.token_hex(12)
     (root / 'client/proof.txt').write_text(proof)
     gateway = subprocess.Popen([binary, 'server', 'serverless-gateway', '--bind', '127.0.0.1:0',
@@ -80,7 +80,7 @@ def run(root, binary):
         result = subprocess.run([binary, '--serverless', '--serverless-url', url, 'run',
                                  'Read proof.txt using the read tool and then confirm.'],
                                 env=client, cwd=root / 'client', capture_output=True, text=True, timeout=50)
-        request = urllib.request.Request(url + '/v1/admin/status', headers={'X-Jcode-Admin-Token': admin})
+        request = urllib.request.Request(url + '/v1/admin/status', headers={'X-Bigt-Admin-Token': admin})
         status = json.load(urllib.request.urlopen(request, timeout=5))
         print('CLI exit', result.returncode, 'Gemini requests', len(calls), 'gateway turns', status['recent_turns'])
         assert result.returncode == 0 and 'CANARY_OK' in result.stdout, (result.stdout, result.stderr)
@@ -89,8 +89,8 @@ def run(root, binary):
         assert not any(key.encode() in p.read_bytes() for p in (root / 'store').rglob('*') if p.is_file())
         print('PASS: automatic Gemini selection, remote agent, worker file read, streamed answer')
         calls.clear()
-        router = dict(isolated('router'), JCODE_API_KEY='test-account-token',
-                      JCODE_OPENAI_COMPAT_API_BASE=base + '/v1', JCODE_OPENAI_COMPAT_API_KEY_NAME='CANARY_API_KEY', CANARY_API_KEY=key)
+        router = dict(isolated('router'), BIGT_API_KEY='test-account-token',
+                      BIGT_OPENAI_COMPAT_API_BASE=base + '/v1', BIGT_OPENAI_COMPAT_API_KEY_NAME='CANARY_API_KEY', CANARY_API_KEY=key)
         result = subprocess.run([binary, '--serverless', '--serverless-url', url, 'run',
                                  '--provider', 'openai-compatible', '--model', 'canary-model', 'Confirm this turn.'],
                                 env=router, cwd=root / 'router', capture_output=True, text=True, timeout=40)

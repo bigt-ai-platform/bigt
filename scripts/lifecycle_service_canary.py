@@ -16,7 +16,7 @@ import tempfile
 import time
 
 
-BINARY = Path(__file__).resolve().parents[1] / 'target/debug/jcode'
+BINARY = Path(__file__).resolve().parents[1] / 'target/debug/bigt'
 HOST = '127.0.0.1'
 SESSION = 'lifecycle'
 
@@ -58,7 +58,7 @@ def headers(stream):
 def status(port, admin):
     client = http.client.HTTPConnection(HOST, port, timeout=5)
     try:
-        client.request('GET', '/v1/admin/status', headers={'X-Jcode-Admin-Token': admin})
+        client.request('GET', '/v1/admin/status', headers={'X-Bigt-Admin-Token': admin})
         response = client.getresponse()
         require(response.status == 200, 'local gateway status failed')
         return json.load(response)
@@ -74,7 +74,7 @@ def generation(port, env, workspace, grant, admin, nonce, n):
         args = ['exec-worker', '--connect', f'{HOST}:{relay.getsockname()[1]}',
                 '--session', SESSION, '--workdir', str(workspace)]
         start = time.monotonic()
-        with service(args, dict(env, JCODE_TENANT_GRANT=grant), workspace.parent) as worker:
+        with service(args, dict(env, BIGT_TENANT_GRANT=grant), workspace.parent) as worker:
             conn, _ = relay.accept()
             with conn, socket.create_connection((HOST, port), timeout=5) as upstream:
                 conn.settimeout(8)
@@ -112,10 +112,10 @@ def generation(port, env, workspace, grant, admin, nonce, n):
 
 
 def main():
-    with tempfile.TemporaryDirectory(prefix='jcode-lifecycle-') as tmp:
+    with tempfile.TemporaryDirectory(prefix='bigt-lifecycle-') as tmp:
         root = Path(tmp)
-        env = {'PATH': os.defpath, 'JCODE_SOCKET': str(root / 'socket'), 'JCODE_TEST_SESSION': '1'}
-        for key in ('HOME', 'JCODE_HOME', 'TMPDIR'):
+        env = {'PATH': os.defpath, 'BIGT_SOCKET': str(root / 'socket'), 'BIGT_TEST_SESSION': '1'}
+        for key in ('HOME', 'BIGT_HOME', 'TMPDIR'):
             path = root / key.lower()
             path.mkdir(mode=0o700)
             env[key] = str(path)
@@ -127,7 +127,7 @@ def main():
         args = ['serverless-gateway', '--bind', f'{HOST}:0', '--storage-root', str(root / 'store'),
                 '--auth-proxy', f'http://{HOST}:0']
         start = time.monotonic()
-        with service(args, dict(env, JCODE_PROXY_SIGNING_KEY=key, JCODE_ADMIN_TOKEN=admin),
+        with service(args, dict(env, BIGT_PROXY_SIGNING_KEY=key, BIGT_ADMIN_TOKEN=admin),
                      root, stderr=subprocess.PIPE, bufsize=0) as gateway:
             with selectors.DefaultSelector() as selector:
                 selector.register(gateway.stderr, selectors.EVENT_READ)

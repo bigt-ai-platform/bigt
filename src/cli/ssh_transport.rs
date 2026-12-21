@@ -71,7 +71,7 @@ fn private_directory() -> Result<tempfile::TempDir> {
     // tempfile's directory default is 0777 subject to umask, unlike its file
     // default. Set the creation mode, so there is no permissive chmod window.
     let directory = tempfile::Builder::new()
-        .prefix("jcode-ssh-")
+        .prefix("bigt-ssh-")
         .permissions(permissions.clone())
         .tempdir()?;
     // Restore owner access even under an unusually restrictive owner umask.
@@ -229,7 +229,7 @@ impl SshOptions {
     }
 
     fn command(&self) -> Command {
-        let mut command = jcode_env::tokio_command("ssh");
+        let mut command = bigt_env::tokio_command("ssh");
         let mut managed_config = false;
         if let Some(id) = super::cloud_ephemeral::host_id(&self.host) {
             // The caller validates/prepares this private config before connecting.
@@ -334,7 +334,7 @@ impl SshConnection {
                 Err(error) => last = error,
             }
         }
-        Err(last.context(format!("connecting native Jcode on {}", options.host)))
+        Err(last.context(format!("connecting native Bigt on {}", options.host)))
     }
 
     async fn spawn(command: Command, deadline: Duration) -> Result<Self> {
@@ -354,12 +354,12 @@ impl SshConnection {
         {
             let parent_pid = std::process::id();
             // SIGKILL/process::exit skip guards, so bind SSH lifetime to this UI.
-            // SAFETY: the hook only calls async-signal-safe jcode_sys wrappers.
+            // SAFETY: the hook only calls async-signal-safe bigt_sys wrappers.
             unsafe {
                 command.as_std_mut().pre_exec(move || {
-                    jcode_sys::set_parent_death_signal(libc::SIGKILL)?;
-                    if jcode_sys::getppid() as u32 != parent_pid {
-                        jcode_sys::raise(libc::SIGKILL);
+                    bigt_sys::set_parent_death_signal(libc::SIGKILL)?;
+                    if bigt_sys::getppid() as u32 != parent_pid {
+                        bigt_sys::raise(libc::SIGKILL);
                     }
                     Ok(())
                 });
@@ -421,7 +421,7 @@ impl SshConnection {
             .map(|bytes| String::from_utf8_lossy(&bytes).trim().to_owned())
             .unwrap_or_default();
         format!(
-            "Native SSH connection closed. Verify SSH credentials/known_hosts and remote `jcode server stdio` support. {stderr}"
+            "Native SSH connection closed. Verify SSH credentials/known_hosts and remote `bigt server stdio` support. {stderr}"
         )
     }
 
@@ -447,7 +447,7 @@ async fn read_handshake<R: AsyncBufRead + Unpin>(reader: &mut R) -> Result<Nativ
     let frame = read_bounded_line(reader).await?;
     let handshake: NativeHandshake =
         serde_json::from_slice(&frame).context("invalid native SSH handshake JSON")?;
-    if handshake.kind != "jcode-native-stdio" || handshake.protocol != PROTOCOL {
+    if handshake.kind != "bigt-native-stdio" || handshake.protocol != PROTOCOL {
         bail!(
             "unsupported native SSH protocol {} ({})",
             handshake.protocol,
@@ -495,7 +495,7 @@ async fn verify_daemon_protocol<R: AsyncBufRead + Unpin, W: AsyncWrite + Unpin>(
         let pong: serde_json::Value = serde_json::from_slice(&frame)?;
         if pong["type"] != "pong" || pong["id"].as_u64() != Some(0)
             || pong["native_ssh_protocol"].as_u64() != Some(u64::from(PROTOCOL)) {
-            bail!("remote daemon does not support native SSH protocol {PROTOCOL}; update/reload the remote Jcode server or select a matching daemon socket");
+            bail!("remote daemon does not support native SSH protocol {PROTOCOL}; update/reload the remote Bigt server or select a matching daemon socket");
         }
         Ok::<_, anyhow::Error>(())
     }).await.context("remote daemon native SSH capability handshake timed out")??;
@@ -619,9 +619,9 @@ async fn bridge_stream<R: AsyncRead + Unpin, W: AsyncWrite + Unpin>(
     let mut read = BufReader::new(read);
     verify_daemon_protocol(&mut read, &mut write).await?;
     let handshake = NativeHandshake {
-        kind: "jcode-native-stdio".into(),
+        kind: "bigt-native-stdio".into(),
         protocol: PROTOCOL,
-        version: jcode_build_meta::version().to_string(),
+        version: bigt_build_meta::version().to_string(),
         working_dir: std::env::current_dir()?.to_string_lossy().into_owned(),
         socket_path: socket.to_string_lossy().into_owned(),
     };
@@ -664,7 +664,7 @@ mod tests {
     #[test]
     fn managed_mux_only_borrows_existing_master_and_enables_compression() {
         for managed in [false, true] {
-            let mut command = jcode_env::tokio_command("ssh");
+            let mut command = bigt_env::tokio_command("ssh");
             configure_transport(&mut command, managed);
             let args: Vec<_> = command
                 .as_std()
@@ -706,7 +706,7 @@ mod tests {
         // Invalid hostname must never be contacted for the first socket.
         let manager = tokio::spawn(accept_connections(
             listener,
-            SshOptions::new("unused.invalid", "jcode").unwrap(),
+            SshOptions::new("unused.invalid", "bigt").unwrap(),
             stopped,
             Some(probe),
         ));
@@ -723,7 +723,7 @@ mod tests {
             .await
             .unwrap()
             .unwrap();
-        assert!(jcode_sys::kill(pid as i32, 0).is_err());
+        assert!(bigt_sys::kill(pid as i32, 0).is_err());
     }
 
     #[tokio::test]
@@ -743,14 +743,14 @@ mod tests {
             Duration::from_secs(3),
             accept_connections(
                 listener,
-                SshOptions::new("unused.invalid", "jcode").unwrap(),
+                SshOptions::new("unused.invalid", "bigt").unwrap(),
                 stopped,
                 Some(probe),
             ),
         )
         .await
         .unwrap();
-        assert!(jcode_sys::kill(pid as i32, 0).is_err());
+        assert!(bigt_sys::kill(pid as i32, 0).is_err());
     }
 
     #[test]
@@ -784,7 +784,7 @@ mod tests {
 
     fn hello() -> String {
         serde_json::to_string(&NativeHandshake {
-            kind: "jcode-native-stdio".into(),
+            kind: "bigt-native-stdio".into(),
             protocol: PROTOCOL,
             version: "test-build".into(),
             working_dir: "/remote/home".into(),
@@ -795,7 +795,7 @@ mod tests {
     }
 
     fn shell(script: &str) -> Command {
-        let mut command = jcode_env::tokio_command("/bin/sh");
+        let mut command = bigt_env::tokio_command("/bin/sh");
         command.arg("-c").arg(script);
         command
     }
@@ -811,20 +811,20 @@ mod tests {
             "user name@host",
             "host\nother",
         ] {
-            assert!(SshOptions::new(host, "jcode").is_err(), "{host}");
+            assert!(SshOptions::new(host, "bigt").is_err(), "{host}");
         }
-        for host in ["jcode-dev", "user@host", "[::1]", "host.example"] {
-            assert!(SshOptions::new(host, "jcode").is_ok(), "{host}");
+        for host in ["bigt-dev", "user@host", "[::1]", "host.example"] {
+            assert!(SshOptions::new(host, "bigt").is_ok(), "{host}");
         }
-        for binary in ["", "--help", "jcode\nfalse"] {
+        for binary in ["", "--help", "bigt\nfalse"] {
             assert!(SshOptions::new("host", binary).is_err());
         }
     }
 
     #[test]
     fn ephemeral_command_uses_its_own_config_and_pinned_binary() {
-        let host = "jcode-ephemeral-cm_0123456789abcdef0123456789abcdef";
-        let options = SshOptions::new(host, "/home/ec2-user/bench/jcode").unwrap();
+        let host = "bigt-ephemeral-cm_0123456789abcdef0123456789abcdef";
+        let options = SshOptions::new(host, "/home/ec2-user/bench/bigt").unwrap();
         let command = options.command();
         let args: Vec<_> = command
             .as_std()
@@ -836,13 +836,13 @@ mod tests {
             config[1].ends_with("cloud/ephemeral/cm_0123456789abcdef0123456789abcdef/ssh_config")
         );
         assert_eq!(args[args.len() - 2], host);
-        assert!(args.last().unwrap().contains("/home/ec2-user/bench/jcode"));
-        assert!(!args.iter().any(|arg| arg == "jcode-cloud"));
+        assert!(args.last().unwrap().contains("/home/ec2-user/bench/bigt"));
+        assert!(!args.iter().any(|arg| arg == "bigt-cloud"));
     }
 
     #[test]
     fn command_is_owned_noninteractive_and_quotes_literal_paths() {
-        let mut options = SshOptions::new("user@jcode-dev", "/a path/jcode'quoted").unwrap();
+        let mut options = SshOptions::new("user@bigt-dev", "/a path/bigt'quoted").unwrap();
         options.daemon_socket = Some("/socket path/native'quoted".into());
         options.working_dir = Some("/workspace with 'quotes'".into());
         let command = options.command();
@@ -864,11 +864,11 @@ mod tests {
             assert!(args.iter().any(|s| s == required), "{required}");
         }
         let remote = args.last().unwrap();
-        assert!(remote.contains("exec '/a path/jcode'\\''quoted'"));
+        assert!(remote.contains("exec '/a path/bigt'\\''quoted'"));
         assert!(remote.contains("--socket '/socket path/native'\\''quoted'"));
         assert!(remote.contains("--cwd '/workspace with '\\''quotes'\\'''"));
         assert!(remote.ends_with("server stdio"));
-        assert_eq!(args[args.len() - 2], "user@jcode-dev");
+        assert_eq!(args[args.len() - 2], "user@bigt-dev");
     }
 
     #[tokio::test]
@@ -910,7 +910,7 @@ mod tests {
             .trim()
             .parse()
             .unwrap();
-        assert!(jcode_sys::kill(pid, 0).is_err(), "child must be reaped");
+        assert!(bigt_sys::kill(pid, 0).is_err(), "child must be reaped");
     }
 
     #[tokio::test]
@@ -922,7 +922,7 @@ mod tests {
         let pid = connection.child.0.id().unwrap() as i32;
         assert_eq!(connection.handshake.protocol, PROTOCOL);
         connection.shutdown().await;
-        assert!(jcode_sys::kill(pid, 0).is_err());
+        assert!(bigt_sys::kill(pid, 0).is_err());
     }
 
     #[tokio::test]
@@ -938,7 +938,7 @@ mod tests {
             .is_err()
         );
         connection.shutdown().await;
-        assert!(jcode_sys::kill(pid, 0).is_err());
+        assert!(bigt_sys::kill(pid, 0).is_err());
     }
 
     #[tokio::test]
@@ -998,14 +998,14 @@ mod tests {
         };
         guard.close().await.unwrap();
         assert!(!socket.exists());
-        assert!(jcode_sys::kill(pid, 0).is_err());
+        assert!(bigt_sys::kill(pid, 0).is_err());
         guard.close().await.unwrap();
     }
 
     #[tokio::test]
     async fn workspace_validation_rejects_empty_and_control_paths_before_ssh() {
         for path in ["", "bad\npath", "bad\0path"] {
-            let error = NativeSsh::connect_with_workspace("test", "jcode", None, Some(path))
+            let error = NativeSsh::connect_with_workspace("test", "bigt", None, Some(path))
                 .await
                 .err()
                 .expect("invalid path must fail");

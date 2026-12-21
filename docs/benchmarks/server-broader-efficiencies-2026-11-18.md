@@ -10,7 +10,7 @@
 
 Hosted combined check for base and Gemini tests, Gemini library tests, and strict production-library lint passed. A later combined hosted image/mobile integration run (`20261118-055721218-2703104`) passed 19 tests, with three ignored probes. Optimized performance probes were run separately as documented in their reports.
 
-An isolated normal optimized executable, `startup-release-control-20261118-jcode`, passed eight sessions and two simultaneous-request waves with 1 MiB seeded tool results: all 16 exact streamed answers and persisted answers, full prior history, and session-owner release checks. Fixture: `broader-integrated-release-20261118`; dedicated home, TMPDIR, test flag, socket and loopback provider. No paid inference or normal session storage was used. This validates the pinned artifact, not yet the long-lived shared daemon.
+An isolated normal optimized executable, `startup-release-control-20261118-bigt`, passed eight sessions and two simultaneous-request waves with 1 MiB seeded tool results: all 16 exact streamed answers and persisted answers, full prior history, and session-owner release checks. Fixture: `broader-integrated-release-20261118`; dedicated home, TMPDIR, test flag, socket and loopback provider. No paid inference or normal session storage was used. This validates the pinned artifact, not yet the long-lived shared daemon.
 
 The existing full-package integration scanner `every_provider_sends_clean_schemas` still expects an Anthropic dialect call in an old source file. That unrelated preexisting failure is not counted as passing. Existing unrelated base test-only strict-lint diagnostics are not suppressed.
 

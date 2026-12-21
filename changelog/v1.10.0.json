@@ -3,7 +3,7 @@
   "date": "2026-12-17",
   "title": "Live API costs, clearer errors and faster sessions",
   "highlights": [
-    "Paste your first prompt as soon as Jcode opens, even while the terminal is detecting colors or reconnecting to the server",
+    "Paste your first prompt as soon as Bigt opens, even while the terminal is detecting colors or reconnecting to the server",
     "Long conversations open faster and stay responsive as workers report progress, even with large pinned plans and tool results",
     "Hosted updates let active turns finish before reloading, so a reload from another client won’t resubmit your prompt or repeat a tool call"
   ],
@@ -32,8 +32,8 @@
     "Mobile sync can save a fresh conversation while another upload is stalled, resume interrupted transfers and skip empty desktop sessions",
     "Mobile clients receive the active desktop session, cached account limits, worker name and local window positions on niri",
     "Mobile notifications lead with the session name and elapsed time, followed by the todo count, your actual prompt and the reply",
-    "Jcode now guides agents to use AgentGrep for code searches and Code Mode to filter large results before adding them to the conversation",
-    "If one part of a request is declined, Jcode can continue the permitted work once without replaying the original prompt"
+    "Bigt now guides agents to use AgentGrep for code searches and Code Mode to filter large results before adding them to the conversation",
+    "If one part of a request is declined, Bigt can continue the permitted work once without replaying the original prompt"
   ],
   "fixes": [
     "API costs account for late cache details and output-only usage reports without counting a request twice or recording estimates as spending",

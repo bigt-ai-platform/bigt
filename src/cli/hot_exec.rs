@@ -8,7 +8,7 @@ use crate::{build, tui::RunResult, update};
 /// Re-exec must carry both the overlay (including cleared inherited runtime
 /// credentials) and an explicit mode so startup defaults cannot change it.
 fn reexec_command(exe: &std::path::Path) -> ProcessCommand {
-    let mut cmd = jcode_env::command(exe);
+    let mut cmd = bigt_env::command(exe);
     cmd.arg(crate::serverless_client::reexec_runtime_arg());
     let socket = crate::server::socket_path();
     if crate::serverless_client::daemon_pool::selected(&socket) {
@@ -62,12 +62,12 @@ enum RestartMode {
     Local,
 }
 
-const LOCAL_RESUME_ENV: &str = "JCODE_LOCAL_RESUME";
+const LOCAL_RESUME_ENV: &str = "BIGT_LOCAL_RESUME";
 
 /// Only the replacement client can consume the draft. Do not pass an
 /// auto-continuation instruction to the daemon, its tools or a later launch.
 pub(super) fn take_local_resume(session: Option<&str>, local: bool) -> Option<u32> {
-    let marker = jcode_env::var_os(LOCAL_RESUME_ENV)?;
+    let marker = bigt_env::var_os(LOCAL_RESUME_ENV)?;
     crate::env::remove_var(LOCAL_RESUME_ENV);
     let Some((owner, target)) = marker.to_str().and_then(|s| s.split_once(':')) else {
         crate::logging::warn("Invalid local resume marker. Skipping continuation.");
@@ -94,17 +94,17 @@ fn restart_command(
     let mut cmd = match mode {
         RestartMode::Preserve => reexec_command(exe),
         RestartMode::Local => {
-            let mut cmd = jcode_env::command(exe);
+            let mut cmd = bigt_env::command(exe);
             // --no-serverless clears session state at startup, but socket_path()
-            // still honors JCODE_SOCKET ahead of the runtime directory default.
+            // still honors BIGT_SOCKET ahead of the runtime directory default.
             for key in crate::serverless_client::SERVERLESS_SESSION_ENV {
                 cmd.env_remove(key);
             }
-            cmd.env_remove("JCODE_SOCKET")
-                .env_remove("JCODE_PER_RUN_SERVER_OWNER_PID")
-                .env_remove("JCODE_SERVERLESS")
-                .env_remove("JCODE_SERVERLESS_HOST")
-                .env_remove("JCODE_RELOAD_FAST_START")
+            cmd.env_remove("BIGT_SOCKET")
+                .env_remove("BIGT_PER_RUN_SERVER_OWNER_PID")
+                .env_remove("BIGT_SERVERLESS")
+                .env_remove("BIGT_SERVERLESS_HOST")
+                .env_remove("BIGT_RELOAD_FAST_START")
                 .env(
                     LOCAL_RESUME_ENV,
                     format!("{}:{session_id}", std::process::id()),
@@ -116,7 +116,7 @@ fn restart_command(
     if is_selfdev {
         cmd.arg("self-dev");
     }
-    cmd.env("JCODE_RESUMING", "1")
+    cmd.env("BIGT_RESUMING", "1")
         .arg("--resume")
         .arg(session_id)
         .args(crate::tui::jarvis::reexec_args());
@@ -138,9 +138,9 @@ fn hot_restart(session_id: &str, mode: RestartMode) -> Result<()> {
 pub fn hot_reload(session_id: &str) -> Result<()> {
     let cwd = std::env::current_dir()?;
 
-    crate::env::set_var("JCODE_RESUMING", "1");
+    crate::env::set_var("BIGT_RESUMING", "1");
 
-    if let Ok(migrate_binary) = jcode_env::var("JCODE_MIGRATE_BINARY") {
+    if let Ok(migrate_binary) = bigt_env::var("BIGT_MIGRATE_BINARY") {
         let binary_path = std::path::PathBuf::from(&migrate_binary);
         if binary_path.exists() {
             crate::logging::info("Migrating to stable binary...");
@@ -149,7 +149,7 @@ pub fn hot_reload(session_id: &str) -> Result<()> {
                 .arg(session_id)
                 .args(crate::tui::jarvis::reexec_args())
                 .arg("--no-update")
-                .env_remove("JCODE_MIGRATE_BINARY")
+                .env_remove("BIGT_MIGRATE_BINARY")
                 .current_dir(cwd);
             let err = crate::platform::replace_process(&mut cmd);
             return Err(anyhow::anyhow!("Failed to exec {:?}: {}", binary_path, err));
@@ -202,7 +202,7 @@ pub fn hot_reload(session_id: &str) -> Result<()> {
             // re-execs. Let the replacement client paint and accept input from
             // its startup stub immediately; the authoritative History payload
             // will repopulate the transcript after reconnect.
-            .env("JCODE_RELOAD_FAST_START", "1")
+            .env("BIGT_RELOAD_FAST_START", "1")
             .current_dir(&cwd);
         let err = crate::platform::replace_process(&mut cmd);
 
@@ -229,7 +229,7 @@ pub fn hot_update(session_id: &str) -> Result<()> {
 
     match update::check_for_update_blocking() {
         Ok(Some(release)) => {
-            let current = jcode_build_meta::version();
+            let current = bigt_build_meta::version();
             super::output::print_centered(&format!(
                 "Update available: {} -> {}",
                 current, release.tag_name
@@ -257,7 +257,7 @@ pub fn hot_update(session_id: &str) -> Result<()> {
                         session_id
                     ));
 
-                    crate::env::set_var("JCODE_RESUMING", "1");
+                    crate::env::set_var("BIGT_RESUMING", "1");
 
                     let mut cmd = reexec_command(&exe);
                     if is_selfdev {
@@ -285,7 +285,7 @@ pub fn hot_update(session_id: &str) -> Result<()> {
             }
             super::output::print_centered(&format!(
                 "Already up to date ({})",
-                jcode_build_meta::version()
+                bigt_build_meta::version()
             ));
         }
         Err(e) => {
@@ -296,7 +296,7 @@ pub fn hot_update(session_id: &str) -> Result<()> {
         }
     }
 
-    crate::env::set_var("JCODE_RESUMING", "1");
+    crate::env::set_var("BIGT_RESUMING", "1");
     let exe = std::env::current_exe()?;
     let is_selfdev = crate::cli::selfdev::client_selfdev_requested();
     let mut cmd = reexec_command(&exe);
@@ -316,7 +316,7 @@ pub fn get_repo_dir() -> Option<std::path::PathBuf> {
     build::get_repo_dir()
 }
 
-/// Minimum interval between `git fetch` update probes across all jcode
+/// Minimum interval between `git fetch` update probes across all bigt
 /// processes. Every source-build client spawn used to fetch unconditionally,
 /// so spawning N clients at once ran N concurrent `git fetch` + ssh sessions
 /// against the remote. One probe per interval per machine is plenty; a marker
@@ -324,7 +324,7 @@ pub fn get_repo_dir() -> Option<std::path::PathBuf> {
 const UPDATE_FETCH_INTERVAL_SECS: u64 = 15 * 60;
 
 fn claim_update_fetch_slot() -> bool {
-    let Ok(base) = crate::storage::jcode_dir() else {
+    let Ok(base) = crate::storage::bigt_dir() else {
         // Cannot coordinate without a home dir; fall back to probing.
         return true;
     };
@@ -343,7 +343,7 @@ fn claim_update_fetch_slot() -> bool {
 /// `None` means this local checkout has no tracking branch, not a failed check.
 pub fn check_for_updates() -> Result<Option<bool>> {
     let repo_dir =
-        get_repo_dir().ok_or_else(|| anyhow::anyhow!("Could not find jcode source repository"))?;
+        get_repo_dir().ok_or_else(|| anyhow::anyhow!("Could not find bigt source repository"))?;
     check_for_updates_in(&repo_dir, claim_update_fetch_slot)
 }
 
@@ -414,7 +414,7 @@ pub fn run_auto_update() -> Result<()> {
     use crate::bus::{Bus, BusEvent, UpdateStatus};
 
     let repo_dir =
-        get_repo_dir().ok_or_else(|| anyhow::anyhow!("Could not find jcode repository"))?;
+        get_repo_dir().ok_or_else(|| anyhow::anyhow!("Could not find bigt repository"))?;
 
     update::run_git_pull_ff_only(&repo_dir, true)?;
 
@@ -518,7 +518,7 @@ pub fn run_update(channel: Option<&str>, set_channel_only: bool) -> Result<()> {
         Ok(Some(release)) => {
             super::output::print_centered(&format!(
                 "Downloading {} \u{2192} {}...",
-                jcode_build_meta::version(),
+                bigt_build_meta::version(),
                 release.tag_name
             ));
             let _path =
@@ -532,7 +532,7 @@ pub fn run_update(channel: Option<&str>, set_channel_only: bool) -> Result<()> {
             super::output::print_centered(&format!("✅ Updated to {}", release.tag_name));
             if reload_server_after_update("installed update") {
                 super::output::print_centered(
-                    "Live-reloaded running jcode server and connected sessions.",
+                    "Live-reloaded running bigt server and connected sessions.",
                 );
             } else {
                 super::output::print_centered("Next launch will use the new version.");
@@ -544,7 +544,7 @@ pub fn run_update(channel: Option<&str>, set_channel_only: bool) -> Result<()> {
             }
             super::output::print_centered(&format!(
                 "Already up to date ({})",
-                jcode_build_meta::version()
+                bigt_build_meta::version()
             ));
         }
         Err(e) => {
@@ -589,7 +589,7 @@ fn reload_server_after_update(reason: &str) -> bool {
         .map(|(path, _)| path)
         .or_else(|| std::env::current_exe().ok());
     let Some(exe) = exe else {
-        crate::logging::warn("update: could not find jcode binary to reload stale server");
+        crate::logging::warn("update: could not find bigt binary to reload stale server");
         return false;
     };
 
@@ -634,11 +634,11 @@ mod tests {
     #[test]
     fn hot_restart_local_drops_serverless_route_and_grant() {
         let _lock = crate::storage::lock_test_env();
-        let _socket = jcode_env::EnvVarGuard::set("JCODE_SOCKET", "/tmp/jcode-serverless-42.sock");
-        let _owner = jcode_env::EnvVarGuard::set("JCODE_PER_RUN_SERVER_OWNER_PID", "42");
-        let _runtime = jcode_env::EnvVarGuard::set("JCODE_SERVERLESS_RUNTIME", "serverless");
-        let _grant = jcode_env::EnvVarGuard::set("JCODE_SERVERLESS_GRANT", "test-grant");
-        let _dir = jcode_env::EnvVarGuard::set("JCODE_RUNTIME_DIR", "local-runtime");
+        let _socket = bigt_env::EnvVarGuard::set("BIGT_SOCKET", "/tmp/bigt-serverless-42.sock");
+        let _owner = bigt_env::EnvVarGuard::set("BIGT_PER_RUN_SERVER_OWNER_PID", "42");
+        let _runtime = bigt_env::EnvVarGuard::set("BIGT_SERVERLESS_RUNTIME", "serverless");
+        let _grant = bigt_env::EnvVarGuard::set("BIGT_SERVERLESS_GRANT", "test-grant");
+        let _dir = bigt_env::EnvVarGuard::set("BIGT_RUNTIME_DIR", "local-runtime");
         let exe = std::env::current_exe().unwrap();
         let cmd = restart_command(&exe, "session_test", RestartMode::Local, false);
         assert_eq!(cmd.get_program(), exe.as_os_str());
@@ -655,11 +655,11 @@ mod tests {
                 .any(|arg| *arg == "--serverless" || *arg == "--socket")
         );
         for key in [
-            "JCODE_SOCKET",
-            "JCODE_PER_RUN_SERVER_OWNER_PID",
-            "JCODE_SERVERLESS",
-            "JCODE_SERVERLESS_HOST",
-            "JCODE_SERVERLESS_GRANT",
+            "BIGT_SOCKET",
+            "BIGT_PER_RUN_SERVER_OWNER_PID",
+            "BIGT_SERVERLESS",
+            "BIGT_SERVERLESS_HOST",
+            "BIGT_SERVERLESS_GRANT",
         ]
         .into_iter()
         .chain(
@@ -673,11 +673,11 @@ mod tests {
             );
         }
         assert!(
-            cmd.get_envs().any(|(k, v)| k == "JCODE_RUNTIME_DIR"
+            cmd.get_envs().any(|(k, v)| k == "BIGT_RUNTIME_DIR"
                 && v == Some(std::ffi::OsStr::new("local-runtime")))
         );
         assert_eq!(
-            jcode_env::var("JCODE_SERVERLESS_GRANT").unwrap(),
+            bigt_env::var("BIGT_SERVERLESS_GRANT").unwrap(),
             "test-grant"
         );
     }
@@ -694,9 +694,9 @@ mod tests {
             ("4294967296:session_test", true, None),
             ("session_test", true, None),
         ] {
-            let _marker = jcode_env::EnvVarGuard::set(LOCAL_RESUME_ENV, marker);
+            let _marker = bigt_env::EnvVarGuard::set(LOCAL_RESUME_ENV, marker);
             assert_eq!(take_local_resume(Some("session_test"), local), expected);
-            assert!(jcode_env::var_os(LOCAL_RESUME_ENV).is_none());
+            assert!(bigt_env::var_os(LOCAL_RESUME_ENV).is_none());
             assert!(take_local_resume(Some("session_test"), true).is_none());
         }
     }
@@ -704,12 +704,12 @@ mod tests {
     #[test]
     fn pooled_restart_pins_the_same_socket_unless_switching_to_local() {
         let _lock = crate::storage::lock_test_env();
-        let path = "/tmp/jcode-sl-0123456789abcdef0123456789abcdef.sock";
-        let _runtime = jcode_env::EnvVarGuard::set("JCODE_SERVERLESS_RUNTIME", "serverless");
-        let _pool = jcode_env::EnvVarGuard::set("JCODE_SERVERLESS_POOL_SOCKET", path);
-        let _socket = jcode_env::EnvVarGuard::set("JCODE_SOCKET", path);
+        let path = "/tmp/bigt-sl-0123456789abcdef0123456789abcdef.sock";
+        let _runtime = bigt_env::EnvVarGuard::set("BIGT_SERVERLESS_RUNTIME", "serverless");
+        let _pool = bigt_env::EnvVarGuard::set("BIGT_SERVERLESS_POOL_SOCKET", path);
+        let _socket = bigt_env::EnvVarGuard::set("BIGT_SOCKET", path);
         for (mode, retained) in [(RestartMode::Preserve, true), (RestartMode::Local, false)] {
-            let cmd = restart_command(std::path::Path::new("jcode"), "session_test", mode, false);
+            let cmd = restart_command(std::path::Path::new("bigt"), "session_test", mode, false);
             let args: Vec<_> = cmd.get_args().map(|arg| arg.to_str().unwrap()).collect();
             assert_eq!(
                 args.windows(2).any(|pair| pair == ["--socket", path]),
@@ -722,10 +722,10 @@ mod tests {
     #[test]
     fn hot_restart_preserves_serverless_socket_and_selfdev() {
         let _lock = crate::storage::lock_test_env();
-        let _runtime = jcode_env::EnvVarGuard::set("JCODE_SERVERLESS_RUNTIME", "serverless");
-        let _socket = jcode_env::EnvVarGuard::set("JCODE_SOCKET", "private.sock");
+        let _runtime = bigt_env::EnvVarGuard::set("BIGT_SERVERLESS_RUNTIME", "serverless");
+        let _socket = bigt_env::EnvVarGuard::set("BIGT_SOCKET", "private.sock");
         let cmd = restart_command(
-            std::path::Path::new("jcode"),
+            std::path::Path::new("bigt"),
             "session_test",
             RestartMode::Preserve,
             true,
@@ -737,17 +737,17 @@ mod tests {
         );
         assert!(
             cmd.get_envs().any(
-                |(k, v)| k == "JCODE_SOCKET" && v == Some(std::ffi::OsStr::new("private.sock"))
+                |(k, v)| k == "BIGT_SOCKET" && v == Some(std::ffi::OsStr::new("private.sock"))
             )
         );
     }
 
     fn assert_reexec_mode(runtime: Option<&str>, expected_arg: &str) {
         let _lock = crate::storage::lock_test_env();
-        const RUNTIME: &str = "JCODE_SERVERLESS_RUNTIME";
-        const RESUMING: &str = "JCODE_RESUMING";
-        let previous_runtime = jcode_env::var_os(RUNTIME);
-        let previous_resuming = jcode_env::var_os(RESUMING);
+        const RUNTIME: &str = "BIGT_SERVERLESS_RUNTIME";
+        const RESUMING: &str = "BIGT_RESUMING";
+        let previous_runtime = bigt_env::var_os(RUNTIME);
+        let previous_resuming = bigt_env::var_os(RESUMING);
         match runtime {
             Some(value) => crate::env::set_var(RUNTIME, value),
             None => crate::env::remove_var(RUNTIME),
@@ -755,7 +755,7 @@ mod tests {
         crate::env::set_var(RESUMING, "1");
 
         // Inspect the command, never replace the test process or spawn a client.
-        let mut cmd = reexec_command(std::path::Path::new("jcode-test-binary"));
+        let mut cmd = reexec_command(std::path::Path::new("bigt-test-binary"));
         cmd.args(["--resume", "test-session"]);
         let args: Vec<_> = cmd.get_args().map(|arg| arg.to_os_string()).collect();
         let env: Vec<_> = cmd

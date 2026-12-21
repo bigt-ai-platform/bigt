@@ -1,0 +1,13 @@
+[package]
+name = "bigt-tui-style"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+bigt-env = { path = "../bigt-env" }
+bigt-logging = { path = "../bigt-logging" }
+ratatui = "0.30"
+
+[lints]
+workspace = true

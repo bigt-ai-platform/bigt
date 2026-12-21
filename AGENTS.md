@@ -2,7 +2,7 @@
 
 ## Repository Scope
 
-- Jcode Desktop is in a separate repository.
+- Bigt Desktop is in a separate repository.
 
 ## TUI style
 
@@ -21,7 +21,7 @@
   waiting until the end of the task. Preserve unrelated changes and never
   force-push unless the user explicitly authorizes it.
 - **Use the user's Git identity** - Create commits with the configured
-  `user.name` and `user.email`. Do not override them with `Jcode`, `Jcode agent`,
+  `user.name` and `user.email`. Do not override them with `Bigt`, `Bigt agent`,
   or a fabricated agent email. Preserve existing contributor attribution when
   integrating work. If no identity is configured, ask rather than inventing one.
 - **Welcome pull requests from everyone** - Review contributions on their merits,
@@ -43,7 +43,7 @@
 
 - **A hosted change is not done until it is live and verified.** After testing
   and pushing each change, deploy it to every affected production service,
-  including the gateway at `runtime.jcode.sh`, auth proxy, and workers. This
+  including the gateway at `runtime.bigt.ai`, auth proxy, and workers. This
   includes changes in shared crates. You have standing permission to deploy.
   Do not wait for a release, a separate request, or the end of the task.
 - Use rolling updates. For the gateway, follow `docs/SERVERLESS.md`: health-check
@@ -59,7 +59,7 @@
 ## Provider model discovery
 
 - Model arrays are offline fallbacks, not release allowlists. Providers with a
-  catalog must discover new model IDs without a Jcode release and expose them
+  catalog must discover new model IDs without a Bigt release and expose them
   through switching lists and structured model routes.
 - Implement both cached prefetch and explicit refresh. Explicit refresh must
   bypass fresh caches. Preserve the last good catalog on network, authentication,
@@ -73,12 +73,12 @@
   presenting a hardcoded list or a no-op refresh as live discovery.
 
 ## Install Notes
-- `~/.local/bin/jcode` is the launcher symlink used from `PATH`.
-- `~/.jcode/builds/current/jcode` is the active local/source-build channel; self-dev builds and `scripts/install_release.sh` point the launcher here.
-- `~/.jcode/builds/stable/jcode` is the stable release channel; `scripts/install.sh` installs this and points the launcher here.
-- `~/.jcode/builds/versions/<version>/jcode` stores immutable binaries.
-- `~/.jcode/builds/canary/jcode` still exists for canary/testing flows, but it is not the primary self-dev install path.
-- On Windows, the equivalents are `%LOCALAPPDATA%\\jcode\\bin\\jcode.exe` for the launcher, `%LOCALAPPDATA%\\jcode\\builds\\stable\\jcode.exe` for stable, and `%LOCALAPPDATA%\\jcode\\builds\\versions\\<version>\\jcode.exe` for immutable installs; `scripts/install.ps1` currently installs the stable channel.
+- `~/.local/bin/bigt` is the launcher symlink used from `PATH`.
+- `~/.bigt/builds/current/bigt` is the active local/source-build channel; self-dev builds and `scripts/install_release.sh` point the launcher here.
+- `~/.bigt/builds/stable/bigt` is the stable release channel; `scripts/install.sh` installs this and points the launcher here.
+- `~/.bigt/builds/versions/<version>/bigt` stores immutable binaries.
+- `~/.bigt/builds/canary/bigt` still exists for canary/testing flows, but it is not the primary self-dev install path.
+- On Windows, the equivalents are `%LOCALAPPDATA%\\bigt\\bin\\bigt.exe` for the launcher, `%LOCALAPPDATA%\\bigt\\builds\\stable\\bigt.exe` for stable, and `%LOCALAPPDATA%\\bigt\\builds\\versions\\<version>\\bigt.exe` for immutable installs; `scripts/install.ps1` currently installs the stable channel.
 - Ensure `~/.local/bin` is **before** `~/.cargo/bin` in `PATH`.
 
 ## Verifying a change at runtime
@@ -86,19 +86,19 @@
 ### Keep benchmark sessions out of user history
 
 For synthetic prompts and streaming/CPU/power benchmarks, set a dedicated
-`JCODE_HOME` and `JCODE_TEST_SESSION=1` for both the server and its clients,
+`BIGT_HOME` and `BIGT_TEST_SESSION=1` for both the server and its clients,
 in addition to using a unique `--socket`. A private socket alone isolates the
 daemon, not persisted sessions. Never run synthetic benchmark prompts against
 the user's normal session storage. On Unix, also give the server and clients the
 same private `TMPDIR`: background task status and output use the OS temp
-folder (`$TMPDIR/jcode-bg-tasks`), not `JCODE_HOME`. Without this, an isolated
+folder (`$TMPDIR/bigt-bg-tasks`), not `BIGT_HOME`. Without this, an isolated
 benchmark and the regular daemon can see each other's background tasks.
 
-`cargo build` alone proves nothing about behavior. `jcode run` and interactive
+`cargo build` alone proves nothing about behavior. `bigt run` and interactive
 sessions are served by the long-lived daemon at
-`~/.jcode/builds/shared-server/jcode`, which is a symlink into
-`~/.jcode/builds/versions/<version>/`. Until that symlink is repointed and the
-daemon restarted (`jcode self-dev --build`), a freshly built binary is inert and
+`~/.bigt/builds/shared-server/bigt`, which is a symlink into
+`~/.bigt/builds/versions/<version>/`. Until that symlink is repointed and the
+daemon restarted (`bigt self-dev --build`), a freshly built binary is inert and
 every runtime check silently measures the old code.
 
 To test a change without disturbing the shared daemon or the caller's session,
@@ -108,10 +108,10 @@ run your build against its own socket:
 cargo build --profile selfdev
 (
   root=$(mktemp -d) || exit 1
-  export JCODE_HOME="$root/home" TMPDIR="$root/tmp" JCODE_TEST_SESSION=1
-  mkdir -m 700 "$JCODE_HOME" "$TMPDIR" || exit 1
+  export BIGT_HOME="$root/home" TMPDIR="$root/tmp" BIGT_TEST_SESSION=1
+  mkdir -m 700 "$BIGT_HOME" "$TMPDIR" || exit 1
   printf 'Isolated run directory: %s\n' "$root"
-  ./target/selfdev/jcode run --no-update --socket "$root/server.sock" '<prompt>'
+  ./target/selfdev/bigt run --no-update --socket "$root/server.sock" '<prompt>'
 )
 ```
 
@@ -124,5 +124,5 @@ Two things that waste time otherwise:
   code path with it produces no visible output under `--trace`. Use `eprintln!`
   for throwaway diagnostics and delete it before committing.
 - Confirm which binary you are actually inspecting. `strings` on
-  `builds/shared-server/jcode` reads a 70-byte symlink, not a program; resolve it
+  `builds/shared-server/bigt` reads a 70-byte symlink, not a program; resolve it
   with `readlink -f` first.

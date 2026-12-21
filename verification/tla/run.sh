@@ -4,7 +4,7 @@ set -euo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
 version=1.7.4
 sha256=936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88
-cache="${TLC_CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/jcode-tlc}"
+cache="${TLC_CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/bigt-tlc}"
 mkdir -p -- "$cache"
 jar="$cache/tla2tools-$version.jar"
 verify() { printf '%s  %s\n' "$sha256" "$1" | sha256sum --check --status; }
@@ -19,7 +19,7 @@ if [[ ! -f "$jar" ]]; then
   trap - EXIT
 fi
 verify "$jar" || { echo "TLC cache SHA-256 mismatch: $jar" >&2; exit 1; }
-work=$(mktemp -d "${TMPDIR:-/tmp}/jcode-tlc.XXXXXX")
+work=$(mktemp -d "${TMPDIR:-/tmp}/bigt-tlc.XXXXXX")
 trap 'rm -rf -- "$work"' EXIT
 if [[ -n ${TLC_RESULTS_DIR:-} ]]; then
   mkdir -p -- "$TLC_RESULTS_DIR"

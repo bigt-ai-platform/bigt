@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // One-off mover: copy BULK_EVENTS rows (and their detail rows) from the main
-// telemetry D1 into jcode-telemetry-bulk, then delete them from main.
+// telemetry D1 into bigt-telemetry-bulk, then delete them from main.
 // Resumable: progress is keyed by the main-DB events.id cursor per family, and
 // inserts are INSERT OR IGNORE on event_id, so re-running is safe.
 //
@@ -119,7 +119,7 @@ await Promise.all(Object.entries(FAMILIES).map(async ([event, detail]) => {
     writeFileSync(STATE, JSON.stringify(state));
     if (moved % (PAGE * 25) === 0) {
       const rate = moved / ((Date.now() - started) / 1000);
-      console.log(`JCODE_PROGRESS ${JSON.stringify({ event, moved, cursor, rows_per_s: Math.round(rate) })}`);
+      console.log(`BIGT_PROGRESS ${JSON.stringify({ event, moved, cursor, rows_per_s: Math.round(rate) })}`);
     }
     if (DRY || (process.env.MAX_PAGES && moved >= PAGE * Number(process.env.MAX_PAGES))) break;
   }

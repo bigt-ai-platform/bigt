@@ -1,0 +1,568 @@
+/// The regression that made the animation lag: an idle screen almost always
+/// has some slow-moving chrome up (notification line, status notice, cache
+/// countdown). If that chrome wins every tick, the animation runs at full
+/// frame cost. It must instead get a full frame only at its own cadence,
+/// with the animation frames in between served cheaply.
+/// The animation-only path reuses the previous full frame for everything
+/// outside the decorative rows, so it can never show a newer input line. It
+/// must therefore refuse to run while the composer differs from what the last
+/// full frame drew.
+///
+/// Without this, a keystroke's redraw request was "satisfied" by an animation
+/// frame that did not contain the character, and the glyph waited for a later
+/// full frame. Measured against a live client, typing echoed to the terminal
+/// in ~7ms but only reached the screen ~500ms later; with the guard the same
+/// keystroke paints in ~6ms.
+///
+/// Every existing test missed this because they render single frames and
+/// compare pixels: the partial frame is *correct*, it is simply the wrong
+/// frame to have drawn, which is only visible across frames over time.
+#[test]
+fn the_animation_only_path_refuses_to_run_when_the_composer_changed() {
+    // Pretend a full frame drew an empty composer.
+    // Struct update so a new renderer field cannot break this test.
+    let renderer = StatusSpinnerRenderer {
+        last_frame_area: Some(Rect::new(0, 0, 10, 3)),
+        ..Default::default()
+    };
+
+    // Same input: the guard must not object (other predicates may still
+    // block, which is why this asserts the reason rather than the outcome).
+    assert!(
+        !renderer.composer_changed_since_last_full_frame(""),
+        "an unchanged composer must not block the cheap path"
+    );
+
+    // A keystroke landed. The path cannot render it, so it must be blocked.
+    assert!(
+        renderer.composer_changed_since_last_full_frame("/"),
+        "a typed character must force a full frame"
+    );
+}
+
+/// Invalidation must clear the remembered input too. A stale value would let
+/// the animation-only path run against a frame that no longer exists.
+#[test]
+fn invalidating_the_renderer_forgets_the_drawn_composer() {
+    let mut renderer = StatusSpinnerRenderer {
+        last_frame_area: Some(Rect::new(0, 0, 10, 3)),
+        last_full_frame_input: "draft".to_string(),
+        ..Default::default()
+    };
+    renderer.invalidate();
+    assert_eq!(renderer.last_frame_area, None);
+    assert!(
+        renderer.composer_changed_since_last_full_frame("draft"),
+        "after invalidation nothing is known to be drawn, so any composer \
+         contents must force a full frame"
+    );
+}
+
+#[test]
+fn partial_frame_retention_matches_presented_cells_across_buffer_swaps() {
+    for area in [Rect::new(3, 5, 1, 1), Rect::new(0, 2, 20, 3)] {
+        let bounds = Rect::new(0, 0, 20, 8);
+        let mut previous = Buffer::empty(bounds);
+        previous.set_string(0, 0, "界 header unchanged", Style::default());
+        previous.set_string(0, 7, "composer unchanged", Style::default());
+        let mut renderer = StatusSpinnerRenderer {
+            last_frame_area: Some(bounds),
+            ..Default::default()
+        };
+        let backend = ratatui::backend::TestBackend::new(20, 8);
+        let mut terminal = ratatui::Terminal::new(backend).unwrap();
+        terminal
+            .draw(|frame| *frame.buffer_mut() = previous)
+            .unwrap();
+        let mut storage = terminal.current_buffer_mut().content.as_ptr();
+        // Returning to the first glyph catches a stale previous-buffer baseline.
+        // More than two frames also exercises both alternating buffer slots.
+        for glyph in ["⠋", "⠙", "⠹", "⠸", "⠋", "⠋", "⠙"] {
+            let next_storage = terminal.previous_buffer().content.as_ptr();
+            let working = renderer.seed_animation_buffer(&mut terminal, area).unwrap();
+            for y in area.top()..area.bottom() {
+                for x in area.left()..area.right() {
+                    working[(x, y)].set_symbol(glyph).set_fg(Color::Cyan);
+                }
+            }
+            let presented = working.clone();
+            terminal.flush().unwrap();
+            renderer.swap_after_animation_frame(&mut terminal);
+            assert_eq!(terminal.previous_buffer(), &presented);
+            assert_eq!(terminal.previous_buffer().content.as_ptr(), storage);
+            storage = next_storage;
+            assert_eq!(terminal.backend().buffer(), &presented);
+        }
+    }
+}
+
+#[test]
+fn spinner_retention_survives_resize_and_intervening_full_frame() {
+    let backend = ratatui::backend::TestBackend::new(20, 8);
+    let mut terminal = ratatui::Terminal::new(backend).unwrap();
+    let mut renderer = StatusSpinnerRenderer::default();
+    for (width, height) in [(20, 8), (12, 5), (24, 10)] {
+        terminal.backend_mut().resize(width, height);
+        terminal.resize(Rect::new(0, 0, width, height)).unwrap();
+        assert!(renderer.partial_buffers(&mut terminal).is_none());
+        let area = Rect::new(1, height - 1, 1, 1);
+        let frame = terminal
+            .draw(|frame| {
+                let buffer = frame.buffer_mut();
+                buffer.set_string(0, 0, "界 header", Style::default());
+                render_status_spinner_into_buffer_mut(buffer, area, "⠋");
+            })
+            .unwrap();
+        let mut expected = frame.buffer.clone();
+        renderer.last_frame_area = Some(frame.buffer.area);
+        let storage = frame.buffer.content.as_ptr();
+        for glyph in ["⠙", "⠋", "⠋", "⠹", "⠋"] {
+            let (_, previous) = renderer.partial_buffers(&mut terminal).unwrap();
+            let mut cell = previous[(area.x, area.y)].clone();
+            cell.set_symbol(glyph)
+                .set_style(status_spinner_patch_style());
+            render_status_spinner_into_buffer_mut(&mut expected, area, glyph);
+            assert!(
+                terminal
+                    .draw_retained_cell((area.x, area.y).into(), cell)
+                    .unwrap()
+            );
+            assert_eq!(terminal.previous_buffer(), &expected);
+            assert_eq!(terminal.previous_buffer().content.as_ptr(), storage);
+            assert_eq!(terminal.backend().buffer(), &expected);
+            assert!(
+                terminal
+                    .current_buffer_mut()
+                    .content
+                    .iter()
+                    .all(|cell| *cell == ratatui::buffer::Cell::EMPTY)
+            );
+        }
+        // A normal frame must diff against the patched baseline, not the old
+        // glyph. This deliberately restores a glyph seen before the patch.
+        terminal
+            .draw(|frame| {
+                *frame.buffer_mut() = expected;
+                render_status_spinner_into_buffer_mut(frame.buffer_mut(), area, "⠙");
+            })
+            .unwrap();
+        assert_eq!(terminal.backend().buffer()[(area.x, area.y)].symbol(), "⠙");
+        assert_eq!(terminal.previous_buffer(), terminal.backend().buffer());
+    }
+}
+
+#[test]
+fn retained_cell_rejects_wide_continuation_skipped_and_out_of_bounds() {
+    let backend = ratatui::backend::TestBackend::new(12, 3);
+    let mut terminal = ratatui::Terminal::new(backend).unwrap();
+    terminal
+        .draw(|frame| {
+            frame.buffer_mut().set_string(0, 0, "界⠋", Style::default());
+            frame.buffer_mut()[(3, 0)].set_symbol("s").set_skip(true);
+        })
+        .unwrap();
+    let original = terminal.backend().buffer().clone();
+    let retained = terminal.previous_buffer().clone();
+    let mut narrow = ratatui::buffer::Cell::EMPTY;
+    narrow.set_symbol("⠙");
+    for position in [(0, 0), (1, 0), (3, 0), (12, 0), (0, 3)] {
+        assert!(
+            !terminal
+                .draw_retained_cell(position.into(), narrow.clone())
+                .unwrap()
+        );
+        assert_eq!(terminal.backend().buffer(), &original);
+    }
+    let mut wide = narrow.clone();
+    wide.set_symbol("界");
+    assert!(!terminal.draw_retained_cell((2, 0).into(), wide).unwrap());
+    narrow.set_skip(true);
+    assert!(!terminal.draw_retained_cell((2, 0).into(), narrow).unwrap());
+    assert_eq!(terminal.backend().buffer(), &original);
+    assert_eq!(terminal.previous_buffer(), &retained);
+}
+
+#[test]
+#[ignore = "comparative retained-frame benchmark, run with --ignored --nocapture"]
+fn benchmark_partial_frame_retention() {
+    use std::hint::black_box;
+    for (width, height) in [(160, 48), (240, 80)] {
+        let bounds = Rect::new(0, 0, width, height);
+        let animation_area = Rect::new(0, 3, width, 14);
+        let spinner_area = Rect::new(2, height - 2, 1, 1);
+        let iterations = 200;
+        let mut initial = Buffer::empty(bounds);
+        initial.set_string(0, 0, "界 unchanged header", Style::default());
+        render_status_spinner_into_buffer_mut(&mut initial, spinner_area, "⠋");
+        // Exclude one-time animation/config initialization from the comparison.
+        let mut warmup = initial.clone();
+        crate::tui::ui::render_idle_animation_into(&mut warmup, animation_area, 0.0);
+        for animation in [false, true] {
+            let mut times = Vec::new();
+            let mut baseline_frame = None;
+            for optimized in [false, true] {
+                let mut snapshot = (!optimized).then(|| initial.clone());
+                let backend = ratatui::backend::TestBackend::new(width, height);
+                let mut terminal = ratatui::Terminal::new(backend).unwrap();
+                terminal
+                    .draw(|frame| *frame.buffer_mut() = initial.clone())
+                    .unwrap();
+                let start = Instant::now();
+                for i in 0..iterations {
+                    if optimized && !animation {
+                        let position = (spinner_area.x, spinner_area.y);
+                        let mut cell = terminal.previous_buffer()[position].clone();
+                        cell.set_symbol(if i % 2 == 0 { "⠙" } else { "⠋" })
+                            .set_style(status_spinner_patch_style());
+                        assert!(terminal.draw_retained_cell(position.into(), cell).unwrap());
+                        black_box(terminal.previous_buffer());
+                        continue;
+                    }
+                    let (working, previous) = terminal.current_and_previous_buffers();
+                    let previous = snapshot.as_ref().unwrap_or(previous);
+                    working.content.clone_from(&previous.content);
+                    if animation {
+                        let elapsed = i as f32 / 30.0;
+                        crate::tui::ui::render_idle_animation_into(
+                            working,
+                            animation_area,
+                            elapsed,
+                        );
+                        if let Some(snapshot) = snapshot.as_mut() {
+                            crate::tui::ui::render_idle_animation_into(
+                                snapshot,
+                                animation_area,
+                                elapsed,
+                            );
+                        }
+                    } else {
+                        let glyph = if i % 2 == 0 { "⠙" } else { "⠋" };
+                        render_status_spinner_into_buffer_mut(working, spinner_area, glyph);
+                        copy_cells_in(working, snapshot.as_mut().unwrap(), spinner_area);
+                    }
+                    terminal.flush().unwrap();
+                    terminal.swap_buffers();
+                    black_box(terminal.previous_buffer());
+                }
+                times.push(start.elapsed());
+                assert_eq!(terminal.backend().buffer(), terminal.previous_buffer());
+                if optimized {
+                    assert_eq!(Some(terminal.previous_buffer()), baseline_frame.as_ref());
+                } else {
+                    assert_eq!(Some(terminal.previous_buffer()), snapshot.as_ref());
+                    baseline_frame = snapshot;
+                }
+            }
+            eprintln!(
+                "partial retention {width}x{height} animation={animation} iterations={iterations} baseline={:?} optimized={:?} speedup={:.2}x",
+                times[0],
+                times[1],
+                times[0].as_secs_f64() / times[1].as_secs_f64()
+            );
+        }
+    }
+}
+
+use super::*;
+use ratatui::style::Color;
+
+#[tokio::test]
+async fn redraw_timer_waits_one_period_and_skips_missed_ticks() {
+    let mut timer = redraw_timer(Duration::from_millis(250));
+    assert!(
+        tokio::time::timeout(Duration::from_millis(20), timer.tick())
+            .await
+            .is_err(),
+        "the first redraw tick must not fire immediately"
+    );
+    assert_eq!(
+        timer.missed_tick_behavior(),
+        tokio::time::MissedTickBehavior::Skip
+    );
+}
+
+fn assert_duration_close(actual: Duration, expected: Duration) {
+    let actual_ms = actual.as_millis() as i128;
+    let expected_ms = expected.as_millis() as i128;
+    assert!(
+        (actual_ms - expected_ms).abs() <= 1,
+        "expected {actual:?} to be within 1ms of {expected:?}"
+    );
+}
+
+#[test]
+fn status_spinner_fast_path_uses_status_elapsed_clock() {
+    let full_status_elapsed = 0.0;
+    let app_lifetime_elapsed = 0.24;
+
+    let full_status_symbol =
+        bigt_tui_style::theme::activity_indicator(full_status_elapsed, STATUS_SPINNER_FPS, true);
+    let old_app_lifetime_symbol =
+        bigt_tui_style::theme::activity_indicator(app_lifetime_elapsed, STATUS_SPINNER_FPS, true);
+    let fast_path_symbol = bigt_tui_style::theme::activity_indicator(
+        status_spinner_elapsed_for_sources(Some(full_status_elapsed)),
+        STATUS_SPINNER_FPS,
+        true,
+    );
+
+    assert_ne!(
+        old_app_lifetime_symbol, full_status_symbol,
+        "the app lifetime clock can be on a different spinner frame than the status clock"
+    );
+    assert_eq!(fast_path_symbol, full_status_symbol);
+}
+
+#[test]
+fn primary_spinner_statuses_are_explicit() {
+    assert!(status_uses_primary_spinner(&ProcessingStatus::Sending));
+    assert!(status_uses_primary_spinner(&ProcessingStatus::Streaming));
+    assert!(status_uses_primary_spinner(&ProcessingStatus::RunningTool(
+        "bash".to_string()
+    )));
+    assert!(!status_uses_primary_spinner(&ProcessingStatus::Idle));
+    assert!(!status_uses_primary_spinner(
+        &ProcessingStatus::WaitingForNetwork {
+            listener: "network".to_string(),
+        }
+    ));
+}
+
+#[test]
+fn slash_command_palette_suspends_spinner_fast_path() {
+    assert!(is_slash_command_input("/"));
+    assert!(is_slash_command_input("  /help"));
+    assert!(!is_slash_command_input("normal prompt"));
+}
+
+/// The palette predicate must short-circuit on the input prefix so hot
+/// paths never build the suggestion list for ordinary prompts.
+#[test]
+fn palette_visibility_checks_the_cheap_prefix_before_building_suggestions() {
+    let mut suggestions_built = false;
+    assert!(!slash_command_palette_may_be_visible("hello", || {
+        suggestions_built = true;
+        true
+    }));
+    assert!(
+        !suggestions_built,
+        "non-slash input must not pay for the suggestion list"
+    );
+
+    assert!(slash_command_palette_may_be_visible("/", || true));
+    assert!(!slash_command_palette_may_be_visible("/", || false));
+}
+
+/// The bug this pins: on a fresh idle screen (donut spinning), pressing `/`
+/// opens the command palette, which floats over the animation rows. Full
+/// frames painted the palette, then the very next animation-only repaint
+/// reset those rows and erased it, so the menu blinked in and out at the
+/// chrome full-frame cadence (~4 Hz), captured frame-by-frame from a live
+/// tester PTY. While the palette may be visible, animation ticks must take
+/// the full-frame path, which re-renders the overlay.
+#[test]
+fn the_animation_only_path_refuses_to_run_while_the_command_palette_is_up() {
+    let clean_idle_frame = IdleAnimationFastPathInputs {
+        has_previous_frame: true,
+        animation_active: true,
+        has_animation_area: true,
+        force_full_redraw: false,
+        force_full_repaint: false,
+        composer_changed: false,
+        command_palette_visible: false,
+    };
+    assert_eq!(
+        idle_animation_fast_path_blocked_reason(&clean_idle_frame),
+        None,
+        "a clean idle frame must keep the cheap path available"
+    );
+
+    let palette_open = IdleAnimationFastPathInputs {
+        command_palette_visible: true,
+        ..clean_idle_frame
+    };
+    assert_eq!(
+        idle_animation_fast_path_blocked_reason(&palette_open),
+        Some("command_palette_visible"),
+        "an open palette must force full frames so the overlay survives"
+    );
+
+    // A keystroke that both changes the composer and opens the palette
+    // reports the keystroke: it is the more urgent of the two reasons.
+    let typing_into_palette = IdleAnimationFastPathInputs {
+        composer_changed: true,
+        command_palette_visible: true,
+        ..clean_idle_frame
+    };
+    assert_eq!(
+        idle_animation_fast_path_blocked_reason(&typing_into_palette),
+        Some("input_changed"),
+    );
+}
+
+#[test]
+fn status_spinner_reset_targets_next_frame_boundary() {
+    assert_duration_close(
+        status_spinner_delay_until_next_frame(0.0),
+        STATUS_SPINNER_ONLY_INTERVAL,
+    );
+    assert_duration_close(
+        status_spinner_delay_until_next_frame(0.040),
+        Duration::from_millis(40),
+    );
+    assert_duration_close(
+        status_spinner_delay_until_next_frame(1.0),
+        Duration::from_millis(40),
+    );
+    assert_duration_close(
+        status_spinner_delay_until_next_frame(f32::NAN),
+        STATUS_SPINNER_ONLY_INTERVAL,
+    );
+}
+
+#[test]
+fn status_spinner_partial_mutates_only_status_cell() {
+    let area = Rect::new(0, 0, 8, 2);
+    let mut buffer = Buffer::empty(area);
+    buffer.set_string(0, 0, "abcdefgh", Style::default().fg(Color::White));
+    buffer.set_string(0, 1, "ABCDEFGH", Style::default().fg(Color::Blue));
+    buffer
+        .cell_mut((2, 1))
+        .expect("status cell")
+        .set_symbol("⠋");
+    let before = buffer.clone();
+
+    let status_area = Rect::new(2, 1, 6, 1);
+    assert!(render_status_spinner_into_buffer(&buffer, status_area, "⠙"));
+    render_status_spinner_into_buffer_mut(&mut buffer, status_area, "⠙");
+
+    for y in 0..2 {
+        for x in 0..8 {
+            if (x, y) == (2, 1) {
+                assert_eq!(buffer.cell((x, y)).unwrap().symbol(), "⠙");
+                assert_eq!(
+                    buffer.cell((x, y)).unwrap().fg,
+                    bigt_tui_style::theme::ai_color()
+                );
+            } else {
+                assert_eq!(buffer.cell((x, y)), before.cell((x, y)));
+            }
+        }
+    }
+}
+
+#[test]
+fn status_spinner_partial_does_not_overwrite_slash_palette_cell() {
+    let area = Rect::new(0, 0, 12, 1);
+    let mut buffer = Buffer::empty(area);
+    buffer.set_string(0, 0, "/help  show help", Style::default().fg(Color::Yellow));
+
+    assert!(
+        !render_status_spinner_into_buffer(&buffer, area, "⠙"),
+        "late overlays own the status cell until the next full frame"
+    );
+}
+
+#[test]
+fn presented_animation_frame_requires_reseeding() {
+    let animation_area = Rect::new(0, 1, 10, 2);
+    let mut renderer = StatusSpinnerRenderer {
+        seeded_animation_area: Some(animation_area),
+        ..Default::default()
+    };
+    let backend = ratatui::backend::TestBackend::new(10, 3);
+    let mut terminal = ratatui::Terminal::new(backend).expect("test terminal");
+
+    renderer.swap_after_animation_frame(&mut terminal);
+
+    assert_eq!(renderer.seeded_animation_area, None);
+}
+
+#[test]
+fn idle_animation_repaint_preserves_cells_outside_animation_after_swap() {
+    let area = Rect::new(0, 0, 20, 4);
+    let animation_area = Rect::new(0, 3, 20, 1);
+    let mut previous_frame = Buffer::empty(area);
+    previous_frame.set_string(0, 0, "transcript", Style::default());
+    previous_frame.set_string(0, 2, "> composer", Style::default());
+    let mut renderer = StatusSpinnerRenderer::default();
+    let backend = ratatui::backend::TestBackend::new(area.width, area.height);
+    let mut terminal = ratatui::Terminal::new(backend).expect("test terminal");
+    terminal
+        .draw(|frame| *frame.buffer_mut() = previous_frame)
+        .unwrap();
+    renderer.last_frame_area = Some(area);
+    assert!(
+        renderer
+            .seed_animation_buffer(&mut terminal, Rect::new(0, 3, 20, 2))
+            .is_none()
+    );
+
+    for _ in 0..3 {
+        let working = renderer
+            .seed_animation_buffer(&mut terminal, animation_area)
+            .unwrap();
+        assert_eq!(working[(0, 0)].symbol(), "t");
+        assert_eq!(working[(0, 2)].symbol(), ">");
+
+        renderer.swap_after_animation_frame(&mut terminal);
+    }
+    renderer.invalidate();
+    assert!(renderer.partial_buffers(&mut terminal).is_none());
+}
+
+#[test]
+fn retained_frame_update_matches_a_full_copy_for_sparse_dense_and_resized_frames() {
+    for old_area in [Rect::new(0, 0, 8, 4), Rect::new(3, 2, 7, 3)] {
+        for new_area in [old_area, Rect::new(0, 0, 10, 2), Rect::new(0, 0, 0, 0)] {
+            let backend = ratatui::backend::TestBackend::new(10, 5);
+            let mut terminal = ratatui::Terminal::new(backend).unwrap();
+            terminal.resize(old_area).unwrap();
+            if new_area != old_area {
+                terminal.resize(new_area).unwrap();
+            }
+            let mut rendered = Buffer::empty(new_area);
+            for updates in [0, 1, 8, 100] {
+                for (i, cell) in rendered.content.iter_mut().take(updates).enumerate() {
+                    cell.set_symbol(["a", "日", "e\u{301}", "👩‍💻"][i % 4]);
+                    cell.set_fg(if i % 2 == 0 { Color::Red } else { Color::Cyan });
+                    cell.set_bg(Color::Blue);
+                    cell.skip = i % 3 == 0;
+                }
+                let working = terminal.current_buffer_mut();
+                let capacity = working.content.capacity();
+                let storage = working.content.as_ptr();
+                working.content.clone_from(&rendered.content);
+                terminal.flush().unwrap();
+                terminal.swap_buffers();
+                assert_eq!(terminal.previous_buffer(), &rendered);
+                assert_eq!(terminal.previous_buffer().content.as_ptr(), storage);
+                assert_eq!(terminal.previous_buffer().content.capacity(), capacity);
+            }
+        }
+    }
+}
+
+#[test]
+fn sparse_retained_frame_keeps_unchanged_heap_backed_symbols() {
+    let mut cell = ratatui::buffer::Cell::EMPTY;
+    cell.set_symbol(&format!("a{}", "\u{301}".repeat(32)));
+    let mut rendered = Buffer::filled(Rect::new(0, 0, 8, 4), cell);
+    rendered.content[1].set_symbol("a");
+    let backend = ratatui::backend::TestBackend::new(8, 4);
+    let mut terminal = ratatui::Terminal::new(backend).unwrap();
+    let frame = terminal
+        .draw(|frame| *frame.buffer_mut() = rendered.clone())
+        .unwrap();
+    let symbol = frame.buffer.content[0].symbol().as_ptr();
+    rendered.content[1].set_fg(Color::Red);
+    assert!(
+        terminal
+            .draw_retained_cell((1, 0).into(), rendered.content[1].clone())
+            .unwrap()
+    );
+    assert_eq!(terminal.previous_buffer(), &rendered);
+    assert_eq!(
+        terminal.previous_buffer().content[0].symbol().as_ptr(),
+        symbol
+    );
+}

@@ -9,7 +9,7 @@ before moving either buffer. Earlier ToolResult and ProviderNative flush paths
 retain their existing clear/reuse policies. There is no cache or API change.
 
 The independent original renderer is frozen from dbfe72162,
-`crates/jcode-base/src/session/render.rs:369-726`. A textual comparison confirmed
+`crates/bigt-base/src/session/render.rs:369-726`. A textual comparison confirmed
 only two parent-session paths are qualified for the test child module.
 Parity compares every serialized output field, including image anchors and
 prompt ordinals. Fixtures cover empty/tiny/large plain text, reasoning-only,
@@ -18,18 +18,18 @@ suppressed attached-image labels, and buffers left behind after either flush.
 
 ## Preliminary debug validation (not optimized acceptance)
 
-- Hosted `justrust check -p jcode-base --tests` passed.
+- Hosted `justrust check -p bigt-base --tests` passed.
 - 11 renderer tests passed with full persisted reasoning enabled.
 - Isolated rebuilt test binary's CPU/allocation probe passed all seven cases.
 - `git diff --check` passed.
 
 Measurements below are from the local x86_64 Linux debug test binary on the
 user's Intel Core Ultra X9 388H. The renderer test build inadvertently routed
-locally because wrapping justrust in a dedicated `JCODE_HOME` hid its hosted
+locally because wrapping justrust in a dedicated `BIGT_HOME` hid its hosted
 account configuration. The preceding check ran on hosted successfully. For
 subsequent measurements the already-built executable ran directly, with
-`JCODE_HOME` set only on that executable, `JCODE_TEST_SESSION=1` and
-`JCODE_REASONING_DISPLAY=full`. No synthetic sessions were saved in normal
+`BIGT_HOME` set only on that executable, `BIGT_TEST_SESSION=1` and
+`BIGT_REASONING_DISPLAY=full`. No synthetic sessions were saved in normal
 user storage. Keep compiler account environment separate from test isolation
 when reproducing.
 
@@ -76,21 +76,21 @@ Receipts:
 - `20261118-045454995-2494200`: hosted release compilation and both independent
   frozen renderer parity tests passed (2 passed, 2 measurement tests ignored).
   `justrust show` reports `where hosted on hosted`. The saved compiler command
-  for `jcode_base` includes `-C opt-level=1`, including its test compilation.
-  Release test executable: `jcode_base-7796e47604c4ddd7`.
+  for `bigt_base` includes `-C opt-level=1`, including its test compilation.
+  Release test executable: `bigt_base-7796e47604c4ddd7`.
 - `20261118-045712828-2501345`: both ignored CPU/allocation probes passed
   (2 passed, 0 failed, 0 ignored) on hosted, reusing the release executable
   (357 fresh units, zero compiled). Both tests also execute frozen parity before
-  measurement. No `JCODE_HOME` override was applied to justrust or compilation.
+  measurement. No `BIGT_HOME` override was applied to justrust or compilation.
   The Cargo target runner applies the isolated home and full reasoning mode
   only to the actual executable.
 
 Reproduction commands:
 
 ```bash
-justrust test --release -p jcode-base --lib session::render::image_context_tests -- --nocapture --test-threads=1
-justrust test --release -p jcode-base --lib cpu_allocation_probe \
-  --config 'target.x86_64-unknown-linux-gnu.runner = ["env", "JCODE_HOME=/tmp/jcode-render-release-20261118", "JCODE_TEST_SESSION=1", "JCODE_REASONING_DISPLAY=full"]' \
+justrust test --release -p bigt-base --lib session::render::image_context_tests -- --nocapture --test-threads=1
+justrust test --release -p bigt-base --lib cpu_allocation_probe \
+  --config 'target.x86_64-unknown-linux-gnu.runner = ["env", "BIGT_HOME=/tmp/bigt-render-release-20261118", "BIGT_TEST_SESSION=1", "BIGT_REASONING_DISPLAY=full"]' \
   -- --ignored --nocapture --test-threads=1
 justrust show 20261118-045454995-2494200
 justrust show 20261118-045712828-2501345

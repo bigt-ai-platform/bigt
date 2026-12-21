@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-REPO="1jehuang/jcode"
-RELEASE_METADATA_BASE="${JCODE_RELEASE_METADATA_BASE:-https://jcode.sh/releases}"
+REPO="bigt-ai-platform/bigt"
+S3_BASE="${BIGT_S3_BASE:-https://s3.bigt.ai/apps/bigt}"
+RELEASE_METADATA_BASE="${BIGT_RELEASE_METADATA_BASE:-$S3_BASE/releases}"
 IS_WINDOWS=false
 IS_TERMUX=false
 INSTALL_STAGE="startup"
@@ -24,7 +25,7 @@ Usage: install.sh [OPTIONS]
 Options:
   --prerelease, --preview    Install the latest prerelease build, save the
                              prerelease update channel, and live-reload running
-                             jcode sessions.
+                             bigt sessions.
   --stable                   Install the latest stable release and save the
                              stable update channel.
   --channel <name>           Select update channel: prerelease, preview, or stable.
@@ -32,8 +33,8 @@ Options:
   -h, --help                 Show this help message.
 
 Environment:
-  JCODE_CHANNEL=prerelease   Same as --prerelease.
-  JCODE_VERSION=<tag>        Same as --version <tag>.
+  BIGT_CHANNEL=prerelease   Same as --prerelease.
+  BIGT_VERSION=<tag>        Same as --version <tag>.
 EOF
 }
 
@@ -45,9 +46,9 @@ parse_channel() {
   esac
 }
 
-if [ -n "${JCODE_CHANNEL:-}" ]; then
-  INSTALL_CHANNEL=$(parse_channel "$JCODE_CHANNEL") \
-    || err "Unknown JCODE_CHANNEL: $JCODE_CHANNEL (expected prerelease, preview, or stable)"
+if [ -n "${BIGT_CHANNEL:-}" ]; then
+  INSTALL_CHANNEL=$(parse_channel "$BIGT_CHANNEL") \
+    || err "Unknown BIGT_CHANNEL: $BIGT_CHANNEL (expected prerelease, preview, or stable)"
   EXPLICIT_CHANNEL=true
 fi
 
@@ -79,11 +80,11 @@ while [ "$#" -gt 0 ]; do
       ;;
     --version)
       [ "$#" -ge 2 ] || err "--version requires a release tag"
-      JCODE_VERSION="$2"
+      BIGT_VERSION="$2"
       shift 2
       ;;
     --version=*)
-      JCODE_VERSION="${1#--version=}"
+      BIGT_VERSION="${1#--version=}"
       shift
       ;;
     -h|--help)
@@ -118,7 +119,7 @@ sha256_file() {
 }
 
 valid_conversion_id() {
-  printf '%s' "${JCODE_INSTALL_CONVERSION_ID:-}" |
+  printf '%s' "${BIGT_INSTALL_CONVERSION_ID:-}" |
     grep -Eiq '^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'
 }
 
@@ -130,32 +131,32 @@ report_install_funnel() {
   stage="$1"
   outcome="$2"
   failure_stage="${3:-}"
-  [ "${JCODE_NO_TELEMETRY:-}" != "1" ] || return 0
+  [ "${BIGT_NO_TELEMETRY:-}" != "1" ] || return 0
   [ "${DO_NOT_TRACK:-}" != "1" ] || return 0
   valid_conversion_id || return 0
 
   payload=$(printf '{"id":"%s","event":"install_funnel","version":"%s","os":"%s","arch":"%s","conversion_id":"%s","stage":"%s","outcome":"%s","source":"installer","install_method":"shell","failure_stage":"%s"}' \
-    "$JCODE_INSTALL_CONVERSION_ID" \
+    "$BIGT_INSTALL_CONVERSION_ID" \
     "$(telemetry_value "$INSTALL_VERSION")" \
     "$(telemetry_value "$INSTALL_OS")" \
     "$(telemetry_value "$INSTALL_ARCH")" \
-    "$JCODE_INSTALL_CONVERSION_ID" \
+    "$BIGT_INSTALL_CONVERSION_ID" \
     "$(telemetry_value "$stage")" \
     "$(telemetry_value "$outcome")" \
     "$(telemetry_value "$failure_stage")")
   curl -fsS --max-time 2 -H 'Content-Type: application/json' \
-    --data "$payload" https://telemetry.jcode.sh/v1/event >/dev/null 2>&1 || true
+    --data "$payload" https://telemetry.bigt.ai/v1/event >/dev/null 2>&1 || true
 }
 
 persist_install_conversion_id() {
-  [ "${JCODE_NO_TELEMETRY:-}" != "1" ] || return 0
+  [ "${BIGT_NO_TELEMETRY:-}" != "1" ] || return 0
   [ "${DO_NOT_TRACK:-}" != "1" ] || return 0
   valid_conversion_id || return 0
-  jcode_home="${JCODE_HOME:-$HOME/.jcode}"
-  mkdir -p "$jcode_home" 2>/dev/null || return 0
-  (umask 077; printf '%s\n' "$JCODE_INSTALL_CONVERSION_ID" > "$jcode_home/install_conversion_id") \
+  bigt_home="${BIGT_HOME:-$HOME/.bigt}"
+  mkdir -p "$bigt_home" 2>/dev/null || return 0
+  (umask 077; printf '%s\n' "$BIGT_INSTALL_CONVERSION_ID" > "$bigt_home/install_conversion_id") \
     2>/dev/null || return 0
-  chmod 600 "$jcode_home/install_conversion_id" 2>/dev/null || true
+  chmod 600 "$bigt_home/install_conversion_id" 2>/dev/null || true
 }
 
 install_exit() {
@@ -185,15 +186,15 @@ fi
 case "$OS" in
   Linux)
     case "$ARCH" in
-      x86_64)  ARTIFACT="jcode-linux-x86_64" ;;
-      aarch64|arm64) ARTIFACT="jcode-linux-aarch64" ;;
+      x86_64)  ARTIFACT="bigt-linux-x86_64" ;;
+      aarch64|arm64) ARTIFACT="bigt-linux-aarch64" ;;
       *)       err "Unsupported Linux architecture: $ARCH" ;;
     esac
     ;;
   Darwin)
     case "$ARCH" in
-      arm64)   ARTIFACT="jcode-macos-aarch64" ;;
-      x86_64)  ARTIFACT="jcode-macos-x86_64" ;;
+      arm64)   ARTIFACT="bigt-macos-aarch64" ;;
+      x86_64)  ARTIFACT="bigt-macos-x86_64" ;;
       *)       err "Unsupported macOS architecture: $ARCH" ;;
     esac
     ;;
@@ -215,8 +216,8 @@ case "$OS" in
       done
     fi
     case "$WINDOWS_ARCH" in
-      x86_64) ARTIFACT="jcode-windows-x86_64" ;;
-      aarch64) ARTIFACT="jcode-windows-aarch64" ;;
+      x86_64) ARTIFACT="bigt-windows-x86_64" ;;
+      aarch64) ARTIFACT="bigt-windows-aarch64" ;;
       *) err "Unsupported Windows architecture: $ARCH" ;;
     esac
     ;;
@@ -228,29 +229,32 @@ esac
 report_install_funnel "installer_start" "success" ""
 
 if [ "$IS_WINDOWS" = true ]; then
-  INSTALL_DIR="${JCODE_INSTALL_DIR:-$LOCALAPPDATA/jcode/bin}"
+  INSTALL_DIR="${BIGT_INSTALL_DIR:-$LOCALAPPDATA/bigt/bin}"
 else
-  INSTALL_DIR="${JCODE_INSTALL_DIR:-$HOME/.local/bin}"
+  INSTALL_DIR="${BIGT_INSTALL_DIR:-$HOME/.local/bin}"
 fi
 
 # Resolve latest release tag for the selected channel.
-# Stable prefers GitHub's redirect with static jcode.sh metadata fallback so
-# unauthenticated GitHub API rate limits are avoided. Prerelease queries
-# GitHub's releases API and picks the newest published prerelease that carries
-# both this platform's artifact and SHA256SUMS.
+# Stable prefers the static S3 release metadata so installs do not depend on
+# GitHub availability or unauthenticated API rate limits, with GitHub's
+# release redirect as a fallback. Prerelease queries GitHub's releases API and
+# picks the newest published prerelease that carries both this platform's
+# artifact and SHA256SUMS.
 INSTALL_STAGE="release_lookup"
-VERSION="${JCODE_VERSION:-}"
+VERSION="${BIGT_VERSION:-}"
 
 release_has_artifact() {
   tag="$1"
-  sums=$(curl -fsSL --retry 2 --connect-timeout 10 \
-    "https://github.com/$REPO/releases/download/$tag/SHA256SUMS" 2>/dev/null || true)
-  for name in "$ARTIFACT.tar.gz" "$ARTIFACT" "$ARTIFACT.exe"; do
-    if printf '%s\n' "$sums" | awk -v a="$name" '$2 == a || $2 == "*" a { f=1 } END { exit !f }' \
-      && curl -fsSIL --retry 2 --connect-timeout 10 -o /dev/null \
-        "https://github.com/$REPO/releases/download/$tag/$name" 2>/dev/null; then
-      return 0
-    fi
+  for base in "$S3_BASE/releases/$tag" "https://github.com/$REPO/releases/download/$tag"; do
+    sums=$(curl -fsSL --retry 2 --connect-timeout 10 \
+      "$base/SHA256SUMS" 2>/dev/null || true)
+    for name in "$ARTIFACT.tar.gz" "$ARTIFACT" "$ARTIFACT.exe"; do
+      if printf '%s\n' "$sums" | awk -v a="$name" '$2 == a || $2 == "*" a { f=1 } END { exit !f }' \
+        && curl -fsSIL --retry 2 --connect-timeout 10 -o /dev/null \
+          "$base/$name" 2>/dev/null; then
+        return 0
+      fi
+    done
   done
   return 1
 }
@@ -358,17 +362,19 @@ if [ -z "$VERSION" ]; then
   else
     METADATA_VERSION=$(curl -fsSL --retry 2 --connect-timeout 10 \
       "$RELEASE_METADATA_BASE/latest/version" 2>/dev/null | tr -d '\r\n' || true)
-    LATEST_RELEASE_URL=$(curl -fsSIL --retry 2 --connect-timeout 10 \
-      -o /dev/null -w '%{url_effective}' "https://github.com/$REPO/releases/latest" 2>/dev/null || true)
-    case "$LATEST_RELEASE_URL" in
-      */releases/tag/*) GITHUB_VERSION="${LATEST_RELEASE_URL##*/}" ;;
-      *) GITHUB_VERSION="" ;;
-    esac
-    if valid_release_tag "$GITHUB_VERSION"; then
-      VERSION="$GITHUB_VERSION"
-    elif valid_release_tag "$METADATA_VERSION"; then
+    if valid_release_tag "$METADATA_VERSION"; then
       VERSION="$METADATA_VERSION"
-      info "GitHub release lookup unavailable; using cached jcode.sh metadata ($VERSION)."
+    else
+      LATEST_RELEASE_URL=$(curl -fsSIL --retry 2 --connect-timeout 10 \
+        -o /dev/null -w '%{url_effective}' "https://github.com/$REPO/releases/latest" 2>/dev/null || true)
+      case "$LATEST_RELEASE_URL" in
+        */releases/tag/*) GITHUB_VERSION="${LATEST_RELEASE_URL##*/}" ;;
+        *) GITHUB_VERSION="" ;;
+      esac
+      if valid_release_tag "$GITHUB_VERSION"; then
+        VERSION="$GITHUB_VERSION"
+        info "S3 release metadata unavailable; using GitHub release lookup ($VERSION)."
+      fi
     fi
   fi
 fi
@@ -378,10 +384,10 @@ valid_release_tag "$VERSION" || err "Failed to determine latest version"
 # release may briefly lack this platform's binary or its SHA256SUMS entry.
 # When the version was not pinned on stable, fall back to the newest stable
 # release that has both.
-if [ -z "${JCODE_VERSION:-}" ] && [ "$INSTALL_CHANNEL" != "preview" ] && ! release_has_artifact "$VERSION"; then
+if [ -z "${BIGT_VERSION:-}" ] && [ "$INSTALL_CHANNEL" != "preview" ] && ! release_has_artifact "$VERSION"; then
   info "Release $VERSION has no published $ARTIFACT asset yet; looking for the newest release that does..."
   EXISTING_SEMVER=""
-  for existing_bin in "$INSTALL_DIR/jcode" "$INSTALL_DIR/jcode.exe"; do
+  for existing_bin in "$INSTALL_DIR/bigt" "$INSTALL_DIR/bigt.exe"; do
     if [ -x "$existing_bin" ]; then
       EXISTING_SEMVER=$("$existing_bin" --version 2>/dev/null | grep -Eo '[0-9]+\.[0-9]+\.[0-9]+' | head -1 || true)
       break
@@ -421,20 +427,21 @@ if [ -z "${JCODE_VERSION:-}" ] && [ "$INSTALL_CHANNEL" != "preview" ] && ! relea
 fi
 INSTALL_VERSION="${VERSION#v}"
 
+S3_RELEASE_BASE="$S3_BASE/releases/$VERSION"
 GITHUB_RELEASE_BASE="https://github.com/$REPO/releases/download/$VERSION"
 
 if [ "$IS_WINDOWS" = true ]; then
   EXE=".exe"
-  builds_dir="$LOCALAPPDATA/jcode/builds"
+  builds_dir="$LOCALAPPDATA/bigt/builds"
 else
   EXE=""
-  builds_dir="${JCODE_HOME:-$HOME/.jcode}/builds"
+  builds_dir="${BIGT_HOME:-$HOME/.bigt}/builds"
 fi
 stable_dir="$builds_dir/stable"
 current_dir="$builds_dir/current"
 shared_server_dir="$builds_dir/shared-server"
 version_dir="$builds_dir/versions"
-launcher_path="$INSTALL_DIR/jcode${EXE}"
+launcher_path="$INSTALL_DIR/bigt${EXE}"
 
 EXISTING=""
 if [ -x "$launcher_path" ]; then
@@ -443,12 +450,12 @@ fi
 
 if [ -n "$EXISTING" ]; then
   if echo "$EXISTING" | grep -qF "${VERSION#v}"; then
-    info "jcode $VERSION is already installed — reinstalling"
+    info "bigt $VERSION is already installed — reinstalling"
   else
-    info "Updating jcode $EXISTING → $VERSION"
+    info "Updating bigt $EXISTING → $VERSION"
   fi
 else
-  info "Installing jcode $VERSION"
+  info "Installing bigt $VERSION"
 fi
 info "  launcher: $launcher_path"
 
@@ -459,14 +466,14 @@ download_mode=""
 downloaded_asset=""
 DOWNLOAD_BASES=$(curl -fsSL --retry 2 --connect-timeout 10 \
   "$RELEASE_METADATA_BASE/$VERSION/download-bases" 2>/dev/null || true)
-DOWNLOAD_BASES=$(printf '%s\n%s\n' "$DOWNLOAD_BASES" "$GITHUB_RELEASE_BASE" |
+DOWNLOAD_BASES=$(printf '%s\n%s\n%s\n' "$S3_RELEASE_BASE" "$DOWNLOAD_BASES" "$GITHUB_RELEASE_BASE" |
   awk '/^https:\/\/[^[:space:]]+$/ && !seen[$0]++')
 
 for candidate in "$ARTIFACT.tar.gz" "$ARTIFACT$EXE"; do
   while IFS= read -r base; do
     [ -n "$base" ] || continue
     if curl -fsSL --retry 2 --connect-timeout 10 \
-      "${base%/}/$candidate" -o "$tmpdir/jcode.download" 2>/dev/null; then
+      "${base%/}/$candidate" -o "$tmpdir/bigt.download" 2>/dev/null; then
       downloaded_asset="$candidate"
       case "$candidate" in
         *.tar.gz) download_mode="tar" ;;
@@ -483,6 +490,7 @@ if [ -n "$download_mode" ]; then
   INSTALL_STAGE="artifact_verification"
   EXPECTED_SHA256=""
   for checksum_url in \
+    "$S3_RELEASE_BASE/SHA256SUMS" \
     "$RELEASE_METADATA_BASE/$VERSION/SHA256SUMS" \
     "$GITHUB_RELEASE_BASE/SHA256SUMS"; do
     CHECKSUMS=$(curl -fsSL --retry 2 --connect-timeout 10 \
@@ -496,7 +504,7 @@ if [ -n "$download_mode" ]; then
   done
   printf '%s' "$EXPECTED_SHA256" | grep -Eq '^[0-9a-f]{64}$' \
     || err "Could not find a trusted SHA-256 checksum for $downloaded_asset in $VERSION"
-  ACTUAL_SHA256=$(sha256_file "$tmpdir/jcode.download") \
+  ACTUAL_SHA256=$(sha256_file "$tmpdir/bigt.download") \
     || err "sha256sum, shasum, or openssl is required to verify the download"
   [ "$ACTUAL_SHA256" = "$EXPECTED_SHA256" ] \
     || err "SHA-256 verification failed for $downloaded_asset"
@@ -510,23 +518,23 @@ version="${VERSION#v}"
 dest_version_dir="$version_dir/$version"
 mkdir -p "$dest_version_dir"
 
-bin_name="jcode${EXE}"
+bin_name="bigt${EXE}"
 
 if [ "$download_mode" = "tar" ]; then
-  tar xzf "$tmpdir/jcode.download" -C "$tmpdir"
+  tar xzf "$tmpdir/bigt.download" -C "$tmpdir"
   src_bin="$tmpdir/${ARTIFACT}${EXE}"
   [ -f "$src_bin" ] || err "Downloaded archive did not contain expected binary: ${ARTIFACT}${EXE}"
   find "$tmpdir" -maxdepth 1 -type f \( -name "${ARTIFACT}${EXE}.bin" -o -name 'libssl.so*' -o -name 'libcrypto.so*' \) \
     -exec cp -f {} "$dest_version_dir/" \;
   mv "$src_bin" "$dest_version_dir/$bin_name"
 elif [ "$download_mode" = "bin" ]; then
-  mv "$tmpdir/jcode.download" "$dest_version_dir/$bin_name"
+  mv "$tmpdir/bigt.download" "$dest_version_dir/$bin_name"
 else
   info "No prebuilt asset found for $ARTIFACT in $VERSION; building from source..."
   command -v git >/dev/null 2>&1 || err "git is required to build from source"
   command -v cargo >/dev/null 2>&1 || err "cargo is required to build from source"
 
-  src_dir="$tmpdir/jcode-src"
+  src_dir="$tmpdir/bigt-src"
   git clone --depth 1 --branch "$VERSION" "https://github.com/$REPO.git" "$src_dir" \
     || err "Failed to clone $REPO at $VERSION"
   cargo build --release --manifest-path "$src_dir/Cargo.toml" \
@@ -554,13 +562,13 @@ if [ "$IS_TERMUX" = true ] && [ "$IS_WINDOWS" = false ]; then
     if [ -x "$termux_glibc_linker" ]; then
       if command -v patchelf >/dev/null 2>&1; then
         patchelf --set-interpreter "$termux_glibc_linker" "$dest_version_dir/$bin_name" \
-          || err "Failed to patch jcode ELF interpreter for Termux glibc"
+          || err "Failed to patch bigt ELF interpreter for Termux glibc"
         info "Patched Termux glibc ELF interpreter: $termux_glibc_linker"
       else
-        info "Termux detected: install patchelf with 'pkg install patchelf' and rerun this installer if jcode fails to start."
+        info "Termux detected: install patchelf with 'pkg install patchelf' and rerun this installer if bigt fails to start."
       fi
     else
-      info "Termux detected: install glibc with 'pkg install glibc' if jcode fails due to a missing dynamic linker."
+      info "Termux detected: install glibc with 'pkg install glibc' if bigt fails due to a missing dynamic linker."
     fi
   fi
 fi
@@ -613,7 +621,7 @@ fi
 
 persist_update_channel() {
   target_channel="$1"
-  cfg_home="${JCODE_HOME:-$HOME/.jcode}"
+  cfg_home="${BIGT_HOME:-$HOME/.bigt}"
   cfg_file="$cfg_home/config.toml"
   if [ -x "$launcher_path" ] \
     && "$launcher_path" --no-update update --channel "$target_channel" --set-channel-only </dev/null >/dev/null 2>&1 \
@@ -675,8 +683,8 @@ if [ "$(uname -s)" = "Darwin" ]; then
   xattr -d com.apple.quarantine "$dest_version_dir/$bin_name" 2>/dev/null || true
   # Generate the architecture-matched, faceless notification broker from the
   # verified binary and remove legacy CLI launcher bundles from ~/Applications.
-  # Jcode Desktop is the only Spotlight/Launchpad entry. Best-effort here: the
-  # first interactive jcode launch performs the same version-gated repair.
+  # Bigt Desktop is the only Spotlight/Launchpad entry. Best-effort here: the
+  # first interactive bigt launch performs the same version-gated repair.
   if "$launcher_path" setup-launcher </dev/null >/dev/null 2>&1; then
     info "Installed macOS turn-notification helper."
   fi
@@ -699,7 +707,7 @@ esac
 # installed (so a newer/dev daemon is never downgraded). This is best-effort:
 # it must never fail the install, and it is skipped when no server is running.
 INSTALL_STAGE="server_reload"
-if [ "${JCODE_SKIP_SERVER_RELOAD:-}" != "1" ]; then
+if [ "${BIGT_SKIP_SERVER_RELOAD:-}" != "1" ]; then
   reload_bin="$launcher_path"
   [ -x "$reload_bin" ] || reload_bin="$stable_dir/$bin_name"
   if [ -x "$reload_bin" ]; then
@@ -709,7 +717,7 @@ if [ "${JCODE_SKIP_SERVER_RELOAD:-}" != "1" ]; then
       reload_args=(--no-update server reload)
     fi
     if "$reload_bin" "${reload_args[@]}" </dev/null >/dev/null 2>&1; then
-      info "Live-reloaded running jcode server and connected sessions onto $VERSION (if active)."
+      info "Live-reloaded running bigt server and connected sessions onto $VERSION (if active)."
     fi
   fi
 fi
@@ -719,9 +727,9 @@ if [ "$IS_WINDOWS" = true ]; then
   win_install_dir=$(cygpath -w "$INSTALL_DIR" 2>/dev/null || echo "$INSTALL_DIR")
 
   # Persist the launcher dir on the USER PATH so every future shell (PowerShell,
-  # cmd, Git Bash, Windows Terminal) finds jcode without manual setup. This is
-  # the Git Bash (`curl | sh`) counterpart of install.ps1's Set-JcodeUserPath:
-  # read the user PATH, drop stale jcode launcher entries (case- and trailing-
+  # cmd, Git Bash, Windows Terminal) finds bigt without manual setup. This is
+  # the Git Bash (`curl | sh`) counterpart of install.ps1's Set-BigtUserPath:
+  # read the user PATH, drop stale bigt launcher entries (case- and trailing-
   # slash-insensitive), prepend the canonical dir, and broadcast
   # WM_SETTINGCHANGE so already-open apps can pick up the change.
   win_path_persisted=false
@@ -742,39 +750,39 @@ if [ "$IS_WINDOWS" = true ]; then
     set +f
     if [ "$new_user_path" = "$current_user_path" ]; then
       win_path_persisted=true
-    elif JCODE_NEW_USER_PATH="$new_user_path" powershell.exe -NoProfile -NonInteractive -Command \
-      '[Environment]::SetEnvironmentVariable("Path", $env:JCODE_NEW_USER_PATH, "User")' >/dev/null 2>&1; then
+    elif BIGT_NEW_USER_PATH="$new_user_path" powershell.exe -NoProfile -NonInteractive -Command \
+      '[Environment]::SetEnvironmentVariable("Path", $env:BIGT_NEW_USER_PATH, "User")' >/dev/null 2>&1; then
       win_path_persisted=true
       # Broadcast WM_SETTINGCHANGE (0x001A) with the "Environment" lParam to
       # HWND_BROADCAST so running shells learn about the new PATH. Best-effort.
       # The script lives in a quoted heredoc so no bash expansion touches it;
       # setup_friction_eval.sh parse-checks this exact block with real pwsh.
-      win_broadcast_ps=$(cat <<'JCODE_PS_BROADCAST_EOF'
+      win_broadcast_ps=$(cat <<'BIGT_PS_BROADCAST_EOF'
 $sig = '[DllImport("user32.dll", SetLastError = true, CharSet = CharSet.Auto)] public static extern IntPtr SendMessageTimeout(IntPtr hWnd, uint Msg, UIntPtr wParam, string lParam, uint fuFlags, uint uTimeout, out UIntPtr lpdwResult);'
-$type = Add-Type -MemberDefinition $sig -Name 'JcodeEnvBroadcast' -Namespace Win32 -PassThru
+$type = Add-Type -MemberDefinition $sig -Name 'BigtEnvBroadcast' -Namespace Win32 -PassThru
 [UIntPtr]$result = [UIntPtr]::Zero
 $type::SendMessageTimeout([IntPtr]0xffff, 0x001A, [UIntPtr]::Zero, 'Environment', 2, 5000, [ref]$result) | Out-Null
-JCODE_PS_BROADCAST_EOF
+BIGT_PS_BROADCAST_EOF
 )
       powershell.exe -NoProfile -NonInteractive -Command "$win_broadcast_ps" >/dev/null 2>&1 || true
     fi
   fi
 
   echo ""
-  info "✅ jcode $VERSION installed successfully!"
+  info "✅ bigt $VERSION installed successfully!"
   echo ""
   if [ "$win_path_persisted" = true ]; then
-    info "Added $win_install_dir to your user PATH. New terminals will find jcode automatically."
+    info "Added $win_install_dir to your user PATH. New terminals will find bigt automatically."
   fi
-  if command -v jcode >/dev/null 2>&1; then
-    info "Run 'jcode' to get started."
+  if command -v bigt >/dev/null 2>&1; then
+    info "Run 'bigt' to get started."
   else
-    echo "  To start using jcode in THIS terminal right now, run:"
+    echo "  To start using bigt in THIS terminal right now, run:"
     echo ""
-    printf '    \033[1;32mexport PATH="%s:$PATH" && jcode\033[0m\n' "$INSTALL_DIR"
+    printf '    \033[1;32mexport PATH="%s:$PATH" && bigt\033[0m\n' "$INSTALL_DIR"
     if [ "$win_path_persisted" != true ]; then
       echo ""
-      echo "  To add jcode to PATH permanently (PowerShell):"
+      echo "  To add bigt to PATH permanently (PowerShell):"
       echo ""
       printf '    \033[1;32m[Environment]::SetEnvironmentVariable("Path", "%s;" + [Environment]::GetEnvironmentVariable("Path", "User"), "User")\033[0m\n' "$win_install_dir"
     fi
@@ -799,7 +807,7 @@ else
       mkdir -p "$(dirname "$rc")"
     fi
     if ! grep -qF "$INSTALL_DIR" "$rc" 2>/dev/null; then
-      printf '\n# Added by jcode installer\n%s\n' "$PATH_LINE" >> "$rc"
+      printf '\n# Added by bigt installer\n%s\n' "$PATH_LINE" >> "$rc"
       added_to="$added_to $rc"
     fi
   }
@@ -814,7 +822,7 @@ else
     fi
     if ! grep -qF "$INSTALL_DIR" "$rc" 2>/dev/null; then
       {
-        printf '\n# Added by jcode installer\n'
+        printf '\n# Added by bigt installer\n'
         printf 'if not contains "%s" $PATH\n' "$INSTALL_DIR"
         printf '    set -gx PATH "%s" $PATH\n' "$INSTALL_DIR"
         printf 'end\n'
@@ -853,25 +861,25 @@ else
   fi
 
   echo ""
-  info "✅ jcode $VERSION installed successfully!"
+  info "✅ bigt $VERSION installed successfully!"
   echo ""
 
   if [ "$(uname -s)" = "Darwin" ]; then
     if [ "$hotkey_setup_ready" = true ]; then
-      info "Global hotkey ready: Cmd+; launches a new jcode from anywhere, system-wide"
+      info "Global hotkey ready: Cmd+; launches a new bigt from anywhere, system-wide"
     else
-      info "Tip: run 'jcode setup-hotkey' so Cmd+; launches jcode system-wide on macOS"
+      info "Tip: run 'bigt setup-hotkey' so Cmd+; launches bigt system-wide on macOS"
     fi
   fi
 
-  if command -v jcode >/dev/null 2>&1; then
-    info "Run 'jcode' to get started."
+  if command -v bigt >/dev/null 2>&1; then
+    info "Run 'bigt' to get started."
   else
-    echo "  To start using jcode right now, run:"
+    echo "  To start using bigt right now, run:"
     echo ""
-    printf '    \033[1;32mexport PATH="%s:\$PATH" && jcode\033[0m\n' "$INSTALL_DIR"
+    printf '    \033[1;32mexport PATH="%s:\$PATH" && bigt\033[0m\n' "$INSTALL_DIR"
     echo ""
-    echo "  Future terminal sessions will have jcode on PATH automatically."
+    echo "  Future terminal sessions will have bigt on PATH automatically."
   fi
 fi
 

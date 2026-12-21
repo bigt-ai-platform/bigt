@@ -11,7 +11,7 @@ import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
-POLICY = ROOT / 'crates/jcode-base/src/auth/lifecycle.rs'
+POLICY = ROOT / 'crates/bigt-base/src/auth/lifecycle.rs'
 
 
 def function(source, name):
@@ -30,15 +30,15 @@ def function(source, name):
 
 def assemble(legacy=False):
     policy = POLICY.read_text()
-    models = (ROOT / 'crates/jcode-provider-core/src/models.rs').read_text()
+    models = (ROOT / 'crates/bigt-provider-core/src/models.rs').read_text()
     constants = '\n'.join(re.search(r'pub const ' + name + r':[^;]+;', models)[0]
                           for name in ('DEFAULT_CLAUDE_MODEL', 'DEFAULT_OPENAI_MODEL', 'CHATGPT_WEB_MODEL'))
     arrays = constants + '\n' + '\n'.join(re.search(r'pub const ' + name + r':.*?^];', models, re.M | re.S)[0]
                        for name in ('ALL_CLAUDE_MODELS', 'ALL_OPENAI_MODELS'))
     # The production normalization module has no external dependencies.
-    model_id = ROOT / 'crates/jcode-provider-core/src/model_id.rs'
+    model_id = ROOT / 'crates/bigt-provider-core/src/model_id.rs'
     source = f'''#![allow(dead_code)]
-mod jcode_provider_core {{ pub mod model_id {{
+mod bigt_provider_core {{ pub mod model_id {{
 {model_id.read_text()}
 }} }}
 mod provider {{ {arrays} }}
@@ -49,7 +49,7 @@ struct ModelRoute {{ model: String, provider: String, api_method: String,
 fn normalized_auth_provider_id(id: Option<&str>) -> Option<&str> {{ id }}
 '''
     source += function(policy, 'ranked_flagship_for_provider')
-    helper = ROOT / 'crates/jcode-base/src/auth/model_routing_policy.rs'
+    helper = ROOT / 'crates/bigt-base/src/auth/model_routing_policy.rs'
     if 'model_routing_policy::' in policy:
         source += '\nmod model_routing_policy {\n' + helper.read_text() + '\n}\n'
     start = policy.index('const ALL_BEDROCK_MODELS:')
@@ -116,7 +116,7 @@ def main():
     artifact_parent.mkdir(exist_ok=True)
     root = Path(tempfile.mkdtemp(prefix='run-', dir=artifact_parent))
     destination = args.artifacts or Path(tempfile.mkdtemp(
-        prefix='model-routing-', dir=os.environ.get('JCODE_SCRATCH_DIR')))
+        prefix='model-routing-', dir=os.environ.get('BIGT_SCRATCH_DIR')))
     destination = destination.resolve()
     destination.mkdir(parents=True, exist_ok=True)
     source = assemble()

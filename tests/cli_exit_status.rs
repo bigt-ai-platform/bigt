@@ -3,18 +3,18 @@ use std::process::Output;
 
 fn invoke(args: &[&str]) -> Output {
     let root = tempfile::tempdir().unwrap();
-    let output = jcode_env::command(env!("CARGO_BIN_EXE_jcode"))
+    let output = bigt_env::command(env!("CARGO_BIN_EXE_bigt"))
         .current_dir(root.path())
         .env_clear()
         .env("HOME", root.path())
-        .env("JCODE_HOME", root.path().join("jcode"))
-        .env("JCODE_NO_TELEMETRY", "1")
+        .env("BIGT_HOME", root.path().join("bigt"))
+        .env("BIGT_NO_TELEMETRY", "1")
         .env("NO_COLOR", "1")
         .args(args)
         .output()
-        .expect("run jcode CLI");
+        .expect("run bigt CLI");
     assert!(
-        !root.path().join("jcode").exists(),
+        !root.path().join("bigt").exists(),
         "parsing must exit before creating application state"
     );
     output
@@ -58,6 +58,6 @@ fn version_exits_successfully_on_stdout() {
     assert!(
         String::from_utf8(output.stdout)
             .unwrap()
-            .starts_with("jcode ")
+            .starts_with("bigt ")
     );
 }

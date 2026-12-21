@@ -30,7 +30,7 @@ class ReleaseNotesTests(unittest.TestCase):
             json.dumps(entry), encoding="utf-8"
         )
         env = os.environ.copy()
-        env.update(GITHUB_REPOSITORY="example/jcode", JCODE_SKIP_GITHUB_API="1")
+        env.update(GITHUB_REPOSITORY="example/bigt", BIGT_SKIP_GITHUB_API="1")
         return subprocess.run(
             ["bash", "scripts/generate_release_notes.sh", "v9.9.9", "v9.9.8"],
             cwd=self.repo,
@@ -67,7 +67,7 @@ class ReleaseNotesTests(unittest.TestCase):
 
 - Fixed reconnects
 
-**Full changelog**: https://github.com/example/jcode/compare/v9.9.8...v9.9.9
+**Full changelog**: https://github.com/example/bigt/compare/v9.9.8...v9.9.9
 """)
 
     def test_legacy_entry_is_unchanged(self):
@@ -87,7 +87,7 @@ class ReleaseNotesTests(unittest.TestCase):
 
 - Fixed reconnects
 
-**Full changelog**: https://github.com/example/jcode/compare/v9.9.8...v9.9.9
+**Full changelog**: https://github.com/example/bigt/compare/v9.9.8...v9.9.9
 """)
 
     def test_empty_or_null_visual_ui_omits_heading(self):
@@ -102,7 +102,7 @@ class ReleaseNotesTests(unittest.TestCase):
 
 - Clearer status indicators
 
-**Full changelog**: https://github.com/example/jcode/compare/v9.9.8...v9.9.9
+**Full changelog**: https://github.com/example/bigt/compare/v9.9.8...v9.9.9
 """)
 
 

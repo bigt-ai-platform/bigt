@@ -51,7 +51,7 @@ pub(super) fn validate_acp_mcp_servers(params: &Value) -> std::result::Result<()
     }
 }
 
-/// A fork accepts the same options as `session/load`, but Jcode does not support
+/// A fork accepts the same options as `session/load`, but Bigt does not support
 /// session-scoped MCP or cursors yet. Reject both rather than silently forking
 /// the whole session with options the client did not get.
 pub(super) fn validate_session_fork_params(params: &Value) -> std::result::Result<(), String> {
@@ -72,11 +72,11 @@ pub(super) fn validate_session_fork_params(params: &Value) -> std::result::Resul
 }
 
 /// Read an explicit skill selection from ACP prompt metadata. Accepts
-/// `_meta.jcode.skill`, `_meta.jcode.activeSkill`, `_meta.skill`, and
+/// `_meta.bigt.skill`, `_meta.bigt.activeSkill`, `_meta.skill`, and
 /// `_meta.activeSkill`.
 pub(super) fn explicit_skill_from_params(params: &Value) -> Option<String> {
     let meta = params.get("_meta")?;
-    [meta.get("jcode"), Some(meta)]
+    [meta.get("bigt"), Some(meta)]
         .into_iter()
         .flatten()
         .flat_map(|object| ["skill", "activeSkill", "active_skill"].map(|key| object.get(key)))

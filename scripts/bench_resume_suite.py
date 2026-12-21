@@ -87,13 +87,13 @@ def main():
     stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     output_dir = (args.output or root / "target" / "resume-latency" / f"{stamp}-{revision[:9]}").resolve()
     output_dir.mkdir(parents=True, exist_ok=True)
-    env = dict(os.environ, JCODE_RESUME_BENCH_SAMPLES=str(args.samples))
+    env = dict(os.environ, BIGT_RESUME_BENCH_SAMPLES=str(args.samples))
     metadata = {"schema_version": 1, "timestamp_utc": stamp, "revision": revision,
                 "working_tree_dirty": bool(status), "profile": args.profile,
                 "samples_per_scenario": args.samples, "platform": sys.platform,
                 "measurement_scope": "in-process/offline fixtures; no cold OS cache or emulator paint",
                 "environment": {name: os.environ.get(name) for name in
-                                ["JUSTRUST_REMOTE", "JCODE_PERF_TIER", "JCODE_CONFIG"]}}
+                                ["JUSTRUST_REMOTE", "BIGT_PERF_TIER", "BIGT_CONFIG"]}}
     (output_dir / "metadata.json").write_text(json.dumps(metadata, indent=2) + "\n")
     rows = []
     # An interrupted rerun must not leave an older completed result looking fresh.
@@ -101,12 +101,12 @@ def main():
         {"metadata": metadata, "rows": rows, "status": "running"}, indent=2) + "\n")
     try:
         if not args.skip_check:
-            execute(["justrust", "check", "-p", "jcode-tui", "--tests", "--profile", args.profile],
+            execute(["justrust", "check", "-p", "bigt-tui", "--tests", "--profile", args.profile],
                     root, env, output_dir / "check.log")
         for module in ["benchmark_matrix::", "benchmark_io::"]:
             name = module.rstrip(":")
-            text = execute(["justrust", "test", "-p", "jcode-tui", "--lib", "--profile", args.profile,
-                            module, "--config", f'env.JCODE_RESUME_BENCH_SAMPLES="{args.samples}"',
+            text = execute(["justrust", "test", "-p", "bigt-tui", "--lib", "--profile", args.profile,
+                            module, "--config", f'env.BIGT_RESUME_BENCH_SAMPLES="{args.samples}"',
                             "--", "--ignored", "--nocapture", "--test-threads=1"],
                            root, env, output_dir / f"{name}.log")
             found = benchmark_rows(text)

@@ -14,7 +14,7 @@ test('preview is opt-in and stable retains latest', () => {
 });
 
 test('all six runtime dependencies pin the same preview version', () => {
-  const root = mkdtempSync(resolve(tmpdir(), 'jcode-sdk-version-'));
+  const root = mkdtempSync(resolve(tmpdir(), 'bigt-sdk-version-'));
   try {
     const source = new URL('../', import.meta.url);
     cpSync(new URL('sdk/typescript/package.json', source), resolve(root, 'sdk/typescript/package.json'), { recursive: true });

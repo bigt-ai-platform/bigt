@@ -2,7 +2,7 @@
 """Stage a Linux cloud runtime without disturbing live sessions.
 
 By default only installs an immutable, checksum-verified dependency bundle.
---activate-launcher atomically updates /opt/jcode-cloud/jcode after verification.
+--activate-launcher atomically updates /opt/bigt-cloud/bigt after verification.
 It NEVER restarts/reloads the daemon. Coordinate a state-preserving protocol
 reload separately, after checking active sessions and the daemon's reload target.
 """
@@ -23,7 +23,7 @@ def bundle(binary, directory):
     binary = Path(binary).resolve(strict=True)
     payload = Path(directory) / "payload"
     payload.mkdir()
-    shutil.copy2(binary, payload / "jcode.bin")
+    shutil.copy2(binary, payload / "bigt.bin")
     env = dict(os.environ)
     env.pop("LD_PRELOAD", None)
     env.pop("LD_LIBRARY_PATH", None)
@@ -44,7 +44,7 @@ def bundle(binary, directory):
     if loader is None:
         raise RuntimeError("binary must have a Linux dynamic loader")
     # Running ld-linux directly makes /proc/self/exe point at the loader.
-    # Jcode re-execs itself to start the API's owned server, so install a
+    # Bigt re-execs itself to start the API's owned server, so install a
     # real ELF entrypoint once the absolute destination is known.
     patcher = shutil.which("patchelf")
     if not patcher:
@@ -64,7 +64,7 @@ def install_script(checksum, activate=False):
         raise ValueError("invalid SHA-256")
     script = r'''set -eu
 umask 077
-root="$HOME/.local/share/jcode/cloud-releases"
+root="$HOME/.local/share/bigt/cloud-releases"
 mkdir -p "$root"
 upload=$(mktemp -d "$root/.upload.XXXXXX")
 trap 'rm -rf "$upload"' EXIT
@@ -74,26 +74,26 @@ release="$root/runtime-CHECKSUM"
 mkdir "$upload/payload"
 tar xzf "$upload/runtime.tar.gz" --no-same-owner --no-same-permissions -C "$upload/payload"
 payload="$upload/payload"
-if [ -f "$payload/jcode.bin" ]; then
+if [ -f "$payload/bigt.bin" ]; then
   set -- "$payload"/ld-linux*.so.*
   [ "$#" = 1 ] && [ -x "$1" ] || exit 1
   loader=${1##*/}
   # Probe inside staging before binding the interpreter to the final path.
   "$payload/patchelf" --set-interpreter "$payload/$loader" --force-rpath \
-    --set-rpath '$ORIGIN' "$payload/jcode.bin"
-  mv "$payload/jcode.bin" "$payload/jcode"
+    --set-rpath '$ORIGIN' "$payload/bigt.bin"
+  mv "$payload/bigt.bin" "$payload/bigt"
 fi
 probe() {
-  env -u JCODE_RUNTIME_RELEASE_SEMVER -u JCODE_RUNTIME_RELEASE_GIT_HASH \
-    -u JCODE_RUNTIME_RELEASE_GIT_DATE -u JCODE_RUNTIME_RELEASE_GIT_TAG \
+  env -u BIGT_RUNTIME_RELEASE_SEMVER -u BIGT_RUNTIME_RELEASE_GIT_HASH \
+    -u BIGT_RUNTIME_RELEASE_GIT_DATE -u BIGT_RUNTIME_RELEASE_GIT_TAG \
     "$1" --no-update --no-selfdev --version
 }
-probe "$upload/payload/jcode"
+probe "$upload/payload/bigt"
 for command in receive credentials router-credentials cancel-return replace-receive group-protocol; do
-  "$upload/payload/jcode" --no-update --no-selfdev cloud "$command" --help >/dev/null
+  "$upload/payload/bigt" --no-update --no-selfdev cloud "$command" --help >/dev/null
 done
 if [ -f "$payload/patchelf" ]; then
-  "$payload/patchelf" --set-interpreter "$release/$loader" "$payload/jcode"
+  "$payload/patchelf" --set-interpreter "$release/$loader" "$payload/bigt"
   rm "$payload/patchelf"
 fi
 # Serialize publication/activation. A stale lock requires manual inspection,
@@ -107,18 +107,18 @@ else
   # Never silently reuse a modified release with the same archive identity.
   diff -qr "$upload/payload" "$release" >/dev/null
 fi
-probe "$release/jcode"
-printf 'STAGED_RUNTIME=%s/jcode\n' "$release"
+probe "$release/bigt"
+printf 'STAGED_RUNTIME=%s/bigt\n' "$release"
 '''.replace("CHECKSUM", checksum)
     if activate:
         script += r'''
-backend=/opt/jcode-cloud/jcode
+backend=/opt/bigt-cloud/bigt
 [ -L "$backend" ] || { echo 'refusing to replace a non-symlink backend' >&2; exit 1; }
 previous=$(readlink "$backend")
 # Preserve the old target on disk for a coordinated rollback.
 printf '%s\n' "$previous" > "$root/previous-backend-$(date +%s)-$$"
 next="$backend.runtime-update.$$"
-sudo -n ln -s "$release/jcode" "$next"
+sudo -n ln -s "$release/bigt" "$next"
 sudo -n mv -Tf "$next" "$backend"
 if ! probe "$backend"; then
   sudo -n ln -s "$previous" "$next"
@@ -126,7 +126,7 @@ if ! probe "$backend"; then
   echo 'launcher verification failed, restored previous backend' >&2
   exit 1
 fi
-printf 'ACTIVATED_LAUNCHER=%s\nPREVIOUS_BACKEND=%s\n' "$release/jcode" "$previous"
+printf 'ACTIVATED_LAUNCHER=%s\nPREVIOUS_BACKEND=%s\n' "$release/bigt" "$previous"
 echo 'Daemon unchanged. Coordinate a state-preserving protocol reload separately.'
 '''
     return script
@@ -135,14 +135,14 @@ echo 'Daemon unchanged. Coordinate a state-preserving protocol reload separately
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("binary", type=Path)
-    parser.add_argument("--host", default="jcode-cloud")
-    parser.add_argument("--ssh-config", type=Path, default=Path.home() / ".jcode/cloud/ssh_config")
+    parser.add_argument("--host", default="bigt-cloud")
+    parser.add_argument("--ssh-config", type=Path, default=Path.home() / ".bigt/cloud/ssh_config")
     parser.add_argument("--activate-launcher", action="store_true",
                         help="explicitly switch backend symlink, NEVER reload daemon")
     args = parser.parse_args()
-    scratch = Path(os.environ.get("JCODE_SCRATCH_DIR", Path.home() / ".jcode/scratch"))
+    scratch = Path(os.environ.get("BIGT_SCRATCH_DIR", Path.home() / ".bigt/scratch"))
     scratch.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix="jcode-runtime-", dir=scratch) as directory:
+    with tempfile.TemporaryDirectory(prefix="bigt-runtime-", dir=scratch) as directory:
         archive, checksum = bundle(args.binary, directory)
         command = ["ssh", "-T", "-o", "BatchMode=yes", "-o", "ForwardAgent=no",
                    "-F", str(args.ssh_config), "--", args.host,

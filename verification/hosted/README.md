@@ -12,9 +12,9 @@ this data-isolation claim. This is not a whole-program proof.
 python3 verification/kani/hosted.py  # Kani 0.68.0, see ../README.md
 uv run --no-project --with z3-solver==4.13.4.0 python verification/hosted/induction.py
 verification/tla/run.sh
-cargo test --locked -p jcode-serverless --lib
-cargo test --locked -p jcode-app-core --lib serverless
-cargo test --locked -p jcode-base --lib -- serverless_external_store serverless_wait_ignores_foreign_progress
+cargo test --locked -p bigt-serverless --lib
+cargo test --locked -p bigt-app-core --lib serverless
+cargo test --locked -p bigt-base --lib -- serverless_external_store serverless_wait_ignores_foreign_progress
 ```
 
 The formal workflow checks the first four commands (using a Python venv for
@@ -38,7 +38,7 @@ fault witnesses.
   Equal lengths allow direct cancellation. Each unrestricted-prefix control
   must admit a collision. The slash proof concerns strings, not inodes.
 * **Production policy.** `verification/kani/isolation.rs` directly imports
-  `crates/jcode-serverless/src/isolation.rs`. Symbolic byte slices of lengths
+  `crates/bigt-serverless/src/isolation.rs`. Symbolic byte slices of lengths
   0 through 129 cover the entire accepted range and first rejected length.
   The checks cover the component alphabet and reserved remote name `local`.
   Owner checks and vault/turn tuple equality use representatives `a`, `aa`,
@@ -96,7 +96,7 @@ fault witnesses.
 | Sessions and recovery | Context ownership checks before execution and persistence. Unix scoped file operations pin directories, reject symlinks and check link count before truncating. | Service-owned case-sensitive filesystem, trusted base and host, no hostile mount or rename authority. `resolve` alone is lexical. Raw operator telemetry paths and non-Unix I/O are outside the descriptor checks. |
 | Worker and tool dispatch | Tenant/session keys on attach and dispatch, native concurrent reverse-worker tests and swarm recovery tests. | All task-local propagation, process globals, tool effects, async interleavings and remote worker implementations. |
 
-The [auth proxy test](../../crates/jcode-serverless/src/auth_proxy/credential_tests.rs)
+The [auth proxy test](../../crates/bigt-serverless/src/auth_proxy/credential_tests.rs)
 uses two tenants with distinct credentials in the same slots. For both reads
 and refreshes, it checks that each `anthropic` grant returns its tenant's
 primary or `anthropic#2` credential. It checks **403** for OpenAI slots,
@@ -146,7 +146,7 @@ shared storage failures are independent, or cover disk effects, refresh or impor
 
 ### Form proof of vault traces
 
-Run from the Jcode root with form-lang at `07405895463be72f6bf681497982712f8ae1d988`:
+Run from the Bigt root with form-lang at `07405895463be72f6bf681497982712f8ae1d988`:
 
 ```sh
 proof="$PWD/verification/hosted/Vault.lean"

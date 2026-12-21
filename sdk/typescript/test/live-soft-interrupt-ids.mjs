@@ -9,13 +9,13 @@
  *    one that was already delivered reports `cancelled: false`;
  *  - `background_tool` reports whether a tool was actually moved.
  *
- * Usage: node test/live-soft-interrupt-ids.mjs [path-to-jcode-binary]
+ * Usage: node test/live-soft-interrupt-ids.mjs [path-to-bigt-binary]
  */
 
 import assert from "node:assert/strict";
-import { JcodeClient, launchInstance } from "../dist/index.js";
+import { BigtClient, launchInstance } from "../dist/index.js";
 
-const binary = process.argv[2] ?? "jcode";
+const binary = process.argv[2] ?? "bigt";
 const failures = [];
 async function step(name, fn) {
   try {
@@ -32,7 +32,7 @@ const instance = await launchInstance({
   workingDir: process.cwd(),
   startupTimeoutMs: 60_000,
 });
-const client = await JcodeClient.connect({
+const client = await BigtClient.connect({
   socketPath: instance.socketPath,
   requestTimeoutMs: 30_000,
 });
@@ -140,7 +140,7 @@ await step("background_tool reports whether anything moved", async () => {
 });
 
 await step("session_status after attach reports the pending count", async () => {
-  const other = await JcodeClient.connect({ socketPath: instance.socketPath, requestTimeoutMs: 30_000 });
+  const other = await BigtClient.connect({ socketPath: instance.socketPath, requestTimeoutMs: 30_000 });
   try {
     const statuses = [];
     other.on("event", (f) => { if (f.ev === "session_status") statuses.push(f); });

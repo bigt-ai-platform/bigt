@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  JcodeClient,
+  BigtClient,
   HarnessError,
   NdjsonDecoder,
   type MediaAttachment,
@@ -48,7 +48,7 @@ test("ndjson decoder keeps byte and string chunks in order", () => {
 
 test("handshake records server identity and capabilities", async () => {
   const server = await startMockHarness();
-  const client = await JcodeClient.connect({ socketPath: server.socketPath });
+  const client = await BigtClient.connect({ socketPath: server.socketPath });
   assert.equal(client.server, "mock/0.1");
   assert.deepEqual(client.capabilities, ["sessions", "streaming"]);
   client.close();
@@ -72,7 +72,7 @@ test("replies are correlated by id even when out of order", async () => {
       }
     },
   });
-  const client = await JcodeClient.connect({ socketPath: server.socketPath });
+  const client = await BigtClient.connect({ socketPath: server.socketPath });
   const [, sessions] = await Promise.all([client.ping(), client.listSessions()]);
   assert.deepEqual(sessions, [{ session_id: "s1", status: "idle" }]);
   client.close();
@@ -91,7 +91,7 @@ test("error frames reject as HarnessError", async () => {
       });
     },
   });
-  const client = await JcodeClient.connect({ socketPath: server.socketPath });
+  const client = await BigtClient.connect({ socketPath: server.socketPath });
   await assert.rejects(() => client.attachSession("nope"), (error: unknown) => {
     assert.ok(error instanceof HarnessError);
     assert.equal((error as HarnessError).code, "unknown_session");
@@ -138,7 +138,7 @@ test("run() collects a full turn and auto-approves permissions", async (t) => {
     },
   });
   t.after(() => server.close());
-  const client = await JcodeClient.connect({ socketPath: server.socketPath });
+  const client = await BigtClient.connect({ socketPath: server.socketPath });
   t.after(() => client.close());
   const turn = await client.run("s1", "hi", { autoApprove: true });
   assert.equal(turn.text, "hello world");
@@ -163,7 +163,7 @@ test("run sends mixed images and video on the existing images field", async (t) 
     },
   });
   t.after(() => server.close());
-  const client = await JcodeClient.connect({ socketPath: server.socketPath });
+  const client = await BigtClient.connect({ socketPath: server.socketPath });
   t.after(() => client.close());
   await client.run("s1", "Compare", { images });
   assert.deepEqual(received, images);
@@ -177,7 +177,7 @@ test("softInterrupt preserves images, videos and the legacy text-only wire shape
       send({ v: 1, reply_to: request.id, ev: "ok" });
     },
   });
-  const client = await JcodeClient.connect({ socketPath: server.socketPath });
+  const client = await BigtClient.connect({ socketPath: server.socketPath });
   try {
     const images: MediaAttachment[] = [["image/png", "aW1hZ2U="], ["video/webm", "GkXfow=="]];
     await client.softInterruptWithImages("s1", "look", images, true);
@@ -208,7 +208,7 @@ test("run() preserves cache creation, its TTL breakdown and the effective contex
     },
   });
   t.after(() => server.close());
-  const client = await JcodeClient.connect({ socketPath: server.socketPath });
+  const client = await BigtClient.connect({ socketPath: server.socketPath });
   t.after(() => client.close());
   const turn = await client.run("s1", "hi");
   assert.deepEqual(turn.usage, {
@@ -232,7 +232,7 @@ test("run() replaces usage snapshots and distinguishes missing cache writes from
     },
   });
   t.after(() => server.close());
-  const client = await JcodeClient.connect({ socketPath: server.socketPath });
+  const client = await BigtClient.connect({ socketPath: server.socketPath });
   t.after(() => client.close());
   const latest = { input: 20, output: 6, cacheReadInput: undefined, effectiveBudget: undefined };
   assert.deepEqual((await client.run("s1", "zero")).usage, { ...latest, cacheCreationInput: 0 });
@@ -261,7 +261,7 @@ test("soft interrupt ids: tag, cancel by id, and background result", async () =>
       }
     },
   });
-  const client = await JcodeClient.connect({ socketPath: server.socketPath });
+  const client = await BigtClient.connect({ socketPath: server.socketPath });
   try {
     assert.ok(client.supports("soft_interrupt_ids"));
     await client.softInterruptWithId("s1", "steer", { clientId: "f1" });
@@ -294,7 +294,7 @@ test("backgroundToolResult degrades to moved:false against an older bridge", asy
       send({ v: 1, reply_to: request.id, ev: "ok" });
     },
   });
-  const client = await JcodeClient.connect({ socketPath: server.socketPath });
+  const client = await BigtClient.connect({ socketPath: server.socketPath });
   try {
     assert.deepEqual(await client.backgroundToolResult("s1"), { moved: false });
     await client.backgroundTool("s1");
@@ -314,7 +314,7 @@ test("sendMessage supports context-only options and waits for request completion
       }
     },
   });
-  const client = await JcodeClient.connect({ socketPath: server.socketPath });
+  const client = await BigtClient.connect({ socketPath: server.socketPath });
   await client.sendMessage("s1", "context", {
     noReply: true,
     images: [["image/png", "abc"]],
@@ -335,7 +335,7 @@ test("sendMessage retains the legacy images argument", async () => {
       }
     },
   });
-  const client = await JcodeClient.connect({ socketPath: server.socketPath });
+  const client = await BigtClient.connect({ socketPath: server.socketPath });
   await client.sendMessage("s1", "normal", [["image/jpeg", "xyz"]]);
   assert.deepEqual(received.images, [["image/jpeg", "xyz"]]);
   assert.equal(received.no_reply, undefined);
@@ -353,7 +353,7 @@ test("sendMessage noReply waits for request ok and does not wait for turn events
       }
     },
   });
-  const client = await JcodeClient.connect({ socketPath: server.socketPath });
+  const client = await BigtClient.connect({ socketPath: server.socketPath });
   const seenTurn = new Promise<boolean>((resolve) => {
     const timer = setTimeout(() => resolve(false), 20);
     timer.unref?.();
@@ -376,7 +376,7 @@ test("sendMessage noReply waits for request ok and does not wait for turn events
 
 test("events() buffers while the consumer is busy and filters by session", async () => {
   const server = await startMockHarness();
-  const client = await JcodeClient.connect({ socketPath: server.socketPath });
+  const client = await BigtClient.connect({ socketPath: server.socketPath });
   const stream = client.events("s1");
   const collected: string[] = [];
   const consumer = (async () => {
@@ -401,7 +401,7 @@ test("events() buffers while the consumer is busy and filters by session", async
 
 test("events() return settles a pending next call", async () => {
   const server = await startMockHarness();
-  const client = await JcodeClient.connect({ socketPath: server.socketPath });
+  const client = await BigtClient.connect({ socketPath: server.socketPath });
   const stream = client.events("s1");
   const pending = stream.next();
   await stream.return();
@@ -412,7 +412,7 @@ test("events() return settles a pending next call", async () => {
 
 test("unknown event kinds still surface on the generic channel", async () => {
   const server = await startMockHarness();
-  const client = await JcodeClient.connect({ socketPath: server.socketPath });
+  const client = await BigtClient.connect({ socketPath: server.socketPath });
   const seen = new Promise<any>((resolve) => client.once("event", resolve));
   server.broadcast({ v: 1, ev: "some_future_event", payload: 1 });
   const frame = await seen;
@@ -423,20 +423,20 @@ test("unknown event kinds still surface on the generic channel", async () => {
 
 test("pending requests reject when the connection drops", async () => {
   const server = await startMockHarness();
-  const client = await JcodeClient.connect({ socketPath: server.socketPath });
+  const client = await BigtClient.connect({ socketPath: server.socketPath });
   const pending = client.ping();
   await server.close();
   await assert.rejects(() => pending);
 });
 
 test("a missing bridge socket explains how to start it", async () => {
-  const missing = path.join(os.tmpdir(), `jcode-sdk-absent-${process.pid}.sock`);
+  const missing = path.join(os.tmpdir(), `bigt-sdk-absent-${process.pid}.sock`);
   await assert.rejects(
-    () => JcodeClient.connect({ socketPath: missing }),
+    () => BigtClient.connect({ socketPath: missing }),
     (error: HarnessError) => {
       assert.equal(error.name, "HarnessError");
       assert.equal(error.code, "connect_failed");
-      assert.match(error.message, /jcode api-bridge/);
+      assert.match(error.message, /bigt api-bridge/);
       assert.match(error.message, new RegExp(missing.replace(/[/\\]/g, "\\$&")));
       return true;
     },
@@ -447,11 +447,11 @@ test("a stale socket file reports a dead bridge, not a missing one", async () =>
   // A bridge killed with SIGKILL leaves its socket file behind, so the path
   // exists and dialling gets ECONNREFUSED. "Not found" would send the user
   // looking for a config problem that is not there.
-  const stale = path.join(os.tmpdir(), `jcode-sdk-stale-${process.pid}.sock`);
+  const stale = path.join(os.tmpdir(), `bigt-sdk-stale-${process.pid}.sock`);
   fs.writeFileSync(stale, "");
   try {
     await assert.rejects(
-      () => JcodeClient.connect({ socketPath: stale }),
+      () => BigtClient.connect({ socketPath: stale }),
       (error: HarnessError) => {
         assert.equal(error.code, "connect_failed");
         assert.match(error.message, /stale socket file|not a socket|could not connect/);
@@ -512,7 +512,7 @@ test("GA methods send stable request shapes and map typed replies", async () => 
           reply({ ev: "credential_updated", provider: "gemini", configured: true });
           break;
         case "clear_api_key":
-          reply({ ev: "credential_updated", provider: "jcode", configured: false });
+          reply({ ev: "credential_updated", provider: "bigt", configured: false });
           break;
         case "notify_auth_changed":
           reply({ ev: "ok" });
@@ -551,7 +551,7 @@ test("GA methods send stable request shapes and map typed replies", async () => 
       }
     },
   });
-  const client = await JcodeClient.connect({ socketPath: server.socketPath });
+  const client = await BigtClient.connect({ socketPath: server.socketPath });
   try {
     assert.deepEqual(await client.listSessions({ includeArchived: true }), [
       { session_id: "s1", status: "idle", archived: true },
@@ -566,7 +566,7 @@ test("GA methods send stable request shapes and map typed replies", async () => 
     assert.equal(runtime.routes.length, 2);
 
     await client.setApiKey("gemini-api", "secret");
-    await client.clearApiKey("jcode");
+    await client.clearApiKey("bigt");
     await client.notifyAuthChanged("openai");
     assert.deepEqual(await client.readFile("s1", "src/a.ts", 5), {
       path: "src/a.ts",
@@ -639,7 +639,7 @@ test("globalEvents discovers persisted and newly-created sessions and cleans up 
       }
     },
   });
-  const client = await JcodeClient.connect({ socketPath: server.socketPath });
+  const client = await BigtClient.connect({ socketPath: server.socketPath });
   const stream = client.globalEvents({ discoveryIntervalMs: 10 });
   try {
     const first = await stream.next();
@@ -684,7 +684,7 @@ test("globalEvents aborts a pending consumer and closes every child", async () =
       }
     },
   });
-  const client = await JcodeClient.connect({ socketPath: server.socketPath });
+  const client = await BigtClient.connect({ socketPath: server.socketPath });
   const abort = new AbortController();
   const stream = client.globalEvents({ signal: abort.signal, discoveryIntervalMs: 0 });
   try {
@@ -725,7 +725,7 @@ test("globalEvents fails loudly when its bounded event queue overflows", async (
       }
     },
   });
-  const client = await JcodeClient.connect({ socketPath: server.socketPath });
+  const client = await BigtClient.connect({ socketPath: server.socketPath });
   const stream = client.globalEvents({ discoveryIntervalMs: 0, maxBufferedEvents: 1 });
   try {
     await new Promise((resolve) => setTimeout(resolve, 30));
@@ -743,7 +743,7 @@ test("globalEvents fails loudly when its bounded event queue overflows", async (
 test("globalEvents explicitly rejects custom transports", async () => {
   const server = await startMockHarness();
   const transport = await unixSocketTransport(server.socketPath);
-  const client = await JcodeClient.connect({ transport });
+  const client = await BigtClient.connect({ transport });
   try {
     assert.throws(
       () => client.globalEvents(),
@@ -757,7 +757,7 @@ test("globalEvents explicitly rejects custom transports", async () => {
 
 test("session recovery events are typed, buffered, and filtered by session", async () => {
   const server = await startMockHarness();
-  const client = await JcodeClient.connect({ socketPath: server.socketPath });
+  const client = await BigtClient.connect({ socketPath: server.socketPath });
   const stream = client.events("mine");
   const all = client.events();
   try {
@@ -788,7 +788,7 @@ test("session recovery events are typed, buffered, and filtered by session", asy
 test("sendSystemReminder writes hidden content without waiting for acceptance", async () => {
   const requests: any[] = [];
   const server = await startMockHarness({ onRequest(request) { requests.push(request); } });
-  const client = await JcodeClient.connect({ socketPath: server.socketPath });
+  const client = await BigtClient.connect({ socketPath: server.socketPath });
   try {
     await client.sendSystemReminder("mine", "continue task");
     await waitFor(() => requests.length === 1);
@@ -806,7 +806,7 @@ test("sendSystemReminder writes hidden content without waiting for acceptance", 
 test("sendMessageWithReminder sends visible content with a hidden per-turn reminder", async () => {
   const requests: any[] = [];
   const server = await startMockHarness({ onRequest(request) { requests.push(request); } });
-  const client = await JcodeClient.connect({ socketPath: server.socketPath });
+  const client = await BigtClient.connect({ socketPath: server.socketPath });
   try {
     await client.sendMessageWithReminder("mine", "hello", [], "  be brief  ", { waitForAccept: false });
     await client.sendMessageWithReminder("mine", "plain", [], "   ", { waitForAccept: false });
@@ -833,7 +833,7 @@ test("run retains an abnormal stop without leaking another session's reason", as
       }
     },
   });
-  const client = await JcodeClient.connect({ socketPath: server.socketPath });
+  const client = await BigtClient.connect({ socketPath: server.socketPath });
   try {
     const result = await client.run("s1", "hello");
     assert.equal(result.stopReason, "interrupted");
@@ -853,7 +853,7 @@ test("setContextCap returns effective budget and supports zero/null clearing", a
         max_context_tokens: request.max_context_tokens || null, effective_budget: 90_000 });
     },
   });
-  const client = await JcodeClient.connect({ socketPath: server.socketPath });
+  const client = await BigtClient.connect({ socketPath: server.socketPath });
   try {
     for (const cap of [100_000, 0, null]) assert.equal(await client.setContextCap("s1", cap), 90_000);
     assert.deepEqual(seen, [100_000, 0, null]);

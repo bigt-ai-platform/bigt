@@ -115,7 +115,7 @@ impl EventMapper {
                 "sessionUpdate": "agent_message_chunk",
                 "content": {
                     "type": "text",
-                    "text": format!("\n[Jcode compacted context: {trigger}]\n"),
+                    "text": format!("\n[Bigt compacted context: {trigger}]\n"),
                 }
             })],
             ServerEvent::SessionRenamed { display_title, .. } => vec![json!({
@@ -126,7 +126,7 @@ impl EventMapper {
                 "sessionUpdate": "agent_message_chunk",
                 "content": {
                     "type": "text",
-                    "text": format!("\n[Jcode MCP status: {}]\n", servers.join(", ")),
+                    "text": format!("\n[Bigt MCP status: {}]\n", servers.join(", ")),
                 }
             })],
             ServerEvent::ReasoningDelta { text } => vec![json!({

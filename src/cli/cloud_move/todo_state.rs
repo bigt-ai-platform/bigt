@@ -34,7 +34,7 @@ pub(super) fn install_todo_state(session_id: &str, stage: &Path) -> Result<()> {
 }
 
 pub(super) fn todo_file(session_id: &str) -> Result<PathBuf> {
-    Ok(storage::jcode_dir()?
+    Ok(storage::bigt_dir()?
         .join("todos")
         .join(format!("{session_id}.json")))
 }

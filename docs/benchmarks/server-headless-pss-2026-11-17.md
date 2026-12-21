@@ -10,7 +10,7 @@ Across three paired runs, server PSS after two tool turns and 15 seconds idle fe
 
 ## Method
 
-Use `scripts/profile_server_memory.py` with isolated auth copies, JCODE_HOME, runtime directory, TMPDIR and server socket. Each run starts a fresh server with no TUI, creates exactly one headless agent, and samples only that server PID using Linux smaps_rollup. Full smaps, allocator statistics, session population and build metadata are retained. Credentials and private runtime directories are removed on exit.
+Use `scripts/profile_server_memory.py` with isolated auth copies, BIGT_HOME, runtime directory, TMPDIR and server socket. Each run starts a fresh server with no TUI, creates exactly one headless agent, and samples only that server PID using Linux smaps_rollup. Full smaps, allocator statistics, session population and build metadata are retained. Credentials and private runtime directories are removed on exit.
 
 The paired workload used model `gpt-6.1-sol`, two successful turns reading the first 20 lines of README.md through the read tool, then 15 seconds idle. No swarm was requested. Explicit allocator purge is a separate final stage and is not included in the headline result.
 
@@ -51,7 +51,7 @@ Validation: 13 Rust pricing tests, 9 Python profiler tests, hosted check/build a
 
 ```bash
 python3 scripts/profile_server_memory.py \
-  --binary /absolute/path/to/jcode --cwd /home/jeremy/jcode \
+  --binary /absolute/path/to/bigt --cwd /home/jeremy/bigt \
   --model gpt-6.1-sol --turns 2 --settle-seconds 15 \
   --require-pricing-refresh \
   --prompt 'Use the read tool to read the first 20 lines of README.md, then reply with its title only. Do not use swarm or modify any files.' \
@@ -60,7 +60,7 @@ python3 scripts/profile_server_memory.py \
 
 For the watchdog control, use `--turns 0 --settle-seconds 130 --require-pricing-refresh`. For sampled heaps, build with jemalloc profiling and add `--heap-profile`; do not compare its absolute PSS directly with the system-allocator runs.
 
-Local artifacts are under `/home/jeremy/.jcode/scratch/`: `server-pss-before`, `server-pss-after`, their `-2`/`-3` repetitions, and `server-pss-before-watchdog` / `server-pss-after-watchdog`. Sampled attribution is in `pricing-before-allocation-attribution.txt` and `headless-profile-vsie7v99`.
+Local artifacts are under `/home/jeremy/.bigt/scratch/`: `server-pss-before`, `server-pss-after`, their `-2`/`-3` repetitions, and `server-pss-before-watchdog` / `server-pss-after-watchdog`. Sampled attribution is in `pricing-before-allocation-attribution.txt` and `headless-profile-vsie7v99`.
 
 Pinned system binary SHA256:
 

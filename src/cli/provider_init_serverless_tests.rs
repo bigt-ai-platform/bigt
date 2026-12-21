@@ -11,16 +11,16 @@ impl ServerlessTestEnv {
             crate::serverless_client::SERVERLESS_PROVIDER_ENV,
             crate::serverless_client::SERVERLESS_TENANT_ENV,
             crate::serverless_client::SERVERLESS_VAULT_KEYS_ENV,
-            "JCODE_DEFERRED_AUTH_BOOTSTRAP",
-            "JCODE_NON_INTERACTIVE",
+            "BIGT_DEFERRED_AUTH_BOOTSTRAP",
+            "BIGT_NON_INTERACTIVE",
             "COPILOT_GITHUB_TOKEN",
-            "JCODE_COPILOT_ALLOW_GH_AUTH_TOKEN",
+            "BIGT_COPILOT_ALLOW_GH_AUTH_TOKEN",
             "GITHUB_TOKEN",
             "GH_TOKEN",
         ];
         let saved = keys
             .into_iter()
-            .map(|key| (key, jcode_env::var_os(key)))
+            .map(|key| (key, bigt_env::var_os(key)))
             .collect();
         for key in keys {
             crate::env::remove_var(key);
@@ -62,7 +62,7 @@ async fn serverless_run_and_serve_use_gateway_without_local_initialization() {
         crate::serverless_client::SERVERLESS_URL_ENV,
         "http://127.0.0.1:1",
     );
-    crate::env::set_var("JCODE_RUNTIME_PROVIDER", "openai");
+    crate::env::set_var("BIGT_RUNTIME_PROVIDER", "openai");
     for choice in [
         ProviderChoice::Openai,
         ProviderChoice::Claude,
@@ -89,7 +89,7 @@ async fn serverless_explicit_default_is_a_model_pin_even_on_the_same_route() {
     crate::env::set_var(SERVERLESS_URL_ENV, "http://127.0.0.1:1");
     crate::env::set_var(SERVERLESS_PROVIDER_ENV, "openai");
     crate::env::set_var(SERVERLESS_VAULT_KEYS_ENV, "openai:work,openai-api");
-    for model in [None, Some(jcode_provider_core::DEFAULT_OPENAI_MODEL)] {
+    for model in [None, Some(bigt_provider_core::DEFAULT_OPENAI_MODEL)] {
         let run = init_provider_for_run(&ProviderChoice::Auto, model, false)
             .await
             .unwrap();
@@ -97,7 +97,7 @@ async fn serverless_explicit_default_is_a_model_pin_even_on_the_same_route() {
             .await
             .unwrap();
         for provider in [run, serve] {
-            assert_eq!(provider.model(), jcode_provider_core::DEFAULT_OPENAI_MODEL);
+            assert_eq!(provider.model(), bigt_provider_core::DEFAULT_OPENAI_MODEL);
             assert_eq!(provider.oauth_account_label().as_deref(), Some("work"));
             assert_eq!(provider.automatic_model_fallback(), model.is_none());
         }
@@ -122,8 +122,8 @@ async fn serverless_worker_defers_login_but_not_missing_runtime_turns() -> Resul
         "test-tenant:worker:9999999999.synthetic",
     );
     crate::env::set_var(SERVERLESS_PROVIDER_ENV, "worker");
-    crate::env::set_var("JCODE_NON_INTERACTIVE", "1");
-    crate::env::set_var("JCODE_DEFERRED_AUTH_BOOTSTRAP", "1");
+    crate::env::set_var("BIGT_NON_INTERACTIVE", "1");
+    crate::env::set_var("BIGT_DEFERRED_AUTH_BOOTSTRAP", "1");
 
     // A saved vault pin must not displace the worker transport, even after /model.
     let mut config = crate::config::Config::default();
@@ -149,7 +149,7 @@ async fn serverless_worker_defers_login_but_not_missing_runtime_turns() -> Resul
     );
 
     // Enable a keyless local profile and retry on this same daemon session.
-    crate::env::set_var("JCODE_OPENAI_COMPAT_LOCAL_ENABLED", "1");
+    crate::env::set_var("BIGT_OPENAI_COMPAT_LOCAL_ENABLED", "1");
     session.on_auth_changed();
     session.set_model("ollama:llama3.2")?;
     assert_eq!(session.model(), "llama3.2");
@@ -191,13 +191,10 @@ async fn serverless_worker_wraps_auto_gemini_and_explicit_local_inference() {
         assert_eq!(provider.name(), "serverless");
         assert!(provider.owns_agent_loop());
     }
+    assert_eq!(bigt_env::var(SERVERLESS_RUNTIME_ENV).unwrap(), "serverless");
+    assert_eq!(bigt_env::var(SERVERLESS_PROVIDER_ENV).unwrap(), "worker");
     assert_eq!(
-        jcode_env::var(SERVERLESS_RUNTIME_ENV).unwrap(),
-        "serverless"
-    );
-    assert_eq!(jcode_env::var(SERVERLESS_PROVIDER_ENV).unwrap(), "worker");
-    assert_eq!(
-        jcode_env::var(SERVERLESS_GRANT_ENV).unwrap(),
+        bigt_env::var(SERVERLESS_GRANT_ENV).unwrap(),
         "synthetic-test-grant"
     );
 }

@@ -1,8 +1,8 @@
-// Jcode macOS notification helper.
+// Bigt macOS notification helper.
 //
 // Why this exists: a notification posted with `osascript -e 'display
 // notification ...'` is owned by Script Editor, so clicking the banner
-// activates Script Editor instead of the terminal running the jcode session.
+// activates Script Editor instead of the terminal running the bigt session.
 // Wrapping it in `tell application id "<terminal>"` does not help for
 // terminals without an AppleScript dictionary (Ghostty, kitty, ...), because
 // osascript still posts it. The only reliable fix is a real app bundle that
@@ -51,7 +51,7 @@ final class Delegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterD
                 log("authorization error: \(error.localizedDescription)")
             }
             guard granted else {
-                log("authorization denied; enable Jcode in System Settings > Notifications")
+                log("authorization denied; enable Bigt in System Settings > Notifications")
                 DispatchQueue.main.async { exit(2) }
                 return
             }
@@ -139,7 +139,7 @@ final class Delegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterD
 
 func log(_ message: String) {
     append("[\(ISO8601DateFormatter().string(from: Date()))] \(message)\n",
-           to: NSString(string: "~/.jcode/logs/macos-notifier.log").expandingTildeInPath)
+           to: NSString(string: "~/.bigt/logs/macos-notifier.log").expandingTildeInPath)
 }
 
 func append(_ line: String, to path: String) {

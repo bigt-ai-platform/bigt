@@ -4,7 +4,7 @@
 # Published alpha.19 predates that support, despite sharing the version label
 # with newer source builds. Unsupported clients must fail, never build locally.
 # Shared by stable releases (release.yml) and previews (preview.yml).
-# Usage: JCODE_BUILD_SEMVER=vX.Y.Z|v1.0.0-preview.N bash scripts/build_preview_linux_hosted.sh TARGET
+# Usage: BIGT_BUILD_SEMVER=vX.Y.Z|v1.0.0-preview.N bash scripts/build_preview_linux_hosted.sh TARGET
 set -euo pipefail
 
 fail() { printf 'error: %s\n' "$*" >&2; exit 1; }
@@ -16,7 +16,7 @@ case "$target" in
   *) fail "unsupported hosted preview target: $target" ;;
 esac
 [[ $(uname -s) == Linux ]] || fail 'hosted Linux preview compilation requires a Linux caller'
-[[ -n ${JCODE_BUILD_SEMVER:-} ]] || fail 'JCODE_BUILD_SEMVER must identify the preview version'
+[[ -n ${BIGT_BUILD_SEMVER:-} ]] || fail 'BIGT_BUILD_SEMVER must identify the preview version'
 # Global flags can override target-only TLS or bring a development linker into
 # a cross build. Refuse rather than silently dropping caller requirements.
 [[ -z ${RUSTFLAGS:-} && -z ${CARGO_ENCODED_RUSTFLAGS:-} ]] || fail 'global Rust flags are unsupported, use target-specific configuration'
@@ -31,7 +31,7 @@ done
 python3 - <<'PY'
 import os
 import re
-value = os.environ['JCODE_BUILD_SEMVER']
+value = os.environ['BIGT_BUILD_SEMVER']
 # Stable releases (vMAJOR.MINOR.PATCH) share this hosted build path.
 core = r'(?:0|[1-9][0-9]{0,8})'
 stable = rf'v{core}\.{core}\.{core}'
@@ -46,16 +46,16 @@ cd "$repo_root"
 
 # .git is not mirrored to the tenant host. Snapshot real source metadata before
 # dispatch, including dirty state, rather than embedding unknown or stale values.
-JCODE_BUILD_GIT_HASH=$(git rev-parse --short HEAD)
-JCODE_BUILD_GIT_DATE=$(git log -1 --format=%ci)
-JCODE_BUILD_GIT_TAG=$(git describe --tags --always)
-JCODE_BUILD_CHANGELOG_RAW=$(git log -700 --format='%h|%ct|%D|%s')
-export JCODE_BUILD_GIT_HASH JCODE_BUILD_GIT_DATE JCODE_BUILD_GIT_TAG JCODE_BUILD_CHANGELOG_RAW
-JCODE_BUILD_GIT_DIRTY=false
+BIGT_BUILD_GIT_HASH=$(git rev-parse --short HEAD)
+BIGT_BUILD_GIT_DATE=$(git log -1 --format=%ci)
+BIGT_BUILD_GIT_TAG=$(git describe --tags --always)
+BIGT_BUILD_CHANGELOG_RAW=$(git log -700 --format='%h|%ct|%D|%s')
+export BIGT_BUILD_GIT_HASH BIGT_BUILD_GIT_DATE BIGT_BUILD_GIT_TAG BIGT_BUILD_CHANGELOG_RAW
+BIGT_BUILD_GIT_DIRTY=false
 git_status=$(git status --porcelain)
-[[ -z $git_status ]] || JCODE_BUILD_GIT_DIRTY=true
-export JCODE_BUILD_GIT_DIRTY
-export JCODE_RELEASE_BUILD=1 JCODE_CI_BUILD=1
+[[ -z $git_status ]] || BIGT_BUILD_GIT_DIRTY=true
+export BIGT_BUILD_GIT_DIRTY
+export BIGT_RELEASE_BUILD=1 BIGT_CI_BUILD=1
 export CARGO_BUILD_RUSTC_WRAPPER=''
 export CARGO_PROFILE_RELEASE_OPT_LEVEL=3 CARGO_INCREMENTAL=0
 export JUSTRUST_REMOTE_REQUIRED=1 JUSTRUST_TOOLCHAIN_REQUIRED=1
@@ -74,12 +74,12 @@ if [[ $target == aarch64-unknown-linux-gnu ]]; then
   export RUSTUP_TOOLCHAIN=nightly-2026-10-08
 fi
 # Select hosted explicitly, never a legacy account-owned AWS backend. Credentials
-# come from JCODE_API_KEY (CI) or the existing tenant login. No key provisioning,
+# come from BIGT_API_KEY (CI) or the existing tenant login. No key provisioning,
 # allowance changes, or billing exemptions occur here.
 justrust remote use hosted
-args=(--remote --locked --release --target "$target" -p jcode --bin jcode --features linux-compat-vendored-openssl)
+args=(--remote --locked --release --target "$target" -p bigt --bin bigt --features linux-compat-vendored-openssl)
 if [[ $target == x86_64-unknown-linux-gnu ]]; then
-  args=(--remote --locked --release --target "$target.2.17" -p jcode --bin jcode --features linux-compat-vendored-openssl)
+  args=(--remote --locked --release --target "$target.2.17" -p bigt --bin bigt --features linux-compat-vendored-openssl)
   justrust zigbuild "${args[@]}"
 else
   # Managed ARM setup validates/resolves Cargo target flags and injects target-
@@ -87,7 +87,7 @@ else
   export CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_RUSTFLAGS="${CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_RUSTFLAGS:+${CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_RUSTFLAGS} }-Ztls-model=emulated"
   justrust build "${args[@]}" -Zbuild-std=std,panic_abort
 fi
-artifact="target/$target/release/jcode"
+artifact="target/$target/release/bigt"
 [[ -x $artifact ]] || fail "hosted build did not return an executable: $artifact"
 
 # The client validates downloaded artifacts too. Independently gate the exact

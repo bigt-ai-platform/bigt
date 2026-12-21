@@ -22,7 +22,7 @@ from selfdev_release_highlights import bullets
 ORIGIN = f'https://github.com/{REPO}.git'
 MASTER = 'refs/heads/master'
 VERSION = re.compile(r'v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)')
-DEFAULT_ROOT = Path(os.environ.get('JCODE_HOME', Path.home() / '.jcode')) / 'patch-releases'
+DEFAULT_ROOT = Path(os.environ.get('BIGT_HOME', Path.home() / '.bigt')) / 'patch-releases'
 
 
 def require(ok, message):
@@ -116,12 +116,12 @@ def prepare(tree, event, source, last, tag):
     before = tomllib.loads(lock.read_text())
     for path, prefix in ((manifest, r'\[package\]\n'), (lock, r'\[\[package\]\]\n')):
         # Limit the edit to the root package, not one of its dependencies.
-        pattern = rf'(?m)^({prefix}name = "jcode"\nversion = "){re.escape(last[1:])}"$'
+        pattern = rf'(?m)^({prefix}name = "bigt"\nversion = "){re.escape(last[1:])}"$'
         text, count = re.subn(pattern, rf'\g<1>{tag[1:]}"', path.read_text())
-        require(count == 1, f'Unexpected jcode version in {path.name}')
+        require(count == 1, f'Unexpected bigt version in {path.name}')
         path.write_text(text)
-    packages = [p for p in before['package'] if p['name'] == 'jcode']
-    require(len(packages) == 1, 'Ambiguous jcode lockfile package')
+    packages = [p for p in before['package'] if p['name'] == 'bigt']
+    require(len(packages) == 1, 'Ambiguous bigt lockfile package')
     packages[0]['version'] = tag[1:]
     require(tomllib.loads(lock.read_text()) == before, 'Unexpected dependency changes')
 
@@ -141,7 +141,7 @@ def prepare(tree, event, source, last, tag):
         out.write(json.dumps(body, ensure_ascii=False, indent=2) + '\n')
     git(tree, 'add', '--', manifest, lock, index, notes)
     git(tree, 'commit', '-qm', f'Release {tag}', '-m',
-        f'Jcode-Patch-Event: {event["id"]}\nJcode-Patch-Source: {source}')
+        f'Bigt-Patch-Event: {event["id"]}\nBigt-Patch-Source: {source}')
     return git(tree, 'rev-parse', 'HEAD')
 
 
@@ -195,7 +195,7 @@ def process(root, repo, head, event, status, source):
     version(tag)
     metadata = status['metadata']
     require(status['source'] == source and contains(repo, source, metadata)
-            and f'Jcode-Patch-Event: {event["id"]}' in git(repo, 'show', '-s', '--format=%B', metadata).splitlines(),
+            and f'Bigt-Patch-Event: {event["id"]}' in git(repo, 'show', '-s', '--format=%B', metadata).splitlines(),
             'Event does not match prepared metadata')
     if not contains(repo, metadata, head):
         require(not status.get('pushed'), 'Published metadata missing from master. Refusing to rewrite it')

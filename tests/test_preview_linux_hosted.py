@@ -18,7 +18,7 @@ ARM = "aarch64-unknown-linux-gnu"
 
 class HostedLinuxPreviewTests(unittest.TestCase):
     def setUp(self):
-        self.temp = tempfile.TemporaryDirectory(prefix="jcode-hosted-preview-test-")
+        self.temp = tempfile.TemporaryDirectory(prefix="bigt-hosted-preview-test-")
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
         (self.root / "scripts").mkdir()
@@ -26,9 +26,9 @@ class HostedLinuxPreviewTests(unittest.TestCase):
         self.bin = self.root / "bin"
         self.bin.mkdir()
         self.env = {key: value for key, value in os.environ.items()
-                    if not key.startswith(("CARGO_", "JUSTRUST_", "JCODE_", "RUST"))}
+                    if not key.startswith(("CARGO_", "JUSTRUST_", "BIGT_", "RUST"))}
         self.env.update(PATH=f"{self.bin}:{os.environ['PATH']}",
-                        JCODE_BUILD_SEMVER="v1.0.0-preview.42", RECORD=str(self.root / "record"))
+                        BIGT_BUILD_SEMVER="v1.0.0-preview.42", RECORD=str(self.root / "record"))
         self.install("uname", "#!/bin/sh\nprintf 'Linux\\n'\n")
         self.command("git", "init", "-q")
         (self.root / ".gitignore").write_text("/bin/\n/record\n/target/\n")
@@ -52,7 +52,7 @@ if os.environ.get('BUILD_FAILURE'):
 if os.environ.get('NO_ARTIFACT'):
     sys.exit(0)
 target = sys.argv[sys.argv.index('--target') + 1].removesuffix('.2.17')
-artifact = pathlib.Path('target') / target / 'release/jcode'
+artifact = pathlib.Path('target') / target / 'release/bigt'
 artifact.parent.mkdir(parents=True, exist_ok=True)
 header = bytearray(64)
 header[:7] = b'\x7fELF\x02\x01\x01'
@@ -134,23 +134,23 @@ else:
 
     def test_portable_x86_command_and_release_metadata(self):
         result = self.run_script(JUSTRUST_TOOLCHAIN="system", CARGO_PROFILE_RELEASE_OPT_LEVEL="1",
-                                 JCODE_BUILD_GIT_HASH="stale", JCODE_BUILD_GIT_DIRTY="true")
+                                 BIGT_BUILD_GIT_HASH="stale", BIGT_BUILD_GIT_DIRTY="true")
         self.assertEqual(result.returncode, 0, result.stderr)
         backend, build = self.records()
         self.assertEqual(backend["args"], ["remote", "use", "hosted"])
         self.assertEqual(build["args"], ["zigbuild", "--remote", "--locked", "--release", "--target",
-                                       X86 + ".2.17", "-p", "jcode", "--bin", "jcode", "--features",
+                                       X86 + ".2.17", "-p", "bigt", "--bin", "bigt", "--features",
                                        "linux-compat-vendored-openssl"])
         expected = {"JUSTRUST_REMOTE_REQUIRED": "1", "JUSTRUST_TOOLCHAIN_REQUIRED": "1",
                     "JUSTRUST_TOOLCHAIN": "1.99.0", "CARGO_PROFILE_RELEASE_OPT_LEVEL": "3",
                     "CARGO_INCREMENTAL": "0", "CARGO_BUILD_RUSTC_WRAPPER": "",
-                    "JCODE_RELEASE_BUILD": "1", "JCODE_BUILD_SEMVER": "v1.0.0-preview.42",
-                    "JCODE_BUILD_GIT_DIRTY": "false"}
+                    "BIGT_RELEASE_BUILD": "1", "BIGT_BUILD_SEMVER": "v1.0.0-preview.42",
+                    "BIGT_BUILD_GIT_DIRTY": "false"}
         for key, value in expected.items():
             self.assertEqual(build["env"][key], value, key)
-        self.assertEqual(build["env"]["JCODE_BUILD_GIT_HASH"], self.command("git", "rev-parse", "--short", "HEAD"))
-        self.assertIn("fixture source", build["env"]["JCODE_BUILD_CHANGELOG_RAW"])
-        self.assertTrue(build["env"]["JCODE_BUILD_GIT_DATE"])
+        self.assertEqual(build["env"]["BIGT_BUILD_GIT_HASH"], self.command("git", "rev-parse", "--short", "HEAD"))
+        self.assertIn("fixture source", build["env"]["BIGT_BUILD_CHANGELOG_RAW"])
+        self.assertTrue(build["env"]["BIGT_BUILD_GIT_DATE"])
         self.assertIn("GLIBC max 2.17", result.stdout)
         self.assertNotIn("--no-default-features", build["args"])
         self.assertNotIn("RUSTUP_TOOLCHAIN", build["env"])
@@ -158,12 +158,12 @@ else:
 
     def test_selfdev_identity_forwarded_only_with_valid_run_number(self):
         for suffix in ['0', '01', '18446744073709551616', '4-dev']:
-            self.assertNotEqual(self.run_script(JCODE_BUILD_SEMVER=f'v1.2.3-selfdev.{suffix}').returncode, 0)
+            self.assertNotEqual(self.run_script(BIGT_BUILD_SEMVER=f'v1.2.3-selfdev.{suffix}').returncode, 0)
         self.assertEqual(self.records(), [])
         version = 'v1.2.3-selfdev.444827'
-        result = self.run_script(JCODE_BUILD_SEMVER=version)
+        result = self.run_script(BIGT_BUILD_SEMVER=version)
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(self.records()[-1]['env']['JCODE_BUILD_SEMVER'], version)
+        self.assertEqual(self.records()[-1]['env']['BIGT_BUILD_SEMVER'], version)
 
     def test_arm_rebuilds_std_with_target_only_tls(self):
         result = self.run_script(ARM, RUSTFLAGS="", CARGO_ENCODED_RUSTFLAGS="",
@@ -211,21 +211,21 @@ else:
         (self.root / "untracked.txt").write_text("dirty")
         result = self.run_script()
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(self.records()[-1]["env"]["JCODE_BUILD_GIT_DIRTY"], "true")
+        self.assertEqual(self.records()[-1]["env"]["BIGT_BUILD_GIT_DIRTY"], "true")
 
     def test_stable_release_semver_is_accepted(self):
         for value in ("v1.0.1", "v2.13.0", "v0.99.1"):
             with self.subTest(value=value):
-                result = self.run_script(JCODE_BUILD_SEMVER=value)
+                result = self.run_script(BIGT_BUILD_SEMVER=value)
                 self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_invalid_inputs_fail_before_hosted_dispatch(self):
-        for key, value in [("JCODE_BUILD_SEMVER", ""), ("JCODE_BUILD_SEMVER", "v1.0.0-preview.0"),
-                           ("JCODE_BUILD_SEMVER", "v1.0.0-preview.01"),
-                           ("JCODE_BUILD_SEMVER", "v1.0.0-preview.18446744073709551616"),
-                           ("JCODE_BUILD_SEMVER", "v1.1.0-preview.2"),
-                           ("JCODE_BUILD_SEMVER", "v1.0"), ("JCODE_BUILD_SEMVER", "v01.0.1"),
-                           ("JCODE_BUILD_SEMVER", "1.0.1"), ("JCODE_BUILD_SEMVER", "v1.0.1-rc.1"),
+        for key, value in [("BIGT_BUILD_SEMVER", ""), ("BIGT_BUILD_SEMVER", "v1.0.0-preview.0"),
+                           ("BIGT_BUILD_SEMVER", "v1.0.0-preview.01"),
+                           ("BIGT_BUILD_SEMVER", "v1.0.0-preview.18446744073709551616"),
+                           ("BIGT_BUILD_SEMVER", "v1.1.0-preview.2"),
+                           ("BIGT_BUILD_SEMVER", "v1.0"), ("BIGT_BUILD_SEMVER", "v01.0.1"),
+                           ("BIGT_BUILD_SEMVER", "1.0.1"), ("BIGT_BUILD_SEMVER", "v1.0.1-rc.1"),
                            ("RUSTFLAGS", "-Ztls-model=emulated"),
                            ("CARGO_ENCODED_RUSTFLAGS", "-Clinker=mold"), ("RUSTC_BOOTSTRAP", "1"),
                            ("CARGO_TARGET_DIR", "other"), ("CARGO_BUILD_TARGET_DIR", "other"),

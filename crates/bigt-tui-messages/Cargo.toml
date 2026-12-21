@@ -1,0 +1,18 @@
+[package]
+name = "bigt-tui-messages"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+bigt-logging = { path = "../bigt-logging" }
+bigt-config-types = { path = "../bigt-config-types" }
+bigt-message-types = { path = "../bigt-message-types" }
+bigt-session-types = { path = "../bigt-session-types" }
+bigt-tui-markdown = { path = "../bigt-tui-markdown" }
+ratatui = "0.30"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[lints]
+workspace = true

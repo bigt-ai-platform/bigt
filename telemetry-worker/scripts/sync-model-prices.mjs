@@ -4,7 +4,7 @@
 // Why this exists: the telemetry DB records per-session token counts and the
 // model/provider labels, but no prices, so the dashboards could only show raw
 // token volume. This script pulls the free models.dev catalog (no auth, same
-// source the CLI uses in crates/jcode-base/src/model_pricing.rs) and writes one
+// source the CLI uses in crates/bigt-base/src/model_pricing.rs) and writes one
 // row per model label actually observed in telemetry, so the token-value
 // dashboard can price each model at its own rate instead of applying one
 // blended guess to everything.
@@ -26,7 +26,7 @@ import { buildModelPriceReport, COVERAGE_SQL } from "./model-price-report.mjs";
 import {
   CATALOG_URL, PRICE_UPSERT_GUARD_SQL, buildPriceIndex, observedLabelsSql, usageLabelsSql, resolvePriceRows,
 } from "../src/model-pricing.js";
-const DB = "jcode-telemetry";
+const DB = "bigt-telemetry";
 
 // D1 sheds load with error 7429 when its ten-second resource window is full,
 // which is routine while a dashboard recompute is running. Every statement

@@ -8,14 +8,14 @@ pub(super) fn resolve_resume_arg(args: &mut Args) -> Result<()> {
                 args.resume = Some(full_id);
             }
             Err(e) => {
-                match resume_resolution_failure_action(&resume_id, |key| jcode_env::var_os(key)) {
+                match resume_resolution_failure_action(&resume_id, |key| bigt_env::var_os(key)) {
                     // During a reload/update/restart handoff the client re-execs
-                    // itself with `--resume <id>` and `JCODE_RESUMING=1`. In the
+                    // itself with `--resume <id>` and `BIGT_RESUMING=1`. In the
                     // client/server architecture the shared server is the authority
                     // for session lifecycle, so an id that is not in the local store
                     // can still be valid server-side. Hard-exiting here dumped the
                     // user back to a shell with "No session found matching ...",
-                    // making jcode unusable after an auto-update (issue #328).
+                    // making bigt unusable after an auto-update (issue #328).
                     // Instead, keep the raw id and let the remote connection resolve
                     // it; if the server cannot find it either, the TUI surfaces a
                     // recoverable message and falls back to a fresh session rather
@@ -30,7 +30,7 @@ pub(super) fn resolve_resume_arg(args: &mut Args) -> Result<()> {
                     ResumeResolutionFailureAction::Exit => {
                         eprintln!("Error: {}", e);
                         if !output::quiet_enabled() {
-                            eprintln!("\nUse `jcode --resume` to list available sessions.");
+                            eprintln!("\nUse `bigt --resume` to list available sessions.");
                         }
                         std::process::exit(1);
                     }
@@ -60,7 +60,7 @@ pub(super) fn resume_resolution_failure_action<F, V>(
 where
     F: Fn(&str) -> Option<V>,
 {
-    if var_os("JCODE_RESUMING").is_some() {
+    if var_os("BIGT_RESUMING").is_some() {
         ResumeResolutionFailureAction::DeferToServer
     } else {
         ResumeResolutionFailureAction::Exit

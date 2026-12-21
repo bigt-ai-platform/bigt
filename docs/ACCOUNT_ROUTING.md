@@ -64,7 +64,7 @@ profile endpoint at startup. At most two requests run concurrently. Each account
 is attempted no more than once per fifteen minutes per process, including failed
 attempts, and no network request blocks startup routing or rendering.
 
-Preferences are stored in `~/.jcode/account-pool.json`. Its optional `priorities`
+Preferences are stored in `~/.bigt/account-pool.json`. Its optional `priorities`
 object maps account keys such as `openai:openai-fox` or `openai-api` to zero-based
 priority values. Older files without this object continue to load.
 
@@ -82,11 +82,11 @@ available funds, or a ChatGPT subscription quota. Check OpenAI Platform's
 Billing overview for prepaid funds.
 
 Keep your regular `OPENAI_API_KEY` configured as usual. To opt in, put these
-settings in the local `~/.config/jcode/openai-admin.env` file (owner-only,
+settings in the local `~/.config/bigt/openai-admin.env` file (owner-only,
 mode `0600`). Environment variables with the same names take precedence.
 
 ```dotenv
-JCODE_OPENAI_API_KEY_ID=key_...
+BIGT_OPENAI_API_KEY_ID=key_...
 OPENAI_PROJECT_ID=proj_...
 OPENAI_ADMIN_API_KEY=<admin credential>
 ```
@@ -94,7 +94,7 @@ OPENAI_ADMIN_API_KEY=<admin credential>
 Use the project's key **ID**, not its secret, on the first line. The admin
 credential is privileged. Keep it out of source control, router exports and
 chat. It must be able to read project key metadata and organization costs.
-Remove `JCODE_OPENAI_API_KEY_ID` to disable the feature.
+Remove `BIGT_OPENAI_API_KEY_ID` to disable the feature.
 
 The local TUI checks the key's ID and redacted value against your configured
 key and refreshes about every five minutes while the row is eligible. It omits

@@ -81,7 +81,7 @@ run_gate "warning budget" bash scripts/check_warning_budget.sh
 run_ratchet "oversized-file ratchet" check_code_size_budget.py
 run_ratchet "oversized-test ratchet" check_test_size_budget.py
 run_ratchet "panic-prone usage ratchet" check_panic_budget.py
-run_ratchet "unsafe-outside-jcode-sys ratchet" check_unsafe_budget.py
+run_ratchet "unsafe-outside-bigt-sys ratchet" check_unsafe_budget.py
 run_ratchet "swallowed-error usage ratchet" check_swallowed_error_budget.py
 run_gate "crate dependency boundaries" python3 scripts/check_dependency_boundaries.py
 run_gate "wildcard re-export ratchet" python3 scripts/check_wildcard_reexport_budget.py
@@ -93,7 +93,7 @@ run_gate "wildcard re-export ratchet" python3 scripts/check_wildcard_reexport_bu
 # invariant that nobody could see by reading one screen's code, so this gate is
 # cheap insurance against the whole class.
 run_gate "onboarding state-space invariants" \
-    cargo test --profile selfdev -p jcode-tui -j "$JOBS" onboarding_graph::
+    cargo test --profile selfdev -p bigt-tui -j "$JOBS" onboarding_graph::
 
 if $SKIP_SLOW; then
     :

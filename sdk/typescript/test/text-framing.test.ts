@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { JcodeClient } from "../dist/index.js";
+import { BigtClient } from "../dist/index.js";
 import { startMockHarness } from "./mock-harness.ts";
 
 type Event = { ev: string; [key: string]: unknown };
@@ -14,7 +14,7 @@ async function runFrames(events: Event[]) {
       send({ v: 1, ev: "turn_done", session_id: "s1" });
     },
   });
-  const client = await JcodeClient.connect({ socketPath: server.socketPath });
+  const client = await BigtClient.connect({ socketPath: server.socketPath });
   try {
     return await client.run("s1", "investigate");
   } finally {
@@ -130,7 +130,7 @@ test("runStructured validates the final framed message rather than narration", a
       send({ v: 1, ev: "turn_done", session_id: "s1" });
     },
   });
-  const client = await JcodeClient.connect({ socketPath: server.socketPath });
+  const client = await BigtClient.connect({ socketPath: server.socketPath });
   try {
     const result = await client.runStructured("s1", "Check", {
       schema: { type: "object", properties: { ok: { type: "boolean" } }, required: ["ok"] },

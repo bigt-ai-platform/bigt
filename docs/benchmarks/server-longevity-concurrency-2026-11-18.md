@@ -17,14 +17,14 @@ fully explained long-term plateau.
 
 ## Fixture and isolation
 
-All fixture files live below `/home/jeremy/.jcode/scratch/ram-fork/broader-*`.
+All fixture files live below `/home/jeremy/.bigt/scratch/ram-fork/broader-*`.
 Each invocation creates a new directory, refuses to reuse an existing one, and
 launches a private daemon with all of the following:
 
-- `JCODE_HOME=<work>/home`, `JCODE_TEST_SESSION=1`.
-- `JCODE_RUNTIME_DIR=<work>/run` and an explicit private main/debug socket pair.
+- `BIGT_HOME=<work>/home`, `BIGT_TEST_SESSION=1`.
+- `BIGT_RUNTIME_DIR=<work>/run` and an explicit private main/debug socket pair.
 - `TMPDIR=<work>/tmp`, to isolate the background-task registry too.
-- `JCODE_TEMP_SERVER=1`, private owner PID, telemetry disabled, memory feature
+- `BIGT_TEMP_SERVER=1`, private owner PID, telemetry disabled, memory feature
   disabled, tool profile `none`, and no update/self-development launch.
 - A loopback HTTP fake native Responses provider, dummy API key, and an explicitly
   local provider base URL. No remote inference is used.
@@ -56,7 +56,7 @@ standard library, Linux `/proc`, `ss`, the pinned binary, and the existing synth
 scratch artifacts, not committed runtime or test-suite changes.
 
 ```bash
-cd /home/jeremy/.jcode/scratch/ram-fork
+cd /home/jeremy/.bigt/scratch/ram-fork
 python3 broader-runtime-probe.py broader-longevity128-final-20261118 \
   --sessions 1 --waves 128 --seed-kib 1024 --disconnect-waits 0,5,35,70
 python3 broader-runtime-probe.py broader-concurrent32-final-20261118 \
@@ -200,9 +200,9 @@ A concrete growing owner is the server's debug/swarm event-history deque. The
 final 32-session run retained 608 events, estimated at 199,058 bytes, after
 all live sessions disappeared. This is an intentional diagnostic owner, not a
 retained 32 MiB tool transcript.
-`crates/jcode-app-core/src/server/swarm_event_history.rs` pushes an event and pops
+`crates/bigt-app-core/src/server/swarm_event_history.rs` pushes an event and pops
 the oldest when exceeding `MAX_EVENT_HISTORY`, which is 5,000 in
-`crates/jcode-app-core/src/server/state.rs`. Thus the observed count growth has a
+`crates/bigt-app-core/src/server/state.rs`. Thus the observed count growth has a
 source-level count bound. This test does not establish a byte bound for arbitrary
 notification/file-detail strings,
 and does not justify changing diagnostic retention without a separate workload.
@@ -225,7 +225,7 @@ silently treated as transcript leakage or proof of leak freedom.
 1. The smoke test and an initial repeated-turn run did not set `TMPDIR`. Although
    homes and sockets were private, the daemon reported 1,576 global background
    task records, totaling 1,148,593 serialized bytes. They are not final evidence.
-   The fixture now isolates `std::env::temp_dir()/jcode-bg-tasks` through private
+   The fixture now isolates `std::env::temp_dir()/bigt-bg-tasks` through private
    `TMPDIR` and requires the final registry count to be zero. No global task files
    were cleaned, deleted, or otherwise manipulated by this lane.
 2. An initial persisted-output assertion checked only the base JSON and failed
@@ -257,9 +257,9 @@ home, runtime directory, temporary directory, test-session flag, wire assertions
 history assertions, persisted base-plus-journal checks, and teardown are retained.
 
 ```bash
-cd /home/jeremy/.jcode/scratch/ram-fork
+cd /home/jeremy/.bigt/scratch/ram-fork
 python3 broader-runtime-probe.py broader-concurrent32-profile-20261118 \
-  --binary "$PWD/owned-history-20261118-prof-jcode" --profile \
+  --binary "$PWD/owned-history-20261118-prof-bigt" --profile \
   --sessions 32 --waves 2 --seed-kib 1024 --disconnect-waits 0,5,35,70
 python3 broader-profile-summary.py
 ```
@@ -300,12 +300,12 @@ Function cumulative columns also overlap their callees.
 The active wave-2 sampled live owners include:
 
 - **83,886,080 bytes (80 MiB)** below
-  `jcode_provider_core::request_compression::json_body`, specifically
+  `bigt_provider_core::request_compression::json_body`, specifically
   `serde_json::ser::to_vec`, string serialization, and buffer growth. The same
   allocation path is 251,756,547 cumulative bytes after two waves. These are
   serialization allocation stacks, not proof of a second hidden transcript.
 - **33,752,646 bytes** below
-  `jcode_provider_openai::request::build_responses_input_with_logger`, the
+  `bigt_provider_openai::request::build_responses_input_with_logger`, the
   native Responses JSON input owner. Its cumulative traffic is 134,713,244
   bytes after two waves. The `serde_json::value::to_value` child is part of this
   owner and is not another independent 32 MiB to add.
@@ -322,7 +322,7 @@ small diagnostic/runtime allocation has been exhaustively explained.
 
 ### Concrete next implementation target
 
-`crates/jcode-provider-core/src/request_compression.rs:293` serializes with
+`crates/bigt-provider-core/src/request_compression.rs:293` serializes with
 `serde_json::to_vec`. The compressed branch already calls `shrink_to_fit` at
 line 219, while the raw branch moves the untrimmed `Vec` into the wire body at
 lines 311 and 331. This local custom endpoint correctly does not compress.
@@ -338,7 +338,7 @@ It requires tests covering uncompressed/custom endpoints, eligible compression,
 and request replay, followed by the same isolated 32-request runtime check.
 No reduction, speedup, or safe production fix is claimed until that experiment
 is implemented and validated. The request `Value` passed by reference through
-`crates/jcode-provider-openai-runtime/src/openai_stream_http.rs:7,68-80` is a
+`crates/bigt-provider-openai-runtime/src/openai_stream_http.rs:7,68-80` is a
 separate native-input owner. Removing it would require analyzing retry and
 fallback semantics, not simply dropping the canonical transcript.
 

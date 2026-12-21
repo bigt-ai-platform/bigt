@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { JcodeClient, type SessionInfo } from "../dist/index.js";
+import { BigtClient, type SessionInfo } from "../dist/index.js";
 import { startMockHarness } from "./mock-harness.ts";
 
 for (const presence of [undefined, false, true]) {
@@ -19,7 +19,7 @@ for (const presence of [undefined, false, true]) {
         }
       },
     });
-    const client = await JcodeClient.connect({ socketPath: server.socketPath });
+    const client = await BigtClient.connect({ socketPath: server.socketPath });
     try {
       const [listed] = await client.listSessions();
       const attached = await client.attachSession(session.session_id);

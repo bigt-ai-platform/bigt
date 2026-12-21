@@ -1,0 +1,20 @@
+[package]
+name = "bigt-session-types"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+chrono = { version = "0.4", features = ["serde"] }
+bigt-message-types = { path = "../bigt-message-types" }
+memchr = "2"
+serde = { version = "1", features = ["derive", "rc"] }
+
+[target.'cfg(target_os = "linux")'.dev-dependencies]
+bigt-sys = { path = "../bigt-sys" }
+
+[dev-dependencies]
+bigt-alloc-counter = { path = "../bigt-alloc-counter" }
+
+[lints]
+workspace = true

@@ -225,7 +225,7 @@ fn subagent_labels(member: &SwarmMemberStatus) -> (Option<String>, Option<String
     }
 }
 
-/// Map a jcode swarm lifecycle status onto the ACP v1 subagent work state.
+/// Map a bigt swarm lifecycle status onto the ACP v1 subagent work state.
 fn subagent_state(status: &str) -> Value {
     match status {
         "spawned" | "running" | "streaming" | "thinking" | "waiting_network" => {

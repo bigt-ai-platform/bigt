@@ -77,7 +77,7 @@ def write_report(path, results, binary, version):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--binary", default=os.environ.get("JCODE_BIN"), required=not os.environ.get("JCODE_BIN"))
+    parser.add_argument("--binary", default=os.environ.get("BIGT_BIN"), required=not os.environ.get("BIGT_BIN"))
     parser.add_argument("--layers", nargs="+", choices=("cli", "agent", "credentials", "group", "tui"),
                         default=["cli", "agent", "credentials", "group", "tui"])
     parser.add_argument("--scenario", choices=tuple(SCENARIOS), help="Run one TUI scenario (with --layers tui)")
@@ -92,7 +92,7 @@ def main():
         artifacts = args.artifacts.resolve()
         artifacts.mkdir(parents=True, exist_ok=False)
     else:
-        parent = os.environ.get("JCODE_SCRATCH_DIR", tempfile.gettempdir())
+        parent = os.environ.get("BIGT_SCRATCH_DIR", tempfile.gettempdir())
         artifacts = Path(tempfile.mkdtemp(prefix="cloud-acceptance-", dir=parent))
     os.chmod(artifacts, 0o700)
     results = []
@@ -127,9 +127,9 @@ def main():
                     directory.mkdir()
                     # Do not pass caller session/account/transport state to a test.
                     env = {"PATH": os.environ.get("PATH", "/usr/bin:/bin"),
-                           "HOME": str(directory), "LANG": "C.UTF-8", "JCODE_BIN": binary,
-                           "JCODE_SCRATCH_DIR": str(directory), "TMPDIR": str(directory),
-                           "JCODE_NO_AUTO_UPDATE": "1", "JCODE_NO_TELEMETRY": "1"}
+                           "HOME": str(directory), "LANG": "C.UTF-8", "BIGT_BIN": binary,
+                           "BIGT_SCRATCH_DIR": str(directory), "TMPDIR": str(directory),
+                           "BIGT_NO_AUTO_UPDATE": "1", "BIGT_NO_TELEMETRY": "1"}
                     script = {"cli": "scripts/test_cloud_move_e2e.sh",
                               "agent": "scripts/test_cloud_move_agent_e2e.sh",
                               "group": "scripts/test_cloud_group_e2e.sh",

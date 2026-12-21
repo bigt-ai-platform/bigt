@@ -15,8 +15,8 @@ import subprocess
 from check_release_ci import authorize
 from preview_notes import change_notes
 
-REPOSITORY = "1jehuang/jcode"
-ASSETS = tuple(f"jcode-{platform}-{arch}.tar.gz" for platform in ("linux", "macos", "windows")
+REPOSITORY = "bigt-ai-platform/bigt"
+ASSETS = tuple(f"bigt-{platform}-{arch}.tar.gz" for platform in ("linux", "macos", "windows")
                for arch in ("x86_64", "aarch64"))
 
 
@@ -103,9 +103,9 @@ def publish(repository, sha, tag, directory, pinned=False):
              "OS and architecture from this release, verify it against `SHA256SUMS`, and extract "
              "the entire archive into its own directory (keep all Linux companion files together). "
              "Run the extracted binary explicitly, using its full path, rather than the old stable "
-             "`jcode` on PATH. For Windows, use the extracted `.exe`.\n\n"
-             "From that preview binary, run `jcode update --channel preview` (substitute its "
-             "full path for `jcode`) to persist the opt-in channel and receive future previews. "
+             "`bigt` on PATH. For Windows, use the extracted `.exe`.\n\n"
+             "From that preview binary, run `bigt update --channel preview` (substitute its "
+             "full path for `bigt`) to persist the opt-in channel and receive future previews. "
              "To roll back, run the preview binary with `update --channel stable`, or reinstall "
              "the current stable release. Stable users are never moved to previews automatically.\n\n"
              "This preview series ends when the `v1.0.0` stable tag is created.\n")

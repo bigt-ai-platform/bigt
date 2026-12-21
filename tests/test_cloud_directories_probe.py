@@ -7,7 +7,7 @@ import subprocess
 import tempfile
 import unittest
 
-PROBE = Path(__file__).resolve().parents[1] / 'crates/jcode-tui/src/tui/cloud_directories_probe.py'
+PROBE = Path(__file__).resolve().parents[1] / 'crates/bigt-tui/src/tui/cloud_directories_probe.py'
 spec = importlib.util.spec_from_file_location('cloud_directories_probe', PROBE)
 probe = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(probe)
@@ -19,7 +19,7 @@ class CloudDirectoriesTests(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         self.home = Path(self.temp.name) / 'home'
         self.home.mkdir()
-        self.state = self.home / '.jcode'
+        self.state = self.home / '.bigt'
         for name in ['active_pids', 'streaming_pids', 'internal_pids', 'sessions', 'session_leases']:
             (self.state / name).mkdir(parents=True)
         self.project = self.home / 'project'
@@ -112,7 +112,7 @@ class CloudDirectoriesTests(unittest.TestCase):
 
     def test_real_script_transport_uses_environment_home_and_live_pid(self):
         self.session('real', pid=os.getpid(), busy=True)
-        env = dict(os.environ, HOME=str(self.home), JCODE_HOME=str(self.state),
+        env = dict(os.environ, HOME=str(self.home), BIGT_HOME=str(self.state),
                    PYTHONDONTWRITEBYTECODE='1')
         result = subprocess.run(['python3', str(PROBE), str(self.project)],
                                 env=env, capture_output=True, check=True, timeout=8)

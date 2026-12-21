@@ -6,12 +6,12 @@ use std::path::{Path, PathBuf};
 use std::process::{Child, Stdio};
 use std::time::{Duration, Instant};
 
-const FIXTURE_ENV: &str = "JCODE_NOTIFICATION_REAP_TEST_DIR";
+const FIXTURE_ENV: &str = "BIGT_NOTIFICATION_REAP_TEST_DIR";
 
 #[test]
 #[ignore = "entry point launched by the notification lifecycle tests"]
 fn notification_probe() {
-    let dir = PathBuf::from(jcode_env::var_os(FIXTURE_ENV).expect("subprocess fixture"));
+    let dir = PathBuf::from(bigt_env::var_os(FIXTURE_ENV).expect("subprocess fixture"));
     for _ in 0..5 {
         // In app-core this public wrapper calls the rich helper. In setup-hints
         // this is the private helper used by the shortcut notification workflow.
@@ -30,7 +30,7 @@ struct Probe {
 impl Probe {
     fn start(notifier_present: bool) -> Self {
         let dir = tempfile::Builder::new()
-            .prefix("jcode-notification-reaping-")
+            .prefix("bigt-notification-reaping-")
             .tempdir()
             .unwrap();
         let bin = dir.path().join("bin");
@@ -42,15 +42,15 @@ impl Probe {
             std::fs::write(
                 &script,
                 "#!/bin/sh\n\
-                 printf '%s\\n' \"$@\" > \"$JCODE_NOTIFICATION_REAP_TEST_DIR/children/$$\"\n\
-                 : > \"$JCODE_NOTIFICATION_REAP_TEST_DIR/ready/$$\"\n\
-                 while [ ! -e \"$JCODE_NOTIFICATION_REAP_TEST_DIR/release\" ]; do /bin/sleep 0.02; done\n",
+                 printf '%s\\n' \"$@\" > \"$BIGT_NOTIFICATION_REAP_TEST_DIR/children/$$\"\n\
+                 : > \"$BIGT_NOTIFICATION_REAP_TEST_DIR/ready/$$\"\n\
+                 while [ ! -e \"$BIGT_NOTIFICATION_REAP_TEST_DIR/release\" ]; do /bin/sleep 0.02; done\n",
             )
             .unwrap();
             std::fs::set_permissions(script, std::fs::Permissions::from_mode(0o700)).unwrap();
         }
         let module = module_path!().split_once("::").unwrap().1;
-        let child = jcode_env::command(std::env::current_exe().unwrap())
+        let child = bigt_env::command(std::env::current_exe().unwrap())
             .args([
                 "--exact",
                 &format!("{module}::notification_probe"),
@@ -116,7 +116,7 @@ fn notification_children_are_reaped_without_blocking() {
             let entry = entry.unwrap();
             assert_eq!(
                 std::fs::read_to_string(entry.path()).unwrap(),
-                "--app-name=jcode\nreaping title\nreaping body\n"
+                "--app-name=bigt\nreaping title\nreaping body\n"
             );
             entry.file_name().to_str().unwrap().parse().unwrap()
         })

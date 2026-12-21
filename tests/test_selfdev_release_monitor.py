@@ -13,7 +13,7 @@ SHA = 'a' * 40
 class MonitorTests(unittest.TestCase):
     def test_publication_requires_exact_tag_and_assets(self):
         release = dict(tag_name='v1.4.2', target_commitish=SHA, draft=False, assets=[
-            dict(name=n, state='uploaded', size=10) for n in ('SHA256SUMS', 'jcode-linux-x86_64.tar.gz')])
+            dict(name=n, state='uploaded', size=10) for n in ('SHA256SUMS', 'bigt-linux-x86_64.tar.gz')])
         for changes, resolved, expected in [({}, SHA, 'published'), ({}, 'b' * 40, 'waiting'),
                                             ({'draft': True}, SHA, 'waiting'), ({'assets': []}, SHA, 'waiting')]:
             with patch.object(monitor, 'gh', side_effect=[json.dumps([release | changes]), resolved]):

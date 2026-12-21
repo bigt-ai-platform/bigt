@@ -30,9 +30,9 @@ impl EventMapper {
         let body = strip_repeated_heading(message, &title);
         if !self.client.notices {
             return vec![agent_message_chunk(if body.is_empty() {
-                format!("\n[Jcode: {title}]\n")
+                format!("\n[Bigt: {title}]\n")
             } else {
-                format!("\n[Jcode: {title}] {body}\n")
+                format!("\n[Bigt: {title}] {body}\n")
             })];
         }
         let mut notice = json!({

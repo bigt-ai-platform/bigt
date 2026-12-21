@@ -165,7 +165,7 @@ fn prompt_usage_replaces_cache_and_pricing_and_preserves_explicit_zero() {
     assert_eq!(
         usage.to_acp().unwrap(),
         json!({"totalTokens":17,"inputTokens":15,"outputTokens":2,
-        "cachedReadTokens":3,"cachedWriteTokens":2,"_meta":{"jcode":{"meteredCostNanos":"0"}}})
+        "cachedReadTokens":3,"cachedWriteTokens":2,"_meta":{"bigt":{"meteredCostNanos":"0"}}})
     );
     usage.begin_call();
     usage.observe_snapshot(
@@ -174,7 +174,7 @@ fn prompt_usage_replaces_cache_and_pricing_and_preserves_explicit_zero() {
     );
     let answer = usage.to_acp().unwrap();
     assert_eq!(
-        answer["_meta"]["jcode"]["meteredCostNanos"],
+        answer["_meta"]["bigt"]["meteredCostNanos"],
         u64::MAX.to_string()
     );
     assert_eq!(answer["cachedReadTokens"], 3);

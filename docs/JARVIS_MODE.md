@@ -8,7 +8,7 @@ continuous microphone or observe windows. `/jarvis off` stops playback and
 disables Jarvis, including any continuous capture and window feed. Switching
 conversations also clears a slash-command opt-in.
 
-To start the whole terminal in Jarvis mode, use `jcode --jarvis`, optionally
+To start the whole terminal in Jarvis mode, use `bigt --jarvis`, optionally
 with `--resume <session>`. Ordinary sessions do not advertise the `speak` tool.
 Screen capture and wake-word detection are not implemented. For the separate
 opt-in continuous-listening variant and Waybar meter, see
@@ -38,8 +38,8 @@ A partial transcript or background speech is not a request to execute anything.
 
 ## External speech service
 
-Jcode ships neither a speech model nor voice weights. Install and run your
-chosen synthesis service separately, then configure `~/.jcode/config.toml`:
+Bigt ships neither a speech model nor voice weights. Install and run your
+chosen synthesis service separately, then configure `~/.bigt/config.toml`:
 
 ```toml
 [jarvis.speech]
@@ -49,9 +49,9 @@ voice = "jarvis"
 # api_key_env = "MY_SPEECH_API_KEY"
 ```
 
-The endpoint is the full URL, not a base URL. `JCODE_JARVIS_SPEECH_ENDPOINT`
+The endpoint is the full URL, not a base URL. `BIGT_JARVIS_SPEECH_ENDPOINT`
 overrides it. An explicitly empty or invalid endpoint is an error, not an
-instruction to switch voices. If no endpoint is configured, Jcode uses an
+instruction to switch voices. If no endpoint is configured, Bigt uses an
 installed `espeak-ng` or `espeak` executable as a free placeholder.
 
 The client sends an OpenAI-compatible request:
@@ -64,12 +64,12 @@ The service must respond with HTTP 200, `Content-Type: audio/wav`, and RIFF/WAVE
 audio, at most 16 MiB. Redirects are disabled and requests time out after 45
 seconds. A configured service does not silently fall back to another voice.
 If `api_key_env` is set, that environment variable must contain a nonempty key.
-Jcode sends it as a sensitive Bearer authorization header, never in the URL or
+Bigt sends it as a sensitive Bearer authorization header, never in the URL or
 model context. Credentials require HTTPS except for localhost/loopback services.
 
 For the selected community Piper JARVIS High voice, the ONNX model, JSON config,
 Piper runtime, and local HTTP wrapper belong in a separate installation, such as
-`~/.local/share/jcode/jarvis-service/`, not in this repository or the Jcode binary.
+`~/.local/share/bigt/jarvis-service/`, not in this repository or the Bigt binary.
 Community voice licensing and permission to use the underlying voice must be
 assessed separately from the software license.
 
@@ -123,8 +123,8 @@ playback. A local-only acceptance test exercises a running Piper service and
 real speaker output:
 
 ```bash
-JCODE_TEST_SPEECH_ENDPOINT=http://127.0.0.1:8765/v1/audio/speech \
-  justrust test --local="requires local Piper service and speakers" -p jcode-voice \
+BIGT_TEST_SPEECH_ENDPOINT=http://127.0.0.1:8765/v1/audio/speech \
+  justrust test --local="requires local Piper service and speakers" -p bigt-voice \
     --features desktop-test-support --lib real_local_piper_api_playback -- --ignored --nocapture
 ```
 

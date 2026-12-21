@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Waybar JSON stream for Jcode's actual capture meter. Never opens a microphone."""
+"""Waybar JSON stream for Bigt's actual capture meter. Never opens a microphone."""
 import argparse
 import html
 import json
@@ -16,7 +16,7 @@ BARS = "▁▂▃▄▅▆▇█"
 
 
 def runtime_dir():
-    return Path(os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}")) / "jcode-jarvis"
+    return Path(os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}")) / "bigt-jarvis"
 
 
 def safe_directory(path):

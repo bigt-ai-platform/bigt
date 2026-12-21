@@ -10,7 +10,7 @@ import subprocess
 import sys
 import time
 
-REPO = '1jehuang/jcode'
+REPO = 'bigt-ai-platform/bigt'
 API = f'repos/{REPO}'
 
 
@@ -18,7 +18,7 @@ def gh(*args):
     return subprocess.check_output(['gh', *args], text=True, timeout=45).strip()
 
 
-SNAPSHOT_ARCHIVES = ('jcode-linux-x86_64.tar.gz', 'jcode-macos-aarch64.tar.gz')
+SNAPSHOT_ARCHIVES = ('bigt-linux-x86_64.tar.gz', 'bigt-macos-aarch64.tar.gz')
 
 
 def snapshot_command(command):
@@ -65,7 +65,7 @@ def probe(sha, run_id, *, snapshot=False):
         if release['draft']:
             return 'waiting', f'{tag} is still a draft'
         assets = {a['name'] for a in release['assets'] if a['state'] == 'uploaded' and a['size'] > 0}
-        if {'jcode-linux-x86_64.tar.gz', 'SHA256SUMS'} <= assets and gh('api', f'{API}/commits/{tag}', '--jq', '.sha') == sha:
+        if {'bigt-linux-x86_64.tar.gz', 'SHA256SUMS'} <= assets and gh('api', f'{API}/commits/{tag}', '--jq', '.sha') == sha:
             return 'published', f'{tag}: public tag and Linux download confirmed'
     return 'waiting', 'No matching public Linux release yet'
 
@@ -73,7 +73,7 @@ def probe(sha, run_id, *, snapshot=False):
 def main(sha, command):
     if not re.fullmatch('[0-9a-f]{40}', sha):
         raise ValueError('expected full commit SHA')
-    root = Path(os.environ.get('JCODE_HOME', Path.home() / '.jcode')) / 'logs/release-watch'
+    root = Path(os.environ.get('BIGT_HOME', Path.home() / '.bigt')) / 'logs/release-watch'
     root.mkdir(parents=True, exist_ok=True)
     with (root / (sha + '.lock')).open('a') as lock:
         try:
@@ -95,7 +95,7 @@ def main(sha, command):
         save('running', 'Starting release publisher')
         try:
             output = subprocess.check_output(command, text=True, timeout=8*3600, start_new_session=True)
-            match = re.search(r'https://github\.com/1jehuang/jcode/actions/runs/(\d+)', output)
+            match = re.search(r'https://github\.com/bigt-ai-platform/bigt/actions/runs/(\d+)', output)
             run_id = match[1] if match else None
             snapshot = snapshot_command(command)
             for _ in range(480):

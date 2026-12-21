@@ -1,7 +1,7 @@
 /**
  * Isolated end-to-end regression for #2049, with no model requests.
  * Run after building the SDK and TUI: node test/live-session-env.mjs
- * JCODE_BIN can select a different binary. The shared daemon is never touched.
+ * BIGT_BIN can select a different binary. The shared daemon is never touched.
  */
 import { spawn } from "node:child_process";
 import { access, mkdir, mkdtemp, stat } from "node:fs/promises";
@@ -10,16 +10,16 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { setTimeout as delay } from "node:timers/promises";
 import assert from "node:assert/strict";
-import { JcodeClient, HarnessError } from "../dist/index.js";
+import { BigtClient, HarnessError } from "../dist/index.js";
 
-const binary = process.env.JCODE_BIN ?? fileURLToPath(new URL("../../../target/selfdev/jcode", import.meta.url));
+const binary = process.env.BIGT_BIN ?? fileURLToPath(new URL("../../../target/selfdev/bigt", import.meta.url));
 await access(binary);
-const scratch = process.env.JCODE_SCRATCH_DIR ?? join(homedir(), ".jcode", "scratch");
+const scratch = process.env.BIGT_SCRATCH_DIR ?? join(homedir(), ".bigt", "scratch");
 await mkdir(scratch, { recursive: true });
 const root = await mkdtemp(join(scratch, "session-env-e2e-"));
 const socket = join(root, "daemon.sock");
 const api = join(root, "api.sock");
-const env = { ...process.env, JCODE_HOME: root, JCODE_SOCKET: socket, JCODE_NON_INTERACTIVE: "1" };
+const env = { ...process.env, BIGT_HOME: root, BIGT_SOCKET: socket, BIGT_NON_INTERACTIVE: "1" };
 const children = [];
 let diagnostics = "";
 function launch(args) {
@@ -42,9 +42,9 @@ try {
   await waitSocket(socket);
   launch(["api-bridge", "--api-socket", api]);
   await waitSocket(api);
-  client = await JcodeClient.connect({ socketPath: api, requestTimeoutMs: 5000 });
+  client = await BigtClient.connect({ socketPath: api, requestTimeoutMs: 5000 });
   const session = await client.createSession({ workingDir: root });
-  for (const invalid of [{ "BAD=KEY": "v" }, { BAD: "nul\0value" }, { JCODE_SESSION_ID: "x" }, { "": "v" }]) {
+  for (const invalid of [{ "BAD=KEY": "v" }, { BAD: "nul\0value" }, { BIGT_SESSION_ID: "x" }, { "": "v" }]) {
     await assert.rejects(client.setSessionEnv(session.session_id, invalid), (error) => error instanceof HarnessError && error.code === "internal");
   }
   await client.setSessionEnv(session.session_id, { VALID: "v" });

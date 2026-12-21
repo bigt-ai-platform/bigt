@@ -4,13 +4,13 @@ In the terminal, drop a local video into the prompt or paste its file path.
 Look for `[video 1]`, type a question, then send. Images and videos share the
 same numbering. Delete a marker to detach that file. Typing the marker by hand
 does not attach a video. Automatic path attachment is disabled over SSH. Use
-`jcode run --video` with a file on the machine running that command instead.
+`bigt run --video` with a file on the machine running that command instead.
 
 For a one-shot request, use `--video` once per file:
 
 ```sh
-jcode run --model gpt-6.3-astra --video 'screen recording.mp4' 'When does the dialog disappear?'
-jcode run --serverless --video before.mp4 --video after.mp4 'Compare the two transitions.'
+bigt run --model gpt-6.3-astra --video 'screen recording.mp4' 'When does the dialog disappear?'
+bigt run --serverless --video before.mp4 --video after.mp4 'Compare the two transitions.'
 ```
 
 Desktop accepts drops and has an attachment picker next to the microphone.
@@ -21,19 +21,19 @@ computer running the session must also support video attachments.
 
 | Selected route | Input |
 | --- | --- |
-| GPT-6.3 Astra with an OpenAI API key (`openai-api`) | Native Responses video reference. Jcode answers the model's metadata and `video_read` requests with selected frames and audio from the original file. |
+| GPT-6.3 Astra with an OpenAI API key (`openai-api`) | Native Responses video reference. Bigt answers the model's metadata and `video_read` requests with selected frames and audio from the original file. |
 | GPT-6.3 Astra with a ChatGPT/Codex sign-in | **Silent preview:** up to 12 timestamped still frames per clip. This endpoint does not accept `video_read`. It cannot hear speech or sounds, and may miss brief changes between frames. |
 | Video-capable Gemini chat models | Original video bytes as inline media. |
 | Video-capable OpenRouter chat models | Original video bytes in a `video_url` data URL. Arbitrary OpenAI-compatible endpoints do not automatically support this format. |
 
 If the selected route cannot accept a new video, switch models or remove it.
-When you switch to an incompatible model, Jcode omits older clips from that
+When you switch to an incompatible model, Bigt omits older clips from that
 model's requests without deleting the originals from the session.
 
 ## If an older server treated a video as an image
 
-If a video caused an `image_url` error, update Jcode and resume the same
-session. Ask about the clip already in the conversation. Jcode recognizes
+If a video caused an `image_url` error, update Bigt and resume the same
+session. Ask about the clip already in the conversation. Bigt recognizes
 the saved video by its MIME type, so you don't need to attach it again.
 
 If the terminal says the server cannot receive video, the draft has not

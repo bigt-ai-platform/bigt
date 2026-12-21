@@ -14,7 +14,7 @@ const [mode, directory] = process.argv.slice(2)
 assert(['prepare', 'wire', 'warm', 'check', 'run', 'cleanup'].includes(mode) && directory,
   'Usage: node scripts/accept_live_local_message.mjs prepare|wire|warm|check|run|cleanup PRIVATE_DIRECTORY')
 const dir = resolve(directory)
-const binary = join(homedir(), '.local/bin/jcode')
+const binary = join(homedir(), '.local/bin/bigt')
 const statePath = join(dir, 'acceptance.json')
 const sleep = ms => new Promise(r => setTimeout(r, ms))
 const debug = (command, id) => execFileSync(binary,
@@ -26,7 +26,7 @@ const textOf = message => typeof message.content === 'string' ? message.content 
 const prompt = token => `Reply with exactly ${token} and nothing else. Do not use any tools.`
 
 async function createNormalSession(workingDir) {
-  const registry = JSON.parse(readFileSync(join(homedir(), '.jcode/servers.json'), 'utf8'))
+  const registry = JSON.parse(readFileSync(join(homedir(), '.bigt/servers.json'), 'utf8'))
   const active = Object.values(registry).filter(server => {
     try { process.kill(server.pid, 0); return Boolean(server.socket) } catch { return false }
   })
@@ -89,8 +89,8 @@ async function attachOwnSession(state) {
 async function main() {
   if (mode === 'run') {
     checkpoint = 'activation-gate'
-    assert.equal(process.env.JCODE_PRODUCTION_LOCAL_ACTIVATED, 'yes',
-      'Await root activation before setting JCODE_PRODUCTION_LOCAL_ACTIVATED=yes')
+    assert.equal(process.env.BIGT_PRODUCTION_LOCAL_ACTIVATED, 'yes',
+      'Await root activation before setting BIGT_PRODUCTION_LOCAL_ACTIVATED=yes')
   }
   checkpoint = mode === 'prepare' ? 'create-and-warm' : 'load-private-state'
   let state
@@ -173,7 +173,7 @@ async function main() {
   attachment = await attachOwnSession(state)
   assert.equal(statSync(join(dir, 'auth.json')).mode & 0o077, 0, 'Auth config must be owner-only')
   const auth = JSON.parse(readFileSync(join(dir, 'auth.json'), 'utf8'))
-  assert.equal(auth.api_base, 'https://api.jcode.sh/v1')
+  assert.equal(auth.api_base, 'https://api.bigt.ai/v1')
   assert.equal(typeof auth.api_key, 'string')
   assert(auth.api_key.length > 0)
   const requests = []
@@ -228,7 +228,7 @@ async function main() {
     return
   }
   checkpoint = 'activation-and-single-enqueue-gate'
-  assert.equal(process.env.JCODE_PRODUCTION_LOCAL_ACTIVATED, 'yes', 'Await root activation before setting JCODE_PRODUCTION_LOCAL_ACTIVATED=yes')
+  assert.equal(process.env.BIGT_PRODUCTION_LOCAL_ACTIVATED, 'yes', 'Await root activation before setting BIGT_PRODUCTION_LOCAL_ACTIVATED=yes')
   assert.equal(state.phase, 'prepared', 'Never repeat an attempted enqueue, inspect saved evidence instead')
   state.phase = 'enqueue_attempted'
   state.prompt = prompt(state.token)

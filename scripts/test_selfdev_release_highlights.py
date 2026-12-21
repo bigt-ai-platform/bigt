@@ -50,7 +50,7 @@ class HighlightsTests(unittest.TestCase):
                 env=dict(os.environ, SHA=hashes[-1], RELEASE_NOTES='Single fix'),
                 text=True,
             )
-            self.assertIn(f'[View all 1 commit](https://github.com/1jehuang/jcode/compare/{hashes[0]}...{hashes[-1]})', output)
+            self.assertIn(f'[View all 1 commit](https://github.com/bigt-ai-platform/bigt/compare/{hashes[0]}...{hashes[-1]})', output)
 
     def test_public_history_and_explicit_override(self):
         with tempfile.TemporaryDirectory() as repo:
@@ -78,7 +78,7 @@ class HighlightsTests(unittest.TestCase):
             tags.write_text('selfdev-linux-' + hashes[0])
             output = subprocess.check_output([sys.executable, SCRIPT, tags], cwd=repo,
                 env=dict(os.environ, SHA=hashes[-1], RELEASE_NOTES='Better picker'), text=True)
-            self.assertIn(f'[View all 2 commits](https://github.com/1jehuang/jcode/compare/{hashes[0]}...{hashes[-1]})', output)
+            self.assertIn(f'[View all 2 commits](https://github.com/bigt-ai-platform/bigt/compare/{hashes[0]}...{hashes[-1]})', output)
             self.assertIn('- newest\n- new\n', output)
             self.assertNotIn('private commit body', output)
 

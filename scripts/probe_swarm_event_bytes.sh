@@ -2,9 +2,9 @@
 # Compile the production Debug derives and estimator in isolation, without a server build.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-d=$(mktemp -d "${JCODE_SCRATCH_DIR:-${TMPDIR:-/tmp}}/event-bytes.XXXXXX")
+d=$(mktemp -d "${BIGT_SCRATCH_DIR:-${TMPDIR:-/tmp}}/event-bytes.XXXXXX")
 trap 'rm -rf "$d"' EXIT
-src=crates/jcode-app-core/src/server
+src=crates/bigt-app-core/src/server
 {
   echo 'use std::{hint::black_box, time::{Instant,SystemTime}, collections::VecDeque};'
   for item in 'enum SwarmEventType' 'struct SwarmEvent'; do

@@ -4,7 +4,7 @@ import argparse
 import json
 import subprocess
 
-REPO = "1jehuang/jcode"
+REPO = "bigt-ai-platform/bigt"
 ENVIRONMENT = "native-handoff-signing"
 SIGNING_SECRETS = (
     "APPLE_CERTIFICATE_P12_BASE64", "APPLE_CERTIFICATE_PASSWORD", "APPLE_SIGNING_IDENTITY",

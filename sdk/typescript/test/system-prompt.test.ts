@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { JcodeClient, type CreateSessionOptions } from "../dist/index.js";
+import { BigtClient, type CreateSessionOptions } from "../dist/index.js";
 import { startMockHarness } from "./mock-harness.ts";
 
 const cases: { name: string; options?: string | CreateSessionOptions; prompt?: string; workingDir?: string }[] = [
@@ -23,7 +23,7 @@ for (const { name, options, prompt, workingDir } of cases) {
       },
     });
     t.after(() => server.close());
-    const client = await JcodeClient.connect({ socketPath: server.socketPath });
+    const client = await BigtClient.connect({ socketPath: server.socketPath });
     t.after(() => client.close());
     assert.equal((await client.createSession(options)).session_id, "created");
     assert.equal(requests.length, 1);

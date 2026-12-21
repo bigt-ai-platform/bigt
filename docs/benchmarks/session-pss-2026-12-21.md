@@ -1,4 +1,4 @@
-# What an extra jcode terminal costs, December 21, 2026
+# What an extra bigt terminal costs, December 21, 2026
 
 After five identical turns, client RAM per additional serverless terminal fell from **7.87 to 6.92 MiB**. Local went from **7.09 to 6.95 MiB**. The two new ranges overlap. Treat the modes as effectively tied for this workload. Fresh serverless terminals still cost about 210 KiB more than local ones.
 
@@ -71,7 +71,7 @@ for rev in 0e21bac71 a0e9d2a13 9e33c884f; do
   mkdir "$d/$rev"
   git archive "$rev" | tar -x -C "$d/$rev"
   if [ "$rev" = 9e33c884f ]; then
-    python3 -I - "$d/$rev/crates/jcode-app-core/src/serverless_runtime.rs" <<'PY'
+    python3 -I - "$d/$rev/crates/bigt-app-core/src/serverless_runtime.rs" <<'PY'
 from pathlib import Path
 import sys
 p = Path(sys.argv[1])
@@ -82,22 +82,22 @@ p.write_text(s.replace('native_endpoint: None,',
 PY
   fi
   (
-    export JCODE_BUILD_GIT_HASH="$rev" JCODE_BUILD_GIT_DATE="$(git log -1 --format=%ci "$rev")"
+    export BIGT_BUILD_GIT_HASH="$rev" BIGT_BUILD_GIT_DATE="$(git log -1 --format=%ci "$rev")"
     export CARGO_TARGET_DIR="$d/target-$rev" CARGO_INCREMENTAL=0
-    export CARGO_PROFILE_RELEASE_OPT_LEVEL=3 JCODE_RELEASE_BUILD=1
+    export CARGO_PROFILE_RELEASE_OPT_LEVEL=3 BIGT_RELEASE_BUILD=1
     cd "$d/$rev"
-    cargo build --locked --release -p jcode --bin jcode -j 7
+    cargo build --locked --release -p bigt --bin bigt -j 7
   )
 done
 for rev in 0e21bac71 a0e9d2a13; do
-  bin="$d/target-$rev/release/jcode"
+  bin="$d/target-$rev/release/bigt"
   python3 -I scripts/bench_session_pss.py "$bin" --repeats 5 >"$d/$rev-fresh.json"
   for mode in headless interactive; do
     opt=()
     if [ "$mode" = interactive ]; then opt+=(--interactive); fi
     run=(python3 -I scripts/bench_workload_pss.py "$bin" --repeats 5 "${opt[@]}")
     "${run[@]}" >"$d/$rev-$mode-local.json"
-    "${run[@]}" --fixture-gateway "$d/target-9e33c884f/release/jcode" >"$d/$rev-$mode-serverless.json"
+    "${run[@]}" --fixture-gateway "$d/target-9e33c884f/release/bigt" >"$d/$rev-$mode-serverless.json"
   done
 done
 echo "Builds and JSON: $d"

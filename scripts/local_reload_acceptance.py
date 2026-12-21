@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Real Linux PTY /reload acceptance, without inference or the user's daemon.
 
-Usage: python3 scripts/local_reload_acceptance.py --binary /path/to/jcode
+Usage: python3 scripts/local_reload_acceptance.py --binary /path/to/bigt
 The coordinator builds the binary separately. Requires unprivileged user/network
 namespaces. All artifacts are retained, including raw PTY bytes and JSON evidence.
 No environment credentials are inherited and network namespaces have no uplink.
@@ -50,24 +50,24 @@ def run(binary, root):
     (data / "setup_hints.json").write_text(json.dumps({"launch_count": 10, "onboarding_start_choice_shown": True}))
     (data / "config.toml").write_text(
         '[features]\nserverless = true\n[display]\nauto_server_reload = false\n')
-    initial = root / "initial-jcode"
-    candidate = data / "builds/current/jcode"
+    initial = root / "initial-bigt"
+    candidate = data / "builds/current/bigt"
     candidate.parent.mkdir(parents=True)
     # Reflink if supported. Never touch or execute the caller's installation.
     for destination in (initial, candidate):
         subprocess.run(["cp", "--reflink=auto", "--preserve=mode,timestamps", str(binary), str(destination)], check=True)
     stamp = binary.stat().st_mtime_ns
     os.utime(candidate, ns=(stamp, stamp))
-    sock = root / "runtime/jcode.sock"
+    sock = root / "runtime/bigt.sock"
     env = {
         "PATH": "/usr/bin:/bin", "LANG": "C.UTF-8", "TERM": "xterm-256color", "SHELL": "/bin/bash",
-        "HOME": str(root / "home"), "JCODE_HOME": str(data), "TMPDIR": str(root / "tmp"),
-        "JCODE_TEST_SESSION": "1", "JCODE_RUNTIME_DIR": str(root / "runtime"),
-        "JCODE_SOCKET": str(sock), "XDG_RUNTIME_DIR": str(root / "runtime"),
+        "HOME": str(root / "home"), "BIGT_HOME": str(data), "TMPDIR": str(root / "tmp"),
+        "BIGT_TEST_SESSION": "1", "BIGT_RUNTIME_DIR": str(root / "runtime"),
+        "BIGT_SOCKET": str(sock), "XDG_RUNTIME_DIR": str(root / "runtime"),
         "XDG_CONFIG_HOME": str(root / "config"), "XDG_CACHE_HOME": str(root / "cache"),
         "XDG_STATE_HOME": str(root / "state"), "XDG_DATA_HOME": str(data),
-        "JCODE_INSTALL_DIR": str(root / "install"), "JCODE_REPO_DIR": str(root / "work"),
-        "JCODE_NO_AUTO_UPDATE": "1", "JCODE_MEMORY_ENABLED": "0", "JCODE_MEMORY_SIDECAR_ENABLED": "0",
+        "BIGT_INSTALL_DIR": str(root / "install"), "BIGT_REPO_DIR": str(root / "work"),
+        "BIGT_NO_AUTO_UPDATE": "1", "BIGT_MEMORY_ENABLED": "0", "BIGT_MEMORY_SIDECAR_ENABLED": "0",
         # Syntactically valid dummy credential only. No model message is sent.
         "ANTHROPIC_API_KEY": "sk-ant-local-reload-acceptance-not-a-real-key",
     }
@@ -179,7 +179,7 @@ def run(binary, root):
     finally:
         evidence["slash_reload_handler_seen"] = b"Reloading client with newer binary" in transcript
         evidence["client_exit_code_before_cleanup"] = client.poll() if client else None
-        evidence["serverless_auth_error_seen"] = b"No Jcode account token found" in transcript
+        evidence["serverless_auth_error_seen"] = b"No Bigt account token found" in transcript
         stop(client)
         stop(daemon)
         for fd in (master, slave):
@@ -199,6 +199,6 @@ if __name__ == "__main__":
         options.artifacts.mkdir(parents=True, exist_ok=False)
         root = options.artifacts.resolve()
     else:
-        root = Path(tempfile.mkdtemp(prefix="local-reload-", dir=os.environ.get("JCODE_SCRATCH_DIR")))
+        root = Path(tempfile.mkdtemp(prefix="local-reload-", dir=os.environ.get("BIGT_SCRATCH_DIR")))
     print(f"Artifacts: {root}", flush=True)
     run(options.binary, root)

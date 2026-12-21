@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { JcodeClient, HarnessError } from "../dist/index.js";
+import { BigtClient, HarnessError } from "../dist/index.js";
 import { startMockHarness } from "./mock-harness.ts";
 
 test("runtime commands revalidate stale hello capabilities without retrying mutations", async () => {
@@ -14,7 +14,7 @@ test("runtime commands revalidate stale hello capabilities without retrying muta
         data: { enabled: false }, message: "Memory off" });
     },
   });
-  const client = await JcodeClient.connect({ socketPath: server.socketPath });
+  const client = await BigtClient.connect({ socketPath: server.socketPath });
   try {
     assert.deepEqual(client.capabilities, []);
     const output = await client.runtimeCommand("runtime-session", "memory", ["off"]);
@@ -37,15 +37,15 @@ test("runtime commands preserve an old bridge rejection without resubmitting", a
     onRequest(request, send) {
       count++;
       send({ v: 1, reply_to: request.id, ev: "error", code: "unknown_request",
-        message: "Upgrade the runtime host with jcode server reload" });
+        message: "Upgrade the runtime host with bigt server reload" });
     },
   });
-  const client = await JcodeClient.connect({ socketPath: server.socketPath });
+  const client = await BigtClient.connect({ socketPath: server.socketPath });
   try {
     await assert.rejects(() => client.runtimeCommand("runtime-session", "skills"), (error: unknown) => {
       assert.ok(error instanceof HarnessError);
       assert.equal(error.code, "unknown_request");
-      assert.match(error.message, /jcode server reload/);
+      assert.match(error.message, /bigt server reload/);
       return true;
     });
     assert.equal(count, 1);

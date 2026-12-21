@@ -1,22 +1,22 @@
 <#
 .SYNOPSIS
-    Install jcode on Windows.
+    Install bigt on Windows.
 .DESCRIPTION
-    Downloads the latest jcode release and installs it to %LOCALAPPDATA%\jcode\bin.
+    Downloads the latest bigt release and installs it to %LOCALAPPDATA%\bigt\bin.
 
     One-liner install:
-      irm https://jcode.sh/install.ps1 | iex
+      irm https://s3.bigt.ai/apps/bigt/install.ps1 | iex
 
     Or download and run (allows parameters):
-      & ([scriptblock]::Create((irm https://jcode.sh/install.ps1)))
+      & ([scriptblock]::Create((irm https://s3.bigt.ai/apps/bigt/install.ps1)))
 .PARAMETER InstallDir
-    Override the installation directory (default: $env:LOCALAPPDATA\jcode\bin)
+    Override the installation directory (default: $env:LOCALAPPDATA\bigt\bin)
 .PARAMETER Version
     Override the version tag to install. Required when using a local artifact path.
 .PARAMETER ArtifactExePath
-    Use a local jcode.exe artifact instead of downloading from GitHub.
+    Use a local bigt.exe artifact instead of downloading from GitHub.
 .PARAMETER ArtifactTgzPath
-    Use a local jcode .tar.gz artifact instead of downloading from GitHub.
+    Use a local bigt .tar.gz artifact instead of downloading from GitHub.
 .PARAMETER BuildFromSource
     If no prebuilt release asset is available, explicitly allow a source build.
     Source builds require Git, Rust, and the Visual Studio C++ Build Tools.
@@ -48,39 +48,44 @@ if ($PSVersionTable.PSVersion.Major -lt 5) {
     exit 1
 }
 
-$Repo = "1jehuang/jcode"
-$ReleaseMetadataBase = if ($env:JCODE_RELEASE_METADATA_BASE) {
-    $env:JCODE_RELEASE_METADATA_BASE.TrimEnd('/')
+$Repo = "bigt-ai-platform/bigt"
+$S3Base = if ($env:BIGT_S3_BASE) {
+    $env:BIGT_S3_BASE.TrimEnd('/')
 } else {
-    "https://jcode.sh/releases"
+    "https://s3.bigt.ai/apps/bigt"
+}
+$ReleaseMetadataBase = if ($env:BIGT_RELEASE_METADATA_BASE) {
+    $env:BIGT_RELEASE_METADATA_BASE.TrimEnd('/')
+} else {
+    "$S3Base/releases"
 }
 
 if (-not $InstallDir) {
     $localAppData = if ($env:LOCALAPPDATA) { $env:LOCALAPPDATA } else { [Environment]::GetFolderPath([Environment+SpecialFolder]::LocalApplicationData) }
     if (-not $localAppData -and $env:USERPROFILE) { $localAppData = Join-Path $env:USERPROFILE "AppData\Local" }
-    $InstallDir = Join-Path $localAppData "jcode\bin"
+    $InstallDir = Join-Path $localAppData "bigt\bin"
 }
 
-$JcodeHome = if ($env:JCODE_HOME) {
-    $env:JCODE_HOME
+$BigtHome = if ($env:BIGT_HOME) {
+    $env:BIGT_HOME
 } elseif ($env:USERPROFILE) {
-    Join-Path $env:USERPROFILE ".jcode"
+    Join-Path $env:USERPROFILE ".bigt"
 } else {
-    Join-Path ([Environment]::GetFolderPath("UserProfile")) ".jcode"
+    Join-Path ([Environment]::GetFolderPath("UserProfile")) ".bigt"
 }
 
-$HotkeyDir = Join-Path $JcodeHome "hotkey"
-$SetupHintsPath = Join-Path $JcodeHome "setup_hints.json"
+$HotkeyDir = Join-Path $BigtHome "hotkey"
+$SetupHintsPath = Join-Path $BigtHome "setup_hints.json"
 
 function Write-Info($msg) { Write-Host $msg -ForegroundColor Blue }
 function Write-Err($msg) { throw "error: $msg" }
 function Write-Warn($msg) { Write-Host "warning: $msg" -ForegroundColor Yellow }
 
-function ConvertFrom-JcodeWebContent($Content) {
+function ConvertFrom-BigtWebContent($Content) {
     if ($null -eq $Content) { return "" }
 
     # Windows PowerShell 5.1 returns Byte[] for some text responses when the
-    # server uses application/octet-stream (including jcode.sh metadata and
+    # server uses application/octet-stream (including bigt.ai metadata and
     # GitHub release checksum manifests). Casting Byte[] directly to [string]
     # produces a space-separated list of decimal bytes instead of the text.
     if ($Content -is [byte[]]) {
@@ -90,11 +95,11 @@ function ConvertFrom-JcodeWebContent($Content) {
     return [string]$Content
 }
 
-function Test-JcodeReleaseTag([string]$Tag) {
+function Test-BigtReleaseTag([string]$Tag) {
     return [bool]($Tag -match '^v[0-9]+\.[0-9]+\.[0-9]+(?:[+.-][A-Za-z0-9.-]+)?$')
 }
 
-function Resolve-JcodeReleaseTagFromUri([string]$Uri) {
+function Resolve-BigtReleaseTagFromUri([string]$Uri) {
     if (-not $Uri) { return $null }
     if ($Uri -match '/releases/tag/([^/?#]+)') {
         return [Uri]::UnescapeDataString($Matches[1])
@@ -102,14 +107,14 @@ function Resolve-JcodeReleaseTagFromUri([string]$Uri) {
     return $null
 }
 
-function Get-LatestJcodeReleaseTag {
+function Get-LatestBigtReleaseTag {
     # Avoid api.github.com here. Its unauthenticated limit is only 60 requests
     # per public IP per hour, so installs are unreliable behind shared NAT/VPNs.
     $metadataTag = $null
     try {
         $metadataResponse = Invoke-WebRequest -UseBasicParsing -Uri "$ReleaseMetadataBase/latest/version"
-        $candidate = (ConvertFrom-JcodeWebContent -Content $metadataResponse.Content).Trim()
-        if (Test-JcodeReleaseTag $candidate) { $metadataTag = $candidate }
+        $candidate = (ConvertFrom-BigtWebContent -Content $metadataResponse.Content).Trim()
+        if (Test-BigtReleaseTag $candidate) { $metadataTag = $candidate }
     } catch {}
 
     try {
@@ -131,7 +136,7 @@ function Get-LatestJcodeReleaseTag {
             }
         }
 
-        $tag = Resolve-JcodeReleaseTagFromUri $resolvedUri
+        $tag = Resolve-BigtReleaseTagFromUri $resolvedUri
         if ($tag) { return $tag }
     } catch {
         if (-not $metadataTag) {
@@ -140,27 +145,30 @@ function Get-LatestJcodeReleaseTag {
     }
 
     if ($metadataTag) {
-        Write-Warn "GitHub release lookup unavailable; using cached jcode.sh metadata ($metadataTag)."
+        Write-Warn "GitHub release lookup unavailable; using cached bigt.ai metadata ($metadataTag)."
         return $metadataTag
     }
     Write-Err "Failed to determine latest version"
 }
 
-function Test-JcodeReleaseHasArtifact([string]$ReleaseTag, [string]$ArtifactName) {
-    try {
-        $sumsUrl = "https://github.com/$Repo/releases/download/$ReleaseTag/SHA256SUMS"
-        $resp = Invoke-WebRequest -UseBasicParsing -Uri $sumsUrl
-        $text = ConvertFrom-JcodeWebContent -Content $resp.Content
-        if (-not $text) { return $false }
-        $pattern = [regex]::Escape($ArtifactName) + '\.(zip|tar\.gz|exe)\b'
-        return [regex]::IsMatch($text, $pattern)
-    } catch {
-        return $false
+function Test-BigtReleaseHasArtifact([string]$ReleaseTag, [string]$ArtifactName) {
+    foreach ($base in @("$S3Base/releases/$ReleaseTag", "https://github.com/$Repo/releases/download/$ReleaseTag")) {
+        try {
+            $sumsUrl = "$base/SHA256SUMS"
+            $resp = Invoke-WebRequest -UseBasicParsing -Uri $sumsUrl
+            $text = ConvertFrom-BigtWebContent -Content $resp.Content
+            if (-not $text) { continue }
+            $pattern = [regex]::Escape($ArtifactName) + '\.(zip|tar\.gz|exe)\b'
+            if ([regex]::IsMatch($text, $pattern)) { return $true }
+        } catch {
+            continue
+        }
     }
+    return $false
 }
 
-function Resolve-JcodeFallbackReleaseTag([string]$LatestTag, [string]$ArtifactName, [string]$ExistingVersion) {
-    if (Test-JcodeReleaseHasArtifact $LatestTag $ArtifactName) {
+function Resolve-BigtFallbackReleaseTag([string]$LatestTag, [string]$ArtifactName, [string]$ExistingVersion) {
+    if (Test-BigtReleaseHasArtifact $LatestTag $ArtifactName) {
         return $LatestTag
     }
     Write-Info "Release $LatestTag has no published $ArtifactName asset yet; looking for the newest release that does..."
@@ -171,7 +179,7 @@ function Resolve-JcodeFallbackReleaseTag([string]$LatestTag, [string]$ArtifactNa
     for ($page = 1; $page -le 5; $page++) {
         try {
             $url = "https://api.github.com/repos/$Repo/releases?per_page=100&page=$page"
-            $releases = Invoke-RestMethod -UseBasicParsing -Uri $url -Headers @{ 'User-Agent' = 'jcode-installer' }
+            $releases = Invoke-RestMethod -UseBasicParsing -Uri $url -Headers @{ 'User-Agent' = 'bigt-installer' }
         } catch {
             break
         }
@@ -190,7 +198,7 @@ function Resolve-JcodeFallbackReleaseTag([string]$LatestTag, [string]$ArtifactNa
                     }
                 } catch {}
             }
-            if (Test-JcodeReleaseHasArtifact $tag $ArtifactName) {
+            if (Test-BigtReleaseHasArtifact $tag $ArtifactName) {
                 Write-Info "Using $tag (newest release with a published $ArtifactName asset)."
                 return $tag
             }
@@ -200,11 +208,13 @@ function Resolve-JcodeFallbackReleaseTag([string]$LatestTag, [string]$ArtifactNa
     return $LatestTag
 }
 
-function Get-JcodeReleaseDownloadBases([string]$ReleaseTag) {
+function Get-BigtReleaseDownloadBases([string]$ReleaseTag) {
     $bases = New-Object System.Collections.Generic.List[string]
+    $s3Base = "$S3Base/releases/$ReleaseTag"
+    if (-not $bases.Contains($s3Base)) { $bases.Add($s3Base) }
     try {
         $response = Invoke-WebRequest -UseBasicParsing -Uri "$ReleaseMetadataBase/$ReleaseTag/download-bases"
-        foreach ($line in ((ConvertFrom-JcodeWebContent -Content $response.Content) -split "`r?`n")) {
+        foreach ($line in ((ConvertFrom-BigtWebContent -Content $response.Content) -split "`r?`n")) {
             $candidate = $line.Trim().TrimEnd('/')
             if ($candidate -match '^https://\S+$' -and -not $bases.Contains($candidate)) {
                 $bases.Add($candidate)
@@ -217,7 +227,7 @@ function Get-JcodeReleaseDownloadBases([string]$ReleaseTag) {
     return $bases.ToArray()
 }
 
-function Get-JcodeSha256FromManifest {
+function Get-BigtSha256FromManifest {
     param(
         [Parameter(Mandatory = $true)][string]$ManifestText,
         [Parameter(Mandatory = $true)][string]$AssetName
@@ -238,12 +248,13 @@ function Get-JcodeSha256FromManifest {
 function Get-ReleaseChecksum([string]$ReleaseTag, [string]$AssetName) {
     $lastError = $null
     foreach ($checksumUrl in @(
+        "$S3Base/releases/$ReleaseTag/SHA256SUMS",
         "$ReleaseMetadataBase/$ReleaseTag/SHA256SUMS",
         "https://github.com/$Repo/releases/download/$ReleaseTag/SHA256SUMS"
     )) {
         try {
             $response = Invoke-WebRequest -UseBasicParsing -Uri $checksumUrl
-            $expected = Get-JcodeSha256FromManifest -ManifestText (ConvertFrom-JcodeWebContent -Content $response.Content) -AssetName $AssetName
+            $expected = Get-BigtSha256FromManifest -ManifestText (ConvertFrom-BigtWebContent -Content $response.Content) -AssetName $AssetName
             if ($expected) { return $expected }
         } catch {
             $lastError = $_
@@ -256,7 +267,7 @@ function Get-ReleaseChecksum([string]$ReleaseTag, [string]$AssetName) {
     Write-Err "SHA256SUMS for $ReleaseTag does not list $AssetName"
 }
 
-function Assert-JcodeFileChecksum([string]$FilePath, [string]$ExpectedSha256, [string]$AssetName) {
+function Assert-BigtFileChecksum([string]$FilePath, [string]$ExpectedSha256, [string]$AssetName) {
     try {
         $actual = (Get-FileHash -LiteralPath $FilePath -Algorithm SHA256).Hash.ToLowerInvariant()
     } catch {
@@ -272,7 +283,7 @@ function Assert-JcodeFileChecksum([string]$FilePath, [string]$ExpectedSha256, [s
     return $actual
 }
 
-function Get-JcodeLocalAppDataDir {
+function Get-BigtLocalAppDataDir {
     if ($env:LOCALAPPDATA) {
         return $env:LOCALAPPDATA
     }
@@ -289,11 +300,11 @@ function Get-JcodeLocalAppDataDir {
     return (Join-Path ([Environment]::GetFolderPath("UserProfile")) "AppData\Local")
 }
 
-function Get-DefaultJcodeInstallDir {
-    return (Join-Path (Get-JcodeLocalAppDataDir) "jcode\bin")
+function Get-DefaultBigtInstallDir {
+    return (Join-Path (Get-BigtLocalAppDataDir) "bigt\bin")
 }
 
-function ConvertTo-JcodePathKey([string]$PathValue) {
+function ConvertTo-BigtPathKey([string]$PathValue) {
     if (-not $PathValue) {
         return ""
     }
@@ -313,7 +324,7 @@ function ConvertTo-JcodePathKey([string]$PathValue) {
     return $clean.ToUpperInvariant()
 }
 
-function Split-JcodePathList([string]$PathValue) {
+function Split-BigtPathList([string]$PathValue) {
     if (-not $PathValue) {
         return @()
     }
@@ -328,7 +339,7 @@ function Split-JcodePathList([string]$PathValue) {
     return $entries
 }
 
-function Join-JcodePathList([string[]]$Entries) {
+function Join-BigtPathList([string[]]$Entries) {
     if (-not $Entries -or $Entries.Count -eq 0) {
         return ""
     }
@@ -336,10 +347,10 @@ function Join-JcodePathList([string[]]$Entries) {
     return ($Entries -join ';')
 }
 
-function Get-JcodeManagedPathKeys([string]$InstallDir) {
+function Get-BigtManagedPathKeys([string]$InstallDir) {
     $keys = New-Object 'System.Collections.Generic.HashSet[string]' ([System.StringComparer]::OrdinalIgnoreCase)
-    foreach ($candidate in @($InstallDir, (Get-DefaultJcodeInstallDir))) {
-        $key = ConvertTo-JcodePathKey $candidate
+    foreach ($candidate in @($InstallDir, (Get-DefaultBigtInstallDir))) {
+        $key = ConvertTo-BigtPathKey $candidate
         if ($key) {
             [void]$keys.Add($key)
         }
@@ -347,19 +358,19 @@ function Get-JcodeManagedPathKeys([string]$InstallDir) {
     return ,$keys
 }
 
-function Resolve-JcodePathUpdate {
+function Resolve-BigtPathUpdate {
     param(
         [Parameter(Mandatory = $true)][string]$InstallDir,
         [AllowNull()][string]$CurrentPath,
         [switch]$RemoveOnly
     )
 
-    $managedKeys = Get-JcodeManagedPathKeys -InstallDir $InstallDir
+    $managedKeys = Get-BigtManagedPathKeys -InstallDir $InstallDir
     $nextEntries = @()
     $removedManaged = 0
 
-    foreach ($entry in (Split-JcodePathList $CurrentPath)) {
-        $key = ConvertTo-JcodePathKey $entry
+    foreach ($entry in (Split-BigtPathList $CurrentPath)) {
+        $key = ConvertTo-BigtPathKey $entry
         if (-not $key) {
             continue
         }
@@ -376,7 +387,7 @@ function Resolve-JcodePathUpdate {
         $nextEntries = @($InstallDir) + $nextEntries
     }
 
-    $nextPath = Join-JcodePathList $nextEntries
+    $nextPath = Join-BigtPathList $nextEntries
     $changed = ($nextPath -ne ([string]$CurrentPath))
 
     return [pscustomobject]@{
@@ -389,16 +400,16 @@ function Resolve-JcodePathUpdate {
     }
 }
 
-function Send-JcodeEnvironmentChangedBroadcast {
-    if ($env:JCODE_DISABLE_ENV_BROADCAST -eq "1") {
+function Send-BigtEnvironmentChangedBroadcast {
+    if ($env:BIGT_DISABLE_ENV_BROADCAST -eq "1") {
         return $false
     }
 
-    if (-not ("Jcode.EnvironmentBroadcast" -as [type])) {
+    if (-not ("Bigt.EnvironmentBroadcast" -as [type])) {
         Add-Type -TypeDefinition @"
 using System;
 using System.Runtime.InteropServices;
-namespace Jcode {
+namespace Bigt {
     public static class EnvironmentBroadcast {
         [DllImport("user32.dll", SetLastError = true, CharSet = CharSet.Auto)]
         public static extern IntPtr SendMessageTimeout(
@@ -415,11 +426,11 @@ namespace Jcode {
     }
 
     $result = [UIntPtr]::Zero
-    [Jcode.EnvironmentBroadcast]::SendMessageTimeout([IntPtr]0xffff, 0x001A, [UIntPtr]::Zero, "Environment", 0x0002, 5000, [ref]$result) | Out-Null
+    [Bigt.EnvironmentBroadcast]::SendMessageTimeout([IntPtr]0xffff, 0x001A, [UIntPtr]::Zero, "Environment", 0x0002, 5000, [ref]$result) | Out-Null
     return $true
 }
 
-function Set-JcodeUserPath {
+function Set-BigtUserPath {
     param(
         [Parameter(Mandatory = $true)][string]$InstallDir,
         [AllowNull()][string]$CurrentPath,
@@ -432,7 +443,7 @@ function Set-JcodeUserPath {
         $CurrentPath = [Environment]::GetEnvironmentVariable("Path", "User")
     }
 
-    $update = Resolve-JcodePathUpdate -InstallDir $InstallDir -CurrentPath $CurrentPath
+    $update = Resolve-BigtPathUpdate -InstallDir $InstallDir -CurrentPath $CurrentPath
     $broadcasted = $false
 
     if ($update.Changed) {
@@ -446,7 +457,7 @@ function Set-JcodeUserPath {
             if ($BroadcastAction) {
                 & $BroadcastAction | Out-Null
             } else {
-                Send-JcodeEnvironmentChangedBroadcast | Out-Null
+                Send-BigtEnvironmentChangedBroadcast | Out-Null
             }
             $broadcasted = $true
         }
@@ -456,7 +467,7 @@ function Set-JcodeUserPath {
     return $update
 }
 
-function Remove-JcodeUserPath {
+function Remove-BigtUserPath {
     param(
         [Parameter(Mandatory = $true)][string]$InstallDir,
         [AllowNull()][string]$CurrentPath,
@@ -469,7 +480,7 @@ function Remove-JcodeUserPath {
         $CurrentPath = [Environment]::GetEnvironmentVariable("Path", "User")
     }
 
-    $update = Resolve-JcodePathUpdate -InstallDir $InstallDir -CurrentPath $CurrentPath -RemoveOnly
+    $update = Resolve-BigtPathUpdate -InstallDir $InstallDir -CurrentPath $CurrentPath -RemoveOnly
     $broadcasted = $false
 
     if ($update.Changed) {
@@ -483,7 +494,7 @@ function Remove-JcodeUserPath {
             if ($BroadcastAction) {
                 & $BroadcastAction | Out-Null
             } else {
-                Send-JcodeEnvironmentChangedBroadcast | Out-Null
+                Send-BigtEnvironmentChangedBroadcast | Out-Null
             }
             $broadcasted = $true
         }
@@ -493,22 +504,22 @@ function Remove-JcodeUserPath {
     return $update
 }
 
-function Set-JcodeProcessPath([string]$InstallDir) {
-    $update = Resolve-JcodePathUpdate -InstallDir $InstallDir -CurrentPath $env:Path
+function Set-BigtProcessPath([string]$InstallDir) {
+    $update = Resolve-BigtPathUpdate -InstallDir $InstallDir -CurrentPath $env:Path
     $env:Path = $update.Path
     return $update
 }
 
-function Remove-JcodeStaleLauncherBackups {
+function Remove-BigtStaleLauncherBackups {
     param(
         [Parameter(Mandatory = $true)][string]$LauncherDir
     )
 
-    Get-ChildItem -LiteralPath $LauncherDir -Filter '.jcode-launcher-old-*.exe' -File -Force -ErrorAction SilentlyContinue |
+    Get-ChildItem -LiteralPath $LauncherDir -Filter '.bigt-launcher-old-*.exe' -File -Force -ErrorAction SilentlyContinue |
         Remove-Item -Force -ErrorAction SilentlyContinue
 }
 
-function Install-JcodeLauncher {
+function Install-BigtLauncher {
     param(
         [Parameter(Mandatory = $true)][string]$SourcePath,
         [Parameter(Mandatory = $true)][string]$LauncherPath
@@ -518,8 +529,8 @@ function Install-JcodeLauncher {
     New-Item -ItemType Directory -Path $launcherDir -Force | Out-Null
 
     $operationId = [guid]::NewGuid().ToString('N')
-    $tempLauncher = Join-Path $launcherDir (".jcode-launcher-{0}.tmp.exe" -f $operationId)
-    $oldLauncher = Join-Path $launcherDir (".jcode-launcher-old-{0}.exe" -f $operationId)
+    $tempLauncher = Join-Path $launcherDir (".bigt-launcher-{0}.tmp.exe" -f $operationId)
+    $oldLauncher = Join-Path $launcherDir (".bigt-launcher-old-{0}.exe" -f $operationId)
     $movedExistingLauncher = $false
     try {
         Copy-Item -LiteralPath $SourcePath -Destination $tempLauncher -Force
@@ -544,7 +555,7 @@ function Install-JcodeLauncher {
 
         if ($movedExistingLauncher) {
             # Removal succeeds immediately for an idle launcher. If an older
-            # jcode process still has the renamed executable loaded, Windows
+            # bigt process still has the renamed executable loaded, Windows
             # keeps it until that process exits and the next install cleans it.
             Remove-Item -LiteralPath $oldLauncher -Force -ErrorAction SilentlyContinue
         }
@@ -552,7 +563,7 @@ function Install-JcodeLauncher {
         # Only prune backups after the stable path contains the new launcher.
         # Doing this before replacement could delete another concurrent
         # installer's rollback file during its short rename window.
-        Remove-JcodeStaleLauncherBackups -LauncherDir $launcherDir
+        Remove-BigtStaleLauncherBackups -LauncherDir $launcherDir
     } finally {
         Remove-Item -LiteralPath $tempLauncher -Force -ErrorAction SilentlyContinue
     }
@@ -562,13 +573,13 @@ function Install-JcodeLauncher {
 
 # Client reload and session resume prefer current over the PATH launcher. Publish
 # both channels, even on reinstall, so they cannot revive an older release.
-function Publish-JcodeReleaseChannels([string]$BuildsDir, [string]$VersionNum, [string]$DestBin, [string]$LauncherPath) {
+function Publish-BigtReleaseChannels([string]$BuildsDir, [string]$VersionNum, [string]$DestBin, [string]$LauncherPath) {
     foreach ($channel in @('stable', 'current')) {
-        $channelBin = Join-Path (Join-Path $BuildsDir $channel) 'jcode.exe'
-        Install-JcodeLauncher -SourcePath $DestBin -LauncherPath $channelBin | Out-Null
+        $channelBin = Join-Path (Join-Path $BuildsDir $channel) 'bigt.exe'
+        Install-BigtLauncher -SourcePath $DestBin -LauncherPath $channelBin | Out-Null
         Set-Content -LiteralPath (Join-Path $BuildsDir "$channel-version") -Value $VersionNum -Encoding ASCII
     }
-    Install-JcodeLauncher -SourcePath $DestBin -LauncherPath $LauncherPath | Out-Null
+    Install-BigtLauncher -SourcePath $DestBin -LauncherPath $LauncherPath | Out-Null
 }
 
 function Resolve-OptionalPath([string]$PathValue) {
@@ -614,8 +625,8 @@ function Invoke-ProcessWithTimeout {
     $stdoutPath = $null
     $stderrPath = $null
     if ($CaptureOutput) {
-        $stdoutPath = Join-Path $env:TEMP ("jcode-{0}-{1}-stdout.log" -f $FriendlyName, [guid]::NewGuid().ToString('N'))
-        $stderrPath = Join-Path $env:TEMP ("jcode-{0}-{1}-stderr.log" -f $FriendlyName, [guid]::NewGuid().ToString('N'))
+        $stdoutPath = Join-Path $env:TEMP ("bigt-{0}-{1}-stdout.log" -f $FriendlyName, [guid]::NewGuid().ToString('N'))
+        $stderrPath = Join-Path $env:TEMP ("bigt-{0}-{1}-stderr.log" -f $FriendlyName, [guid]::NewGuid().ToString('N'))
         $startParams.RedirectStandardOutput = $stdoutPath
         $startParams.RedirectStandardError = $stderrPath
     }
@@ -736,37 +747,37 @@ function Install-Alacritty {
     return $true
 }
 
-function Stop-JcodeHotkeyListeners {
+function Stop-BigtHotkeyListeners {
     try {
         Get-CimInstance Win32_Process -Filter "Name = 'powershell.exe' OR Name = 'pwsh.exe'" -ErrorAction SilentlyContinue |
-            Where-Object { $_.CommandLine -like '*jcode-hotkey*' } |
+            Where-Object { $_.CommandLine -like '*bigt-hotkey*' } |
             ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
     } catch {}
 
     try {
         $currentPid = $PID
-        Get-CimInstance Win32_Process -Filter "Name = 'jcode.exe'" -ErrorAction SilentlyContinue |
+        Get-CimInstance Win32_Process -Filter "Name = 'bigt.exe'" -ErrorAction SilentlyContinue |
             Where-Object { $_.ProcessId -ne $currentPid -and $_.CommandLine -like '*--listen-windows-hotkey*' } |
             ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
     } catch {}
 }
 
-function ConvertFrom-JcodeVersionOutput([string]$Output) {
+function ConvertFrom-BigtVersionOutput([string]$Output) {
     if (-not $Output) {
         return $null
     }
 
     # A genuinely fresh profile may print the one-time telemetry notice before
     # the version. When output is captured by PowerShell, terminal control
-    # sequences can also leave the final `jcode v...` on the same logical line.
-    if ($Output -match '(?i)\bjcode\s+v?([0-9][0-9A-Za-z.+-]*)') {
+    # sequences can also leave the final `bigt v...` on the same logical line.
+    if ($Output -match '(?i)\bbigt\s+v?([0-9][0-9A-Za-z.+-]*)') {
         return "v$($Matches[1])"
     }
 
     return $null
 }
 
-function Get-JcodeVersionFromBinary([string]$BinaryPath) {
+function Get-BigtVersionFromBinary([string]$BinaryPath) {
     if (-not $BinaryPath -or -not (Test-Path -LiteralPath $BinaryPath)) {
         return $null
     }
@@ -784,7 +795,7 @@ function Get-JcodeVersionFromBinary([string]$BinaryPath) {
         if ($exitCode -ne 0) {
             return $null
         }
-        return (ConvertFrom-JcodeVersionOutput $output)
+        return (ConvertFrom-BigtVersionOutput $output)
     } catch {
         return $null
     } finally {
@@ -792,19 +803,19 @@ function Get-JcodeVersionFromBinary([string]$BinaryPath) {
     }
 }
 
-function Assert-JcodeBinaryCandidate {
+function Assert-BigtBinaryCandidate {
     param(
         [Parameter(Mandatory = $true)][string]$BinaryPath,
         [Parameter(Mandatory = $true)][string]$ExpectedVersion
     )
 
-    if ($env:JCODE_INSTALL_SKIP_BINARY_VALIDATION -eq "1") {
+    if ($env:BIGT_INSTALL_SKIP_BINARY_VALIDATION -eq "1") {
         return $null
     }
 
-    $reportedVersion = Get-JcodeVersionFromBinary $BinaryPath
+    $reportedVersion = Get-BigtVersionFromBinary $BinaryPath
     if (-not $reportedVersion) {
-        Write-Err "Downloaded jcode binary could not run '--version'. It may be corrupt, quarantined by antivirus, or built for the wrong architecture."
+        Write-Err "Downloaded bigt binary could not run '--version'. It may be corrupt, quarantined by antivirus, or built for the wrong architecture."
     }
 
     $expectedNumber = $ExpectedVersion.TrimStart('v')
@@ -812,11 +823,11 @@ function Assert-JcodeBinaryCandidate {
         Write-Err "Downloaded binary reports $reportedVersion, but the installer requested $ExpectedVersion"
     }
 
-    Write-Info "Validated jcode binary: $reportedVersion"
+    Write-Info "Validated bigt binary: $reportedVersion"
     return $reportedVersion
 }
 
-function Test-JcodeMsvcBuildToolsAvailable {
+function Test-BigtMsvcBuildToolsAvailable {
     if (Get-Command link.exe -ErrorAction SilentlyContinue) {
         return $true
     }
@@ -839,7 +850,7 @@ function Test-JcodeMsvcBuildToolsAvailable {
     }
 }
 
-function Assert-JcodeSourceBuildPrerequisites {
+function Assert-BigtSourceBuildPrerequisites {
     if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
         Write-Err "Git is required for -BuildFromSource. Install it with: winget install -e --id Git.Git"
     }
@@ -852,13 +863,13 @@ function Assert-JcodeSourceBuildPrerequisites {
         $rustHost = (& rustc -vV 2>$null | Select-String '^host:' | Select-Object -First 1).ToString()
     } catch {}
 
-    if ($rustHost -match 'pc-windows-msvc' -and -not (Test-JcodeMsvcBuildToolsAvailable)) {
+    if ($rustHost -match 'pc-windows-msvc' -and -not (Test-BigtMsvcBuildToolsAvailable)) {
         Write-Err "The MSVC linker (link.exe) was not found. Install Visual Studio 2022 Build Tools with the 'Desktop development with C++' workload, then open a new PowerShell window before using -BuildFromSource."
     }
 }
 
 function Set-SetupHintsState([bool]$AlacrittyConfigured, [bool]$HotkeyConfigured) {
-    New-Item -ItemType Directory -Path $JcodeHome -Force | Out-Null
+    New-Item -ItemType Directory -Path $BigtHome -Force | Out-Null
 
     $state = @{
         launch_count = 0
@@ -895,9 +906,9 @@ function Set-SetupHintsState([bool]$AlacrittyConfigured, [bool]$HotkeyConfigured
     $state | ConvertTo-Json | Set-Content -Path $SetupHintsPath -Encoding UTF8
 }
 
-function Get-JcodeHotkeyShortcutScript([string]$StartupShortcutPath, [string]$JcodeExePath) {
+function Get-BigtHotkeyShortcutScript([string]$StartupShortcutPath, [string]$BigtExePath) {
     $escapedShortcutPath = $StartupShortcutPath.Replace("'", "''")
-    $escapedExePath = $JcodeExePath.Replace("'", "''")
+    $escapedExePath = $BigtExePath.Replace("'", "''")
     $listenerArguments = "-NoProfile -ExecutionPolicy RemoteSigned -WindowStyle Hidden -Command `"& '$escapedExePath' setup-hotkey --listen-windows-hotkey`""
     $escapedListenerArguments = $listenerArguments.Replace("'", "''")
     $shortcutLines = @(
@@ -906,7 +917,7 @@ function Get-JcodeHotkeyShortcutScript([string]$StartupShortcutPath, [string]$Jc
         "`$shortcut = `$shell.CreateShortcut('$escapedShortcutPath')",
         "`$shortcut.TargetPath = 'powershell.exe'",
         "`$shortcut.Arguments = '$escapedListenerArguments'",
-        "`$shortcut.Description = 'jcode global launch hotkey listener'",
+        "`$shortcut.Description = 'bigt global launch hotkey listener'",
         '$shortcut.WindowStyle = 7',
         '$shortcut.Save()',
         "Write-Output 'OK'"
@@ -914,29 +925,29 @@ function Get-JcodeHotkeyShortcutScript([string]$StartupShortcutPath, [string]$Jc
     return ($shortcutLines -join "`r`n")
 }
 
-function Install-JcodeHotkey([string]$JcodeExePath) {
+function Install-BigtHotkey([string]$BigtExePath) {
     New-Item -ItemType Directory -Path $HotkeyDir -Force | Out-Null
     $skipProcessLifecycle = (
-        $env:JCODE_WINDOWS_SETUP_SKIP_EXTERNALS -eq "1" -or
-        $env:JCODE_WINDOWS_SETUP_SKIP_PROCESS_LIFECYCLE -eq "1"
+        $env:BIGT_WINDOWS_SETUP_SKIP_EXTERNALS -eq "1" -or
+        $env:BIGT_WINDOWS_SETUP_SKIP_PROCESS_LIFECYCLE -eq "1"
     )
     if (-not $skipProcessLifecycle) {
-        Stop-JcodeHotkeyListeners
+        Stop-BigtHotkeyListeners
     }
 
     # Upgrade cleanup: v0.47 and earlier wrote a generated PowerShell listener.
-    # The first-party listener now lives in jcode.exe itself and is launched via
-    # `jcode setup-hotkey --listen-windows-hotkey` from a login shortcut.
-    Remove-Item -Path (Join-Path $HotkeyDir "jcode-hotkey.ps1") -Force -ErrorAction SilentlyContinue
-    Remove-Item -Path (Join-Path $HotkeyDir "jcode-hotkey-launcher.vbs") -Force -ErrorAction SilentlyContinue
+    # The first-party listener now lives in bigt.exe itself and is launched via
+    # `bigt setup-hotkey --listen-windows-hotkey` from a login shortcut.
+    Remove-Item -Path (Join-Path $HotkeyDir "bigt-hotkey.ps1") -Force -ErrorAction SilentlyContinue
+    Remove-Item -Path (Join-Path $HotkeyDir "bigt-hotkey-launcher.vbs") -Force -ErrorAction SilentlyContinue
     $startupDir = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs\Startup"
     New-Item -ItemType Directory -Path $startupDir -Force | Out-Null
-    $startupShortcutPath = Join-Path $startupDir "jcode-hotkey.lnk"
-    $shortcutScript = Get-JcodeHotkeyShortcutScript -StartupShortcutPath $startupShortcutPath -JcodeExePath $JcodeExePath
+    $startupShortcutPath = Join-Path $startupDir "bigt-hotkey.lnk"
+    $shortcutScript = Get-BigtHotkeyShortcutScript -StartupShortcutPath $startupShortcutPath -BigtExePath $BigtExePath
 
-    if ($env:JCODE_WINDOWS_SETUP_SKIP_EXTERNALS -eq "1") {
-        Set-Content -Path (Join-Path $HotkeyDir "jcode-hotkey-shortcut.ps1") -Value $shortcutScript -Encoding UTF8
-        Write-Info "Configured Alt+; and the Copilot key to launch jcode"
+    if ($env:BIGT_WINDOWS_SETUP_SKIP_EXTERNALS -eq "1") {
+        Set-Content -Path (Join-Path $HotkeyDir "bigt-hotkey-shortcut.ps1") -Value $shortcutScript -Encoding UTF8
+        Write-Info "Configured Alt+; and the Copilot key to launch bigt"
         return $true
     }
 
@@ -946,7 +957,7 @@ function Install-JcodeHotkey([string]$JcodeExePath) {
         return $false
     }
 
-    $escapedExePath = $JcodeExePath.Replace("'", "''")
+    $escapedExePath = $BigtExePath.Replace("'", "''")
     $launchHotkeyCommand = "Start-Process -FilePath '$escapedExePath' -ArgumentList @('setup-hotkey', '--listen-windows-hotkey') -WindowStyle Hidden"
     if (-not $skipProcessLifecycle) {
         & powershell -NoProfile -ExecutionPolicy RemoteSigned -WindowStyle Hidden -Command $launchHotkeyCommand | Out-Null
@@ -955,25 +966,25 @@ function Install-JcodeHotkey([string]$JcodeExePath) {
         }
     }
 
-    Write-Info "Configured Alt+; and the Copilot key to launch jcode"
+    Write-Info "Configured Alt+; and the Copilot key to launch bigt"
     return $true
 }
-function Resolve-JcodeWindowsArtifact([string[]]$ArchitectureCandidates) {
+function Resolve-BigtWindowsArtifact([string[]]$ArchitectureCandidates) {
     $sawX64 = $false
 
     foreach ($arch in @($ArchitectureCandidates)) {
         if (-not $arch) { continue }
         switch -Regex ($arch.Trim()) {
-            '^(Arm64|ARM64|AARCH64|aarch64)$' { return "jcode-windows-aarch64" }
+            '^(Arm64|ARM64|AARCH64|aarch64)$' { return "bigt-windows-aarch64" }
             '^(X64|AMD64|x86_64)$' { $sawX64 = $true }
         }
     }
 
-    if ($sawX64) { return "jcode-windows-x86_64" }
+    if ($sawX64) { return "bigt-windows-x86_64" }
     return $null
 }
 
-function Get-JcodeWindowsArtifact {
+function Get-BigtWindowsArtifact {
     $candidates = @()
 
     try {
@@ -985,15 +996,15 @@ function Get-JcodeWindowsArtifact {
         if ($envArch) { $candidates += [string]$envArch }
     }
 
-    $artifact = Resolve-JcodeWindowsArtifact $candidates
+    $artifact = Resolve-BigtWindowsArtifact $candidates
     if ($artifact) { return $artifact }
 
     $displayArch = if ($candidates.Count -gt 0) { $candidates -join ", " } else { "<unknown>" }
     Write-Err "Unsupported architecture: $displayArch (supported: x86_64, ARM64)"
 }
 
-function Invoke-JcodeInstall {
-$Artifact = Get-JcodeWindowsArtifact
+function Invoke-BigtInstall {
+$Artifact = Get-BigtWindowsArtifact
 
 $ResolvedArtifactExePath = Resolve-OptionalPath $ArtifactExePath
 $ResolvedArtifactTgzPath = Resolve-OptionalPath $ArtifactTgzPath
@@ -1004,23 +1015,23 @@ if ($ResolvedArtifactExePath -and $ResolvedArtifactTgzPath) {
 
 if (-not $Version) {
     if ($ResolvedArtifactExePath) {
-        $Version = Get-JcodeVersionFromBinary $ResolvedArtifactExePath
+        $Version = Get-BigtVersionFromBinary $ResolvedArtifactExePath
         if (-not $Version) {
-            Write-Err "Could not detect a jcode version from '$ResolvedArtifactExePath'. Pass -Version explicitly if this is a trusted local build."
+            Write-Err "Could not detect a bigt version from '$ResolvedArtifactExePath'. Pass -Version explicitly if this is a trusted local build."
         }
         Write-Info "Detected local artifact version: $Version"
     } elseif ($ResolvedArtifactTgzPath) {
         Write-Err "-Version is required when using -ArtifactTgzPath"
     } else {
         Write-Info "Fetching latest release..."
-        $Version = Get-LatestJcodeReleaseTag
+        $Version = Get-LatestBigtReleaseTag
         if ($Version) {
-            $existingLauncher = Join-Path $InstallDir "jcode.exe"
+            $existingLauncher = Join-Path $InstallDir "bigt.exe"
             $existingVerText = ""
             if (Test-Path $existingLauncher) {
                 try { $existingVerText = & $existingLauncher --version 2>$null | Select-Object -First 1 } catch {}
             }
-            $Version = Resolve-JcodeFallbackReleaseTag $Version $Artifact $existingVerText
+            $Version = Resolve-BigtFallbackReleaseTag $Version $Artifact $existingVerText
         }
     }
 }
@@ -1029,20 +1040,20 @@ if (-not $Version) { Write-Err "Failed to determine latest version" }
 
 $VersionNum = $Version.TrimStart('v')
 
-$BuildsDir = Join-Path (Get-JcodeLocalAppDataDir) "jcode\builds"
+$BuildsDir = Join-Path (Get-BigtLocalAppDataDir) "bigt\builds"
 $VersionDir = Join-Path $BuildsDir "versions\$VersionNum"
-$LauncherPath = Join-Path $InstallDir "jcode.exe"
+$LauncherPath = Join-Path $InstallDir "bigt.exe"
 
-$Existing = Get-JcodeVersionFromBinary $LauncherPath
+$Existing = Get-BigtVersionFromBinary $LauncherPath
 
 if ($Existing) {
     if ($Existing -eq "v$VersionNum") {
-        Write-Info "jcode $Version is already installed - reinstalling"
+        Write-Info "bigt $Version is already installed - reinstalling"
     } else {
-        Write-Info "Updating jcode $Existing -> $Version"
+        Write-Info "Updating bigt $Existing -> $Version"
     }
 } else {
-    Write-Info "Installing jcode $Version"
+    Write-Info "Installing bigt $Version"
 }
 Write-Info "  launcher: $LauncherPath"
 
@@ -1050,12 +1061,12 @@ foreach ($d in @($InstallDir, $VersionDir)) {
     if (-not (Test-Path $d)) { New-Item -ItemType Directory -Path $d -Force | Out-Null }
 }
 
-$TempDir = Join-Path $env:TEMP "jcode-install-$(Get-Random)"
+$TempDir = Join-Path $env:TEMP "bigt-install-$(Get-Random)"
 New-Item -ItemType Directory -Path $TempDir -Force | Out-Null
 
 try {
 $DownloadMode = ""
-$DownloadPath = Join-Path $TempDir "jcode.download"
+$DownloadPath = Join-Path $TempDir "bigt.download"
 $DownloadedAssetName = $null
 
 if ($ResolvedArtifactExePath) {
@@ -1067,7 +1078,7 @@ if ($ResolvedArtifactExePath) {
     Copy-Item -LiteralPath $ResolvedArtifactTgzPath -Destination $DownloadPath -Force
     $DownloadMode = "tar"
 } else {
-    $DownloadBases = Get-JcodeReleaseDownloadBases $Version
+    $DownloadBases = Get-BigtReleaseDownloadBases $Version
     foreach ($candidate in @(
         @{ Name = "$Artifact.exe"; Mode = "bin" },
         @{ Name = "$Artifact.tar.gz"; Mode = "tar" }
@@ -1088,10 +1099,10 @@ if ($ResolvedArtifactExePath) {
 if (-not $ResolvedArtifactExePath -and -not $ResolvedArtifactTgzPath -and $DownloadMode) {
     $downloadedAssetName = if ($DownloadMode -eq "bin") { "$Artifact.exe" } else { "$Artifact.tar.gz" }
     $expectedSha256 = Get-ReleaseChecksum -ReleaseTag $Version -AssetName $downloadedAssetName
-    Assert-JcodeFileChecksum -FilePath $DownloadPath -ExpectedSha256 $expectedSha256 -AssetName $downloadedAssetName | Out-Null
+    Assert-BigtFileChecksum -FilePath $DownloadPath -ExpectedSha256 $expectedSha256 -AssetName $downloadedAssetName | Out-Null
 }
 
-$DestBin = Join-Path $VersionDir "jcode.exe"
+$DestBin = Join-Path $VersionDir "bigt.exe"
 $CandidateBin = Join-Path $TempDir "candidate.exe"
 
 if ($DownloadMode -eq "tar") {
@@ -1111,9 +1122,9 @@ if ($DownloadMode -eq "tar") {
     }
 
     Write-Info "No prebuilt asset found for $Artifact in $Version; -BuildFromSource was requested"
-    Assert-JcodeSourceBuildPrerequisites
+    Assert-BigtSourceBuildPrerequisites
 
-    $SrcDir = Join-Path $TempDir "jcode-src"
+    $SrcDir = Join-Path $TempDir "bigt-src"
     Write-Info "Cloning $Repo at $Version..."
     $gitCloneResult = Invoke-ProcessWithTimeout -FilePath "git" -ArgumentList @(
         "clone",
@@ -1133,12 +1144,12 @@ if ($DownloadMode -eq "tar") {
         Write-Err "Failed to clone $Repo at $Version (exit code: $($gitCloneResult.ExitCode))"
     }
 
-    Write-Info "Building jcode from source (this can take several minutes)..."
+    Write-Info "Building bigt from source (this can take several minutes)..."
     # .cargo/config.toml sets a POSIX shell rustc wrapper for local builds.
     # Windows cannot run it, so clear it for this build.
     $env:CARGO_BUILD_RUSTC_WRAPPER = ""
     $cargoResult = Invoke-ProcessWithTimeout -FilePath "cargo" -ArgumentList @(
-        "build", "--release", "--locked", "-p", "jcode", "--bin", "jcode",
+        "build", "--release", "--locked", "-p", "bigt", "--bin", "bigt",
         "--manifest-path", (Join-Path $SrcDir "Cargo.toml")
     ) -TimeoutSeconds 1800 -FriendlyName "cargo-build" -CaptureOutput
     if ($cargoResult.TimedOut) {
@@ -1152,15 +1163,15 @@ if ($DownloadMode -eq "tar") {
         Write-Err "cargo build failed (exit code: $($cargoResult.ExitCode))"
     }
 
-    $BuiltBin = Join-Path $SrcDir "target\release\jcode.exe"
+    $BuiltBin = Join-Path $SrcDir "target\release\bigt.exe"
     if (-not (Test-Path $BuiltBin)) { Write-Err "Built binary not found at $BuiltBin" }
     Copy-Item -LiteralPath $BuiltBin -Destination $CandidateBin -Force
 }
 
-Assert-JcodeBinaryCandidate -BinaryPath $CandidateBin -ExpectedVersion $Version | Out-Null
-Install-JcodeLauncher -SourcePath $CandidateBin -LauncherPath $DestBin | Out-Null
+Assert-BigtBinaryCandidate -BinaryPath $CandidateBin -ExpectedVersion $Version | Out-Null
+Install-BigtLauncher -SourcePath $CandidateBin -LauncherPath $DestBin | Out-Null
 
-Publish-JcodeReleaseChannels $BuildsDir $VersionNum $DestBin $LauncherPath
+Publish-BigtReleaseChannels $BuildsDir $VersionNum $DestBin $LauncherPath
 } finally {
     Get-Item -LiteralPath $TempDir -ErrorAction SilentlyContinue |
         Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
@@ -1171,24 +1182,24 @@ Publish-JcodeReleaseChannels $BuildsDir $VersionNum $DestBin $LauncherPath
 # hands its live sessions to the new process, and is a no-op when nothing is
 # running, so it is safe to call unconditionally. Best-effort: never fail the
 # install over it.
-if ($env:JCODE_SKIP_SERVER_RELOAD -ne "1") {
+if ($env:BIGT_SKIP_SERVER_RELOAD -ne "1") {
     try {
         & $LauncherPath server reload 2>$null | Out-Null
     } catch {
     }
 }
 
-$userPathUpdate = Set-JcodeUserPath -InstallDir $InstallDir
+$userPathUpdate = Set-BigtUserPath -InstallDir $InstallDir
 if ($userPathUpdate.Changed) {
     Write-Info "Updated user PATH with $InstallDir"
     if ($userPathUpdate.RemovedManagedEntries -gt 0 -or $userPathUpdate.RemovedDuplicateEntries -gt 0) {
-        Write-Info "  removed $($userPathUpdate.RemovedManagedEntries) stale jcode PATH entr$(if ($userPathUpdate.RemovedManagedEntries -eq 1) { 'y' } else { 'ies' }) and $($userPathUpdate.RemovedDuplicateEntries) duplicate entr$(if ($userPathUpdate.RemovedDuplicateEntries -eq 1) { 'y' } else { 'ies' })"
+        Write-Info "  removed $($userPathUpdate.RemovedManagedEntries) stale bigt PATH entr$(if ($userPathUpdate.RemovedManagedEntries -eq 1) { 'y' } else { 'ies' }) and $($userPathUpdate.RemovedDuplicateEntries) duplicate entr$(if ($userPathUpdate.RemovedDuplicateEntries -eq 1) { 'y' } else { 'ies' })"
     }
 } else {
     Write-Info "User PATH already contains $InstallDir"
 }
 
-Set-JcodeProcessPath -InstallDir $InstallDir | Out-Null
+Set-BigtProcessPath -InstallDir $InstallDir | Out-Null
 
 $installedAlacritty = $false
 $configuredHotkey = $false
@@ -1210,7 +1221,7 @@ if ($shouldSetupAlacritty) {
 }
 
 if ($shouldSetupHotkey) {
-    $configuredHotkey = Install-JcodeHotkey -JcodeExePath $LauncherPath
+    $configuredHotkey = Install-BigtHotkey -BigtExePath $LauncherPath
 } else {
     Write-Info "Optional global hotkey setup not requested"
 }
@@ -1218,7 +1229,7 @@ if ($shouldSetupHotkey) {
 Set-SetupHintsState -AlacrittyConfigured:(Test-AlacrittyInstalled) -HotkeyConfigured:$configuredHotkey
 
 Write-Host ""
-Write-Info "jcode $Version installed successfully!"
+Write-Info "bigt $Version installed successfully!"
 Write-Host ""
 
 if (Test-AlacrittyInstalled) {
@@ -1229,22 +1240,22 @@ if (Test-AlacrittyInstalled) {
 }
 
 if ($configuredHotkey) {
-    Write-Info "Global launch keys ready: Alt+; and the Copilot key open jcode"
+    Write-Info "Global launch keys ready: Alt+; and the Copilot key open bigt"
     Write-Host ""
 } elseif (-not $ConfigureHotkey) {
-    Write-Info "Optional: run 'jcode setup-hotkey' to configure global launch hotkeys and terminal preferences."
+    Write-Info "Optional: run 'bigt setup-hotkey' to configure global launch hotkeys and terminal preferences."
     Write-Host ""
 }
 
-if (Get-Command jcode -ErrorAction SilentlyContinue) {
-    Write-Info "Run 'jcode' to get started."
+if (Get-Command bigt -ErrorAction SilentlyContinue) {
+    Write-Info "Run 'bigt' to get started."
 } else {
     Write-Host "  Open a new terminal window, then run:"
     Write-Host ""
-    Write-Host "    jcode" -ForegroundColor Green
+    Write-Host "    bigt" -ForegroundColor Green
 }
 }
 
-if ($env:JCODE_INSTALL_PS1_IMPORT_ONLY -ne "1") {
-    Invoke-JcodeInstall
+if ($env:BIGT_INSTALL_PS1_IMPORT_ONLY -ne "1") {
+    Invoke-BigtInstall
 }

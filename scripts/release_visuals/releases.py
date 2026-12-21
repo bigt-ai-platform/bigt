@@ -8,8 +8,8 @@ import subprocess
 import tarfile
 import tempfile
 
-REPO = '1jehuang/jcode'
-ASSET = 'jcode-linux-x86_64.tar.gz'
+REPO = 'bigt-ai-platform/bigt'
+ASSET = 'bigt-linux-x86_64.tar.gz'
 
 
 def digest(path):
@@ -21,9 +21,9 @@ def unpack(archive, target, expected):
     if digest(archive) != expected:
         raise ValueError(f'GitHub digest mismatch: {archive}')
     with tarfile.open(archive) as package:
-        binaries = [m for m in package if m.isfile() and m.name in ('jcode-linux-x86_64.bin', 'jcode')]
+        binaries = [m for m in package if m.isfile() and m.name in ('bigt-linux-x86_64.bin', 'bigt')]
         if len(binaries) != 1:
-            raise ValueError(f'Expected one jcode binary in {archive}')
+            raise ValueError(f'Expected one bigt binary in {archive}')
         with package.extractfile(binaries[0]) as src, target.open('xb') as out:
             shutil.copyfileobj(src, out)
     target.chmod(0o700)
@@ -49,7 +49,7 @@ def published(version, cache):
             subprocess.run(['gh', 'release', 'download', version, '-R', REPO, '--pattern', ASSET,
                             '--dir', staging], check=True, timeout=240)
             archive = staging / ASSET
-        unpack(archive, staging / 'jcode', asset['digest'])
+        unpack(archive, staging / 'bigt', asset['digest'])
         if archive.parent == staging:
             archive.replace(folder / ASSET)
-        return (staging / 'jcode').replace(folder / 'jcode')
+        return (staging / 'bigt').replace(folder / 'bigt')

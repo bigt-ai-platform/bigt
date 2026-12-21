@@ -33,7 +33,7 @@ are failures, never evidence of a proof.
 ## Kani: production policy, not a copied implementation
 
 `kani/session_policy.rs` includes
-`crates/jcode-app-core/src/session_policy.rs` directly with `#[path]`. The same
+`crates/bigt-app-core/src/session_policy.rs` directly with `#[path]`. The same
 functions are called by CLI startup, reload argument selection, and the model
 turn's saved-account safety guard. This extraction does not change routing
 behavior or relax the existing serverless BYOK exception.
@@ -99,11 +99,11 @@ specific stable implementation invariant requires it.
   counterexamples. Re-run locally on December 5 with identical counts.
 * The proof workflow ran successfully on GitHub Actions, including installation
   of pinned tooling and retained evidence, rather than only local YAML linting.
-* Hosted `justrust check -p jcode-app-core -p jcode` passed. Targeted policy,
+* Hosted `justrust check -p bigt-app-core -p bigt` passed. Targeted policy,
   saved-account mismatch, hot-exec, startup-default, and runtime-observation
   regression filters passed.
-* Hosted `justrust clippy -p jcode-app-core --no-deps -- -D warnings` passed.
-  The broader command also targeting `jcode` was blocked by 13 existing root
+* Hosted `justrust clippy -p bigt-app-core --no-deps -- -D warnings` passed.
+  The broader command also targeting `bigt` was blocked by 13 existing root
   CLI lint errors, including unused imports and disallowed `std::env` calls.
   Those unrelated errors were not silenced or folded into this change.
 

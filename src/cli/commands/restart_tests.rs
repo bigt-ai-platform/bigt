@@ -15,10 +15,10 @@ impl TestEnvGuard {
     fn new() -> anyhow::Result<Self> {
         let lock = crate::storage::lock_test_env();
         let temp_home = tempfile::Builder::new()
-            .prefix("jcode-cli-restart-test-home-")
+            .prefix("bigt-cli-restart-test-home-")
             .tempdir()?;
-        let prev_home = jcode_env::var_os("JCODE_HOME");
-        crate::env::set_var("JCODE_HOME", temp_home.path());
+        let prev_home = bigt_env::var_os("BIGT_HOME");
+        crate::env::set_var("BIGT_HOME", temp_home.path());
         Ok(Self {
             prev_home,
             _temp_home: temp_home,
@@ -30,9 +30,9 @@ impl TestEnvGuard {
 impl Drop for TestEnvGuard {
     fn drop(&mut self) {
         if let Some(prev_home) = &self.prev_home {
-            crate::env::set_var("JCODE_HOME", prev_home);
+            crate::env::set_var("BIGT_HOME", prev_home);
         } else {
-            crate::env::remove_var("JCODE_HOME");
+            crate::env::remove_var("BIGT_HOME");
         }
     }
 }
@@ -70,7 +70,7 @@ async fn pending_restore_returns_false_for_unarmed_snapshot() {
 async fn pending_restore_does_not_auto_restore_recent_crash_without_snapshot() {
     let _guard = TestEnvGuard::new().expect("setup test env");
 
-    let mut child = jcode_env::command("sh")
+    let mut child = bigt_env::command("sh")
         .arg("-c")
         .arg("exit 0")
         .spawn()

@@ -2,7 +2,7 @@
 """Verify production session policy and require three broken variants to fail.
 
 Only temporary copies are mutated. Full verifier logs and a JSON summary are
-retained in --artifacts (or a new directory under JCODE_SCRATCH_DIR).
+retained in --artifacts (or a new directory under BIGT_SCRATCH_DIR).
 """
 import argparse
 import hashlib
@@ -17,7 +17,7 @@ import tempfile
 
 
 ROOT = Path(__file__).resolve().parents[2]
-POLICY = Path("crates/jcode-app-core/src/session_policy.rs")
+POLICY = Path("crates/bigt-app-core/src/session_policy.rs")
 HARNESS = Path("verification/kani/session_policy.rs")
 HARNESSES = (
     "replacement_preserves_mode_for_every_startup_default",
@@ -117,6 +117,6 @@ if __name__ == "__main__":
         options.artifacts.mkdir(parents=True, exist_ok=False)
         destination = options.artifacts.resolve()
     else:
-        destination = Path(tempfile.mkdtemp(prefix="session-kani-", dir=os.environ.get("JCODE_SCRATCH_DIR")))
+        destination = Path(tempfile.mkdtemp(prefix="session-kani-", dir=os.environ.get("BIGT_SCRATCH_DIR")))
     print(f"Artifacts: {destination}", flush=True)
     check(destination)

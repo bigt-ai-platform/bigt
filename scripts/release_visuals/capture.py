@@ -83,7 +83,7 @@ class Terminal:
 
 
 class Session:
-    """Reply to the native client's JSONL bootstrap. All view logic runs in Jcode."""
+    """Reply to the native client's JSONL bootstrap. All view logic runs in Bigt."""
 
     def __init__(self, terminal, listener, scene):
         self.term = terminal
@@ -120,7 +120,7 @@ class Session:
                         raise
                     data = b''
                 if not data:
-                    raise RuntimeError('Jcode exited before capture:\n' + '\n'.join(self.term.lines()))
+                    raise RuntimeError('Bigt exited before capture:\n' + '\n'.join(self.term.lines()))
                 self.term.feed(data)
             elif fd == self.listener:
                 conn, _ = fd.accept()
@@ -182,20 +182,20 @@ def capture(kitty_root, binary, scene, side, dest):
     if scene.get('queue_mode'):
         display.append('queue_mode = true')
     (work / 'data/config.toml').write_text('\n'.join(display) + '\n')
-    sock = str(work / 'runtime/jcode.sock')
+    sock = str(work / 'runtime/bigt.sock')
     env = {
         'PATH': os.defpath, 'LANG': 'C.UTF-8', 'TZ': 'UTC', 'SHELL': '/bin/sh',
         'TERM': 'xterm-kitty', 'COLORTERM': 'truecolor', 'KITTY_WINDOW_ID': '1',
-        'HOME': str(work / 'home'), 'JCODE_HOME': str(work / 'data'), 'TMPDIR': str(work / 'tmp'),
-        'XDG_RUNTIME_DIR': str(work / 'runtime'), 'JCODE_RUNTIME_DIR': str(work / 'runtime'),
-        'JCODE_SOCKET': sock, 'JCODE_TEST_SESSION': '1', 'JCODE_NO_TELEMETRY': '1',
-        'JCODE_NO_AUTO_UPDATE': '1', 'JCODE_MEMORY_ENABLED': '0', 'JCODE_MEMORY_SIDECAR_ENABLED': '0',
+        'HOME': str(work / 'home'), 'BIGT_HOME': str(work / 'data'), 'TMPDIR': str(work / 'tmp'),
+        'XDG_RUNTIME_DIR': str(work / 'runtime'), 'BIGT_RUNTIME_DIR': str(work / 'runtime'),
+        'BIGT_SOCKET': sock, 'BIGT_TEST_SESSION': '1', 'BIGT_NO_TELEMETRY': '1',
+        'BIGT_NO_AUTO_UPDATE': '1', 'BIGT_MEMORY_ENABLED': '0', 'BIGT_MEMORY_SIDECAR_ENABLED': '0',
         'OPENAI_API_KEY': 'offline-visual-fixture',
     }
     with open(binary, 'rb') as f:
         digest = hashlib.file_digest(f, 'sha256').hexdigest()
     version = subprocess.check_output([binary, '--version'], env=env, timeout=5, text=True).strip()
-    if not re.fullmatch(r'jcode ' + re.escape(scene[side]) + r'(?: \([a-f0-9]+\))?', version):
+    if not re.fullmatch(r'bigt ' + re.escape(scene[side]) + r'(?: \([a-f0-9]+\))?', version):
         raise ValueError(f'Expected {scene[side]} for {side}, got {version!r}')
     cols, rows = scene['size']
     if not (20 <= cols <= 240 and 6 <= rows <= 120):
@@ -217,7 +217,7 @@ def capture(kitty_root, binary, scene, side, dest):
         try:
             session.play(side)
             if not os.path.samefile(binary, f'/proc/{proc.pid}/exe'):
-                raise RuntimeError('Jcode re-executed a different binary')
+                raise RuntimeError('Bigt re-executed a different binary')
             term.snapshot(dest)
             return {'lines': term.lines(), 'cell': term.cell, 'version': version, 'sha256': digest}
         finally:

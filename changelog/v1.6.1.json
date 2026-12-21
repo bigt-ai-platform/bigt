@@ -4,7 +4,7 @@
   "title": "Steadier serverless sessions and ACP fixes",
   "highlights": [
     "Messages you send mid-turn in a serverless session reach the agent right away instead of waiting for the turn to end",
-    "jcode falls back to the local runtime when the serverless gateway is unreachable",
+    "bigt falls back to the local runtime when the serverless gateway is unreachable",
     "Long serverless turns no longer fail partway with an authorization error"
   ],
   "visual_ui": [

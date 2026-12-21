@@ -30,7 +30,7 @@ Medians:
 
 The warm region builds 10,000 authenticated GET/JSON POST request pairs on the already-retained clients, preserving their per-request timeout. No warm regression was observed. These are cumulative allocations, not live retained bytes, RSS or PSS. The earlier daemon sample's roughly 4.5 MiB second default-client initialization is consistent with the independently counted 4,861,515-byte saving here, but this report does not claim a measured whole-daemon PSS reduction.
 
-Build record: `20261118-053849065-2644362`, hosted, successful, selected executable `target/release/deps/mobile_http_startup_probe-7f1ca1fcc1d725fd`. Raw local measurements: `$JCODE_SCRATCH_DIR/mobile-http/results.json`, 84 fresh processes total.
+Build record: `20261118-053849065-2644362`, hosted, successful, selected executable `target/release/deps/mobile_http_startup_probe-7f1ca1fcc1d725fd`. Raw local measurements: `$BIGT_SCRATCH_DIR/mobile-http/results.json`, 84 fresh processes total.
 
 ## Behavior coverage
 
@@ -46,12 +46,12 @@ Build record: `20261118-053849065-2644362`, hosted, successful, selected executa
 ## Reproduction and validation
 
 ```bash
-justrust check -p jcode-base --tests
-justrust test -p jcode-base --lib mobile_http_tests -- --nocapture
-justrust test -p jcode-base --lib mobile_sync::http_tests -- --nocapture
-justrust test -p jcode-base --lib mobile_runner::local::tests -- --nocapture
-justrust clippy -p jcode-base --lib --test mobile_http_startup_probe -- -D warnings
-justrust test -p jcode-base --release --no-default-features \
+justrust check -p bigt-base --tests
+justrust test -p bigt-base --lib mobile_http_tests -- --nocapture
+justrust test -p bigt-base --lib mobile_sync::http_tests -- --nocapture
+justrust test -p bigt-base --lib mobile_runner::local::tests -- --nocapture
+justrust clippy -p bigt-base --lib --test mobile_http_startup_probe -- -D warnings
+justrust test -p bigt-base --release --no-default-features \
   --test mobile_http_startup_probe --no-run
 # Run the executable printed by justrust, using a fresh process per sample:
 MOBILE_HTTP_MODE=two taskset -c 0 "$PROBE" --ignored --exact mobile_http_startup_probe --nocapture

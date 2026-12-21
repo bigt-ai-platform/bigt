@@ -7,8 +7,8 @@ encoding. No further production optimization is introduced.
 ## Reproduction and isolation
 
 ```sh
-justrust check -p jcode-base --no-default-features --test image_preflight_probe
-justrust test -p jcode-base --no-default-features --release \
+justrust check -p bigt-base --no-default-features --test image_preflight_probe
+justrust test -p bigt-base --no-default-features --release \
   --test image_preflight_probe isolated_probe -- --ignored --nocapture
 ```
 

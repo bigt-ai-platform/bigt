@@ -1,6 +1,6 @@
 #[cfg(any(target_os = "linux", test))]
 pub(super) fn is_file_controlled_debug_client() -> bool {
-    jcode_env::var_os("JCODE_DEBUG_CMD_PATH").is_some()
+    bigt_env::var_os("BIGT_DEBUG_CMD_PATH").is_some()
 }
 
 #[cfg(target_os = "linux")]
@@ -31,10 +31,10 @@ pub(super) fn arm_debug_client_parent_death_signal() {
     // Capture the parent first, then check it again after prctl. This closes the
     // race where the launcher exits immediately before the signal is armed.
     // Safety: getppid has no preconditions and does not dereference pointers.
-    let parent_pid = jcode_sys::getppid();
-    let armed = jcode_sys::set_parent_death_signal(libc::SIGTERM).is_ok();
+    let parent_pid = bigt_sys::getppid();
+    let armed = bigt_sys::set_parent_death_signal(libc::SIGTERM).is_ok();
     // Safety: getppid has no preconditions and does not dereference pointers.
-    let current_parent_pid = jcode_sys::getppid();
+    let current_parent_pid = bigt_sys::getppid();
     if armed
         && (parent_is_orphan_adopter(parent_pid)
             || current_parent_pid != parent_pid

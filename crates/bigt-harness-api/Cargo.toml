@@ -1,0 +1,22 @@
+[package]
+name = "bigt-harness-api"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "Stable, versioned client API for the bigt harness (agent runtime)"
+
+[dependencies]
+bigt-env = { path = "../bigt-env" }
+bigt-session-types = { path = "../bigt-session-types" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+bigt-usage-types = { path = "../bigt-usage-types" }
+
+bigt-side-panel-types = { path = "../bigt-side-panel-types" }
+bigt-applet-types = { path = "../bigt-applet-types" }
+bigt-todo-policy = { path = "../bigt-todo-policy" }
+
+[dev-dependencies]
+
+[lints]
+workspace = true

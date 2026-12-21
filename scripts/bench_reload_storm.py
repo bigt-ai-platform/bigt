@@ -5,7 +5,7 @@ Starts nothing; point it at a server socket. Each client sends a target-aware
 Subscribe (exactly what a reconnecting TUI sends after a reload) and records
 the time until the History event arrives.
 
-    scripts/bench_reload_storm.py --socket /run/user/1000/jcode-bench.sock -n 40
+    scripts/bench_reload_storm.py --socket /run/user/1000/bigt-bench.sock -n 40
 """
 import argparse, asyncio, glob, json, os, statistics, time
 
@@ -66,7 +66,7 @@ async def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--socket", required=True)
     ap.add_argument("-n", type=int, default=40)
-    ap.add_argument("--home", default=os.path.expanduser("~/.jcode"))
+    ap.add_argument("--home", default=os.path.expanduser("~/.bigt"))
     ap.add_argument("--chunk", type=int, default=0, help="client read size in bytes (0 = unbounded)")
     a = ap.parse_args()
     ids = pick_sessions(a.n, a.home)

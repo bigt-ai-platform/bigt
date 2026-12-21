@@ -2,7 +2,7 @@
 
 ## Session instructions
 
-Jarvis is an opt-in interaction mode, not a replacement for Jcode's base prompt.
+Jarvis is an opt-in interaction mode, not a replacement for Bigt's base prompt.
 The client registers its voice tool and a session-owned `system_prompt_append`
 with the daemon. That addition belongs in the stable system prompt, once per
 assembled prompt, rather than in a new transcript message on every turn or retry.
@@ -15,7 +15,7 @@ in force. Tool queue acceptance does not establish that speech was heard.
 Enable with `--jarvis-screen`, which explicitly opts in to Jarvis window metadata.
 Voice-only and ordinary sessions never start
 the observer. This requires a local Niri graphical session (`NIRI_SOCKET`).
-The TUI reuses the shared `jcode-companion::screen` observer locally even when
+The TUI reuses the shared `bigt-companion::screen` observer locally even when
 its daemon is remote. No screenshot, OCR, input monitoring, focus change, or
 computer action is performed.
 

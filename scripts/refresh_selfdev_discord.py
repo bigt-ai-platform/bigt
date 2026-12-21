@@ -19,7 +19,7 @@ def _matches_existing_message(*, tag, url, content, is_selfdev):
         return True
     if not is_selfdev:
         heading_pattern = (
-            r'^(?:#\s+jcode\s+|##\s+)'
+            r'^(?:#\s+bigt\s+|##\s+)'
             + re.escape(tag)
             + r'(?:$|[\s:—–-])'
         )
@@ -56,7 +56,7 @@ def refresh(*, tag, message_id, webhook_url, repository, token):
     def request(method, payload=None):
         data = None if payload is None else json.dumps(payload).encode()
         req = urllib.request.Request(endpoint, data=data, method=method, headers={
-            'Content-Type': 'application/json', 'User-Agent': 'jcode-release-bot/2.0'})
+            'Content-Type': 'application/json', 'User-Agent': 'bigt-release-bot/2.0'})
         with urllib.request.urlopen(req, timeout=30) as response:
             message = json.load(response)
         if message.get('id') != message_id:

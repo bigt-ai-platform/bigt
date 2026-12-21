@@ -85,18 +85,18 @@ async def attach(args):
         raise ValueError('expected a trusted HTTPS gateway origin')
     if not re.fullmatch(r'[A-Za-z0-9_.-]{1,128}', args.session):
         raise ValueError('invalid session ID')
-    grant = os.environ.pop('JCODE_TENANT_GRANT', '')
+    grant = os.environ.pop('BIGT_TENANT_GRANT', '')
     if not grant or not re.fullmatch(r'[!-~]+', grant):
-        raise ValueError('set JCODE_TENANT_GRANT on the relay host')
+        raise ValueError('set BIGT_TENANT_GRANT on the relay host')
     if not 1 <= args.idle_seconds <= 3600:
         raise ValueError('idle timeout must be 1..3600 seconds')
     r, w = await asyncio.wait_for(asyncio.open_connection(
         url.hostname, url.port or 443, ssl=ssl.create_default_context(), limit=MAX_FRAME), 15)
     try:
         w.write((f'POST /v1/sessions/{args.session}/worker HTTP/1.1\r\nHost: {url.netloc}\r\n'
-                 f'X-Jcode-Tenant-Grant: {grant}\r\nUpgrade: jcode-exec-worker\r\nConnection: Upgrade\r\n'
-                 'X-Jcode-Env: elastic-linux\r\nX-Jcode-Workdir: /workspace\r\n'
-                 'X-Jcode-Capabilities: exec_worker.v1,output_chunk.v1,probe_env.v1,run_hook.v1\r\n\r\n').encode('ascii'))
+                 f'X-Bigt-Tenant-Grant: {grant}\r\nUpgrade: bigt-exec-worker\r\nConnection: Upgrade\r\n'
+                 'X-Bigt-Env: elastic-linux\r\nX-Bigt-Workdir: /workspace\r\n'
+                 'X-Bigt-Capabilities: exec_worker.v1,output_chunk.v1,probe_env.v1,run_hook.v1\r\n\r\n').encode('ascii'))
         await w.drain()
         headers = await asyncio.wait_for(r.readuntil(b'\r\n\r\n'), 15)
         if headers.split(b'\r\n', 1)[0].split()[:2] != [b'HTTP/1.1', b'101']:
@@ -117,6 +117,6 @@ async def attach(args):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--session', required=True)
-    parser.add_argument('--gateway', default='https://runtime.jcode.sh')
+    parser.add_argument('--gateway', default='https://runtime.bigt.ai')
     parser.add_argument('--idle-seconds', type=int, default=60)
     asyncio.run(attach(parser.parse_args()))

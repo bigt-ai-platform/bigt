@@ -1,4 +1,4 @@
--- Jcode Desktop fleet telemetry (desktop_active, desktop_upgrade, desktop_update).
+-- Bigt Desktop fleet telemetry (desktop_active, desktop_upgrade, desktop_update).
 -- Rows go into `events` (version = Desktop version, from_version for upgrades
 -- and updates). Production `events` is at 99 of D1's 100-column cap, so the
 -- desktop_update outcome fields live in a detail table keyed by event_id,

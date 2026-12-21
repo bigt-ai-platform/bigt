@@ -9,7 +9,7 @@ import textwrap
 import unittest
 
 WORKFLOW = (Path(__file__).resolve().parents[1] / '.github/workflows/selfdev-linux.yml').read_text()
-ARCHIVE = 'jcode-linux-x86_64.tar.gz'
+ARCHIVE = 'bigt-linux-x86_64.tar.gz'
 VERIFY = 'Verify exact master commit'
 INSPECT = 'Resolve semver tag, skip completed releases, resume interrupted drafts'
 PUBLISH = 'Publish Linux release'

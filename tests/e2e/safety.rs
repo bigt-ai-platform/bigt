@@ -5,36 +5,34 @@
 /// Test safety system: action classification
 #[test]
 fn test_safety_classification() {
-    use jcode::safety::SafetySystem;
+    use bigt::safety::SafetySystem;
 
     let safety = SafetySystem::new();
 
     // Tier 1: auto-allowed
-    assert!(safety.classify("read") == jcode::safety::ActionTier::AutoAllowed);
-    assert!(safety.classify("glob") == jcode::safety::ActionTier::AutoAllowed);
-    assert!(safety.classify("grep") == jcode::safety::ActionTier::AutoAllowed);
-    assert!(safety.classify("memory") == jcode::safety::ActionTier::AutoAllowed);
-    assert!(safety.classify("todoread") == jcode::safety::ActionTier::AutoAllowed);
-    assert!(safety.classify("todowrite") == jcode::safety::ActionTier::AutoAllowed);
+    assert!(safety.classify("read") == bigt::safety::ActionTier::AutoAllowed);
+    assert!(safety.classify("glob") == bigt::safety::ActionTier::AutoAllowed);
+    assert!(safety.classify("grep") == bigt::safety::ActionTier::AutoAllowed);
+    assert!(safety.classify("memory") == bigt::safety::ActionTier::AutoAllowed);
+    assert!(safety.classify("todoread") == bigt::safety::ActionTier::AutoAllowed);
+    assert!(safety.classify("todowrite") == bigt::safety::ActionTier::AutoAllowed);
 
     // Tier 2: requires permission
-    assert!(safety.classify("bash") == jcode::safety::ActionTier::RequiresPermission);
-    assert!(safety.classify("edit") == jcode::safety::ActionTier::RequiresPermission);
-    assert!(safety.classify("write") == jcode::safety::ActionTier::RequiresPermission);
-    assert!(
-        safety.classify("create_pull_request") == jcode::safety::ActionTier::RequiresPermission
-    );
-    assert!(safety.classify("send_email") == jcode::safety::ActionTier::RequiresPermission);
+    assert!(safety.classify("bash") == bigt::safety::ActionTier::RequiresPermission);
+    assert!(safety.classify("edit") == bigt::safety::ActionTier::RequiresPermission);
+    assert!(safety.classify("write") == bigt::safety::ActionTier::RequiresPermission);
+    assert!(safety.classify("create_pull_request") == bigt::safety::ActionTier::RequiresPermission);
+    assert!(safety.classify("send_email") == bigt::safety::ActionTier::RequiresPermission);
 
     // Case insensitive
-    assert!(safety.classify("READ") == jcode::safety::ActionTier::AutoAllowed);
-    assert!(safety.classify("Bash") == jcode::safety::ActionTier::RequiresPermission);
+    assert!(safety.classify("READ") == bigt::safety::ActionTier::AutoAllowed);
+    assert!(safety.classify("Bash") == bigt::safety::ActionTier::RequiresPermission);
 }
 
 /// Test safety system: permission request queue + decision flow
 #[test]
 fn test_safety_permission_flow() {
-    use jcode::safety::{PermissionRequest, PermissionResult, SafetySystem, Urgency};
+    use bigt::safety::{PermissionRequest, PermissionResult, SafetySystem, Urgency};
 
     let safety = SafetySystem::new();
 
@@ -80,7 +78,7 @@ fn test_safety_permission_flow() {
 /// Test safety system: transcript saving
 #[test]
 fn test_safety_transcript() {
-    use jcode::safety::{AmbientTranscript, SafetySystem, TranscriptStatus};
+    use bigt::safety::{AmbientTranscript, SafetySystem, TranscriptStatus};
 
     let safety = SafetySystem::new();
 
@@ -107,7 +105,7 @@ fn test_safety_transcript() {
 /// Test safety system: summary generation
 #[test]
 fn test_safety_summary_generation() {
-    use jcode::safety::{ActionLog, ActionTier, SafetySystem};
+    use bigt::safety::{ActionLog, ActionTier, SafetySystem};
 
     let safety = SafetySystem::new();
 

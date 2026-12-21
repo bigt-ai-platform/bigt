@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Bigt Onboarding Dashboard
+GenericName=Bigt onboarding monitor
+Comment=Terminal dashboard for Bigt onboarding: who is stuck, who never prompted, per-person timelines
+Exec=/usr/bin/kitty --class bigt-onboarding-tui --title "Bigt Onboarding Dashboard" /home/jeremy/.local/bin/bigt-onboarding-tui --gateway https://runtime.bigt.ai
+TryExec=/home/jeremy/.local/bin/bigt-onboarding-tui
+Icon=bigt
+Terminal=false
+StartupWMClass=bigt-onboarding-tui
+Categories=Development;Monitor;
+Keywords=bigt;onboarding;serverless;dashboard;terminal;tui;
+StartupNotify=false

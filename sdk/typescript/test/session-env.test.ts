@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { JcodeClient, HarnessError } from "../dist/index.js";
+import { BigtClient, HarnessError } from "../dist/index.js";
 import { startMockHarness } from "./mock-harness.ts";
 
 test("setSessionEnv rejects correlated errors and accepts the next valid map", async (t) => {
@@ -14,7 +14,7 @@ test("setSessionEnv rejects correlated errors and accepts the next valid map", a
     },
   });
   t.after(() => server.close());
-  const client = await JcodeClient.connect({ socketPath: server.socketPath });
+  const client = await BigtClient.connect({ socketPath: server.socketPath });
   t.after(() => client.close());
   await assert.rejects(client.setSessionEnv("session-1", { "A=B": "v" }), (error: unknown) => {
     assert.ok(error instanceof HarnessError);
@@ -34,7 +34,7 @@ test("setSessionEnv sends replacement maps and empty clear", async (t) => {
     },
   });
   t.after(() => server.close());
-  const client = await JcodeClient.connect({ socketPath: server.socketPath });
+  const client = await BigtClient.connect({ socketPath: server.socketPath });
   t.after(() => client.close());
   for (const env of [{ TOKEN: "private-secret", EMPTY: "" }, {}]) {
     await client.setSessionEnv("session-1", env);

@@ -51,9 +51,9 @@ are strict assertions.
   under the caller's new shorter timeout.
 
 ```sh
-justrust check -p jcode-sdk --features cloud --tests
-justrust test -p jcode-sdk --features cloud --lib -- --test-threads=1
-justrust test -p jcode-sdk --features cloud --lib benchmark_control_plane_connection_reuse -- --ignored --nocapture --test-threads=1
+justrust check -p bigt-sdk --features cloud --tests
+justrust test -p bigt-sdk --features cloud --lib -- --test-threads=1
+justrust test -p bigt-sdk --features cloud --lib benchmark_control_plane_connection_reuse -- --ignored --nocapture --test-threads=1
 ```
 
 No production requests, host wakeups, session creation, credential registration

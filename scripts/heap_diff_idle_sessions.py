@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Heap-profile diff for idle session open/close churn.
 
-Runs a jemalloc-prof jcode server with sampling on from start, does a warm-up
+Runs a jemalloc-prof bigt server with sampling on from start, does a warm-up
 round of idle sessions, dumps heap A, runs N more rounds, dumps heap B, and
 prints `jeprof --base=A B` top entries: allocations live after B that were not
 live at A, i.e. memory retained per closed session.
 
-Usage: scripts/heap_diff_idle_sessions.py --binary target/jeprof/selfdev/jcode
+Usage: scripts/heap_diff_idle_sessions.py --binary target/jeprof/selfdev/bigt
 """
 from __future__ import annotations
 
@@ -34,20 +34,20 @@ def main() -> int:
     binary = os.path.abspath(args.binary)
 
     import tempfile
-    root = tempfile.mkdtemp(prefix="jcode-heapdiff-")
+    root = tempfile.mkdtemp(prefix="bigt-heapdiff-")
     home, run, work, prof = (Path(root) / d for d in ("home", "run", "work", "prof"))
     for d in (home, run, work, prof):
         d.mkdir()
-    real = Path.home() / ".jcode"
+    real = Path.home() / ".bigt"
     for name in ("auth.json", "anthropic-auth.json", "openai-auth.json", "config.toml", "models"):
         if (real / name).exists():
             (home / name).symlink_to(real / name)
     prefix = str(prof / "h")
     env = os.environ.copy()
     env.update({
-        "JCODE_HOME": str(home), "JCODE_RUNTIME_DIR": str(run), "JCODE_TEMP_SERVER": "1",
-        "JCODE_SERVER_OWNER_PID": str(os.getpid()), "JCODE_NO_TELEMETRY": "1",
-        "JCODE_DEBUG_CONTROL": "1",
+        "BIGT_HOME": str(home), "BIGT_RUNTIME_DIR": str(run), "BIGT_TEMP_SERVER": "1",
+        "BIGT_SERVER_OWNER_PID": str(os.getpid()), "BIGT_NO_TELEMETRY": "1",
+        "BIGT_DEBUG_CONTROL": "1",
         # Sample every ~32KB (2^15) and accumulate nothing: live-heap dumps.
         "MALLOC_CONF": f"prof_active:true,lg_prof_sample:15,prof_prefix:{prefix}",
     })

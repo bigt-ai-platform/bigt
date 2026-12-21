@@ -73,34 +73,34 @@ class GalleryTests(unittest.TestCase):
         return io.BytesIO(json.dumps(self.message).encode())
 
     def test_matching_comparisons_share_custom_multipart_post_and_receipt(self):
-        self.catalog.return_value = {'jcode': {TAG: CARDS, 'v87.6.4': CARDS[:1]}, 'desktop': {TAG: CARDS[:1]}}
+        self.catalog.return_value = {'bigt': {TAG: CARDS, 'v87.6.4': CARDS[:1]}, 'desktop': {TAG: CARDS[:1]}}
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / 'local.png'
             path.write_bytes(b'custom comparison')
-            posts.load_announcement_parts.return_value = [(f'# jcode {TAG}: Changes', [path])]
+            posts.load_announcement_parts.return_value = [(f'# bigt {TAG}: Changes', [path])]
             self.assertEqual(posts.announce_release(tag=TAG, **ARGS), MID)
             self.assertIsNone(posts.announce_release(tag=TAG, **ARGS))
         self.assertEqual(self.file, b'custom comparison')
         self.assertEqual(self.message['allowed_mentions'], {'parse': []})
         self.assertEqual([e['title'] for e in self.message['embeds']], ['Picker', 'Queue'])
-        self.assertEqual(self.message['embeds'][0]['url'], f'https://jcode.sh/releases#visual-{TAG}-picker')
-        self.assertIn(f'/discord/jcode/{TAG}/queue.png?v=', self.message['embeds'][1]['image']['url'])
-        self.assertIn(gallery.receipt('jcode', TAG, MID, self.message['content']), self.source['body'])
+        self.assertEqual(self.message['embeds'][0]['url'], f'https://bigt.ai/releases#visual-{TAG}-picker')
+        self.assertIn(f'/discord/bigt/{TAG}/queue.png?v=', self.message['embeds'][1]['image']['url'])
+        self.assertIn(gallery.receipt('bigt', TAG, MID, self.message['content']), self.source['body'])
         self.assertEqual(refresh.refresh(tag=TAG, **ARGS), 0)
         self.assertEqual(self.methods, ['POST', 'GET'])
 
     def test_late_images_patch_once_without_replacing_text_files_or_unrelated_embeds(self):
-        self.catalog.return_value = {'desktop': {TAG: CARDS}, 'jcode': {'v87.6.4': CARDS}}
+        self.catalog.return_value = {'desktop': {TAG: CARDS}, 'bigt': {'v87.6.4': CARDS}}
         posts.announce_release(tag=TAG, **ARGS)
         self.assertNotIn('embeds', self.message)
         self.assertEqual(refresh.refresh(**ARGS), 0)
         self.assertEqual(self.methods, ['POST'])
         other = {'type': 'rich', 'title': 'Manual link'}
         self.message.update(attachments=[{'id': '17'}], embeds=[other])
-        self.catalog.return_value = {'jcode': {TAG: CARDS}}
+        self.catalog.return_value = {'bigt': {TAG: CARDS}}
         self.github.reset_mock()
         self.assertEqual(refresh.refresh(**ARGS), 1)
-        self.assertEqual(self.edited, {'embeds': [other, *posts.release_embeds('jcode', TAG)],
+        self.assertEqual(self.edited, {'embeds': [other, *posts.release_embeds('bigt', TAG)],
                                        'allowed_mentions': {'parse': []}})
         self.message['embeds'][1]['image'].update(width=56, proxy_url='https://proxy.invalid')
         self.assertEqual(refresh.refresh(tag=TAG, **ARGS), 0)
@@ -126,11 +126,11 @@ class GalleryTests(unittest.TestCase):
 
     def test_legacy_duplicate_pending_or_wrong_receipts_never_edit(self):
         posts.announce_release(tag=TAG, **ARGS)
-        self.catalog.return_value = {'jcode': {TAG: CARDS}}
+        self.catalog.return_value = {'bigt': {TAG: CARDS}}
         original = self.source['body']
         self.source['body'] = original.split(gallery.RECEIPT)[0]
         self.assertEqual(refresh.refresh(tag=TAG, **ARGS), 0)
-        for invalid in (original * 2, original.replace('gallery:jcode:', 'gallery:desktop:'),
+        for invalid in (original * 2, original.replace('gallery:bigt:', 'gallery:desktop:'),
                         original.replace(f'sent:{MID}', 'pending'), original.replace(MID, MID + '/'),
                         original + posts.multipart_marker(TAG, 'old', 2, 'sent:123')):
             self.source['body'] = invalid
@@ -140,7 +140,7 @@ class GalleryTests(unittest.TestCase):
 
     def test_wrong_release_message_webhook_or_modified_content_fails_closed(self):
         posts.announce_release(tag=TAG, **ARGS)
-        self.catalog.return_value = {'jcode': {TAG: CARDS}}
+        self.catalog.return_value = {'bigt': {TAG: CARDS}}
         for args in (dict(repository='other/repo'), dict(tag='v1.2.3-beta'), dict(tag='v1.2.3'),
                      dict(webhook_url=WEBHOOK.replace('discord.com', 'discord.com.invalid')),
                      dict(webhook_url=WEBHOOK + '/messages/123')):
@@ -163,7 +163,7 @@ class GalleryTests(unittest.TestCase):
         for version in versions:
             page.append(release(version) | {'body': self.source['body'].replace(TAG, version)})
         self.github.side_effect = [page]
-        self.catalog.return_value = {'jcode': {v: CARDS for v in versions}}
+        self.catalog.return_value = {'bigt': {v: CARDS for v in versions}}
         with (patch.object(gallery, 'refresh_message', side_effect=[ValueError(WEBHOOK), True, False, False, False]) as edit,
               patch('sys.stderr', new_callable=io.StringIO) as stderr):
             self.assertEqual(refresh.refresh(**ARGS), 1)
@@ -174,7 +174,7 @@ class GalleryTests(unittest.TestCase):
     def test_gallery_workflow_is_read_only_and_never_invokes_announcement(self):
         text = (Path(__file__).resolve().parents[1] / '.github/workflows/discord-gallery.yml').read_text()
         for expected in ('schedule:', 'workflow_dispatch:', 'contents: read', 'persist-credentials: false',
-                         "github.repository == '1jehuang/jcode'", 'refs/heads/master', 'refresh_discord_gallery.py'):
+                         "github.repository == 'bigt-ai-platform/bigt'", 'refs/heads/master', 'refresh_discord_gallery.py'):
             self.assertIn(expected, text)
         self.assertNotIn('post_discord_release.py', text)
         self.assertNotIn('contents: write', text)

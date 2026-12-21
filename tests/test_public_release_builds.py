@@ -38,7 +38,7 @@ class PublicReleaseTests(unittest.TestCase):
         required = build.split("      - name: Build release binary\n", 1)[1]
         self.assertNotIn("continue-on-error:", required)
         checks = ["& justrust @cargoArgs", "git diff --exit-code -- Cargo.lock",
-                  'release/jcode.exe" --version', "& ./.github/scripts/verify_windows_install.ps1",
+                  'release/bigt.exe" --version', "& ./.github/scripts/verify_windows_install.ps1",
                   "uses: actions/upload-artifact@v4"]
         positions = [required.index(check) for check in checks]
         self.assertEqual(positions, sorted(positions))
@@ -60,7 +60,7 @@ class PublicReleaseTests(unittest.TestCase):
         fragment = vm[vm.index('            lock_snapshot='):]
         fragment = fragment[:fragment.index('            echo "::endgroup::"')]
         fragment = '\n'.join(line[12:] for line in fragment.splitlines())
-        self.assertIn('cargo build --locked --release -p jcode --bin jcode', fragment)
+        self.assertIn('cargo build --locked --release -p bigt --bin bigt', fragment)
         self.assertNotIn('git ', fragment)
         for mode in ('unchanged', 'modified', 'missing', 'missing_before_build',
                      'missing_snapshot', 'build_failed'):
@@ -99,8 +99,8 @@ class PublicReleaseTests(unittest.TestCase):
                     self.assertFalse((source / 'cargo-args').exists())
                 else:
                     self.assertEqual((source / 'cargo-args').read_text().splitlines(),
-                                     ['build', '--locked', '--release', '-p', 'jcode',
-                                      '--bin', 'jcode'])
+                                     ['build', '--locked', '--release', '-p', 'bigt',
+                                      '--bin', 'bigt'])
                     snapshot = Path((source / 'snapshot-path').read_text())
                     self.assertFalse(snapshot.exists(), 'snapshot was not cleaned up')
 
@@ -108,7 +108,7 @@ class PublicReleaseTests(unittest.TestCase):
         source = (ROOT / "scripts/build_linux_compat.sh").read_text()
         self.assertIn('-e CARGO_PROFILE_RELEASE_OPT_LEVEL', source)
         self.assertIn('-e CARGO_BUILD_JOBS', source)
-        self.assertIn('-e JCODE_CI_BUILD', source)
+        self.assertIn('-e BIGT_CI_BUILD', source)
         # Execute exactly the command-selection block passed to Docker.
         fragment = source[source.index('build_command=(cargo build)'):]
         fragment = fragment[:fragment.index('\n\n        # Exercise the exact portable binary')]
@@ -132,8 +132,8 @@ class PublicReleaseTests(unittest.TestCase):
                     env = {key: value for key, value in os.environ.items()
                            if not key.startswith('BASH_FUNC_') and key != 'BASH_ENV'}
                     env.update(PATH=f"{directory}:{os.environ['PATH']}",
-                               JCODE_CI_BUILD=ci, JCODE_COMPAT_PROFILE='release',
-                               JCODE_COMPAT_TARGET='x86_64-unknown-linux-gnu',
+                               BIGT_CI_BUILD=ci, BIGT_COMPAT_PROFILE='release',
+                               BIGT_COMPAT_TARGET='x86_64-unknown-linux-gnu',
                                CARGO_PROFILE_RELEASE_OPT_LEVEL='3')
                     result = subprocess.run(['/bin/bash', '-eu', '-c', fragment],
                                             env=env, capture_output=True, text=True)
@@ -154,13 +154,13 @@ class PublicReleaseTests(unittest.TestCase):
         source = (ROOT / 'scripts/build_linux_compat.sh').read_text()
         fragment = source[source.index('if [[ -n "$git_hash" ]]; then'):]
         with tempfile.TemporaryDirectory() as temp:
-            binary = Path(temp) / 'jcode.bin'
+            binary = Path(temp) / 'bigt.bin'
             binary.write_text('#!/usr/bin/env python3\n'
                               'import sys\n'
                               'print("version\\tv1.0.0 (abc123)", flush=True)\n'
                               'sys.stdout.write("details\\t" + "x" * 1000000)\n')
             binary.chmod(0o755)
-            env = dict(os.environ, git_hash='abc123', out_dir=temp, artifact='jcode')
+            env = dict(os.environ, git_hash='abc123', out_dir=temp, artifact='bigt')
             result = subprocess.run(['/bin/bash', '-euo', 'pipefail', '-c', fragment],
                                     env=env, capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
@@ -171,7 +171,7 @@ class PublicReleaseTests(unittest.TestCase):
         fragment = fragment[:fragment.index('\n\n\t    cp ')]
         with tempfile.TemporaryDirectory() as temp:
             directory = Path(temp)
-            binary = directory / 'target/x86_64-unknown-linux-gnu/release/jcode'
+            binary = directory / 'target/x86_64-unknown-linux-gnu/release/bigt'
             binary.parent.mkdir(parents=True)
             binary.write_text(
                 '#!/bin/sh\n'
@@ -189,8 +189,8 @@ class PublicReleaseTests(unittest.TestCase):
                     calls.write_text('')
                     env = dict(os.environ, PATH=f"{directory}:{os.environ['PATH']}",
                                CARGO_TARGET_DIR=str(directory / 'target'),
-                               JCODE_COMPAT_TARGET='x86_64-unknown-linux-gnu',
-                               JCODE_COMPAT_PROFILE='release',
+                               BIGT_COMPAT_TARGET='x86_64-unknown-linux-gnu',
+                               BIGT_COMPAT_PROFILE='release',
                                TEST_GLIBC_SYMBOL=('GLIBC_' + glibc.removesuffix('-legacy')
                                                   if glibc.endswith('-legacy') else f'(GLIBC_{glibc})'),
                                FAIL_CLOUD=missing, TEST_CALLS=str(calls))

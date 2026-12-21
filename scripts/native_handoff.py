@@ -14,7 +14,7 @@ JUSTRUST_REV = "a7e7d02cbd50358d1aea056d3c17e5496586d62a"
 CONTRACTS = {
     "linux-arm64": {
         "target": "aarch64-unknown-linux-gnu", "producer": "hosted-linux-x86_64",
-        "command": ["build", "--remote", "--locked", "--release", "--bin", "jcode",
+        "command": ["build", "--remote", "--locked", "--release", "--bin", "bigt",
                     "--target", "aarch64-unknown-linux-gnu", "-Zbuild-std=std,panic_abort",
                     "--features", "linux-compat-vendored-openssl"],
         "features": ["default", "linux-compat-vendored-openssl"],
@@ -22,7 +22,7 @@ CONTRACTS = {
     },
     "macos-arm64": {
         "target": "aarch64-apple-darwin", "producer": "native-macos-arm64",
-        "command": ["build", "--local", "--locked", "--release", "--bin", "jcode",
+        "command": ["build", "--local", "--locked", "--release", "--bin", "bigt",
                     "--target", "aarch64-apple-darwin"],
         "features": ["default"],
         "target_rustflags": "",
@@ -57,7 +57,7 @@ def context():
     sha = os.environ["GITHUB_SHA"]
     if not re.fullmatch(r"[0-9a-f]{40}", sha):
         raise ValueError("expected exact source SHA")
-    if os.environ["GITHUB_REPOSITORY"] != "1jehuang/jcode" or os.environ["GITHUB_REF"] != "refs/heads/master":
+    if os.environ["GITHUB_REPOSITORY"] != "bigt-ai-platform/bigt" or os.environ["GITHUB_REF"] != "refs/heads/master":
         raise ValueError("only canonical master dispatches are trusted")
     return {key: os.environ[key] for key in
             ("GITHUB_SHA", "GITHUB_REPOSITORY", "GITHUB_REF", "GITHUB_RUN_ID", "GITHUB_RUN_ATTEMPT")}
@@ -92,7 +92,7 @@ def build_receipt(directory, lane, sealing=False):
 
 
 def seal(directory, lane):
-    binary = directory / "jcode"
+    binary = directory / "bigt"
     architecture(binary, lane)
     manifest = expected(lane)
     manifest["build_receipt"] = build_receipt(directory, lane, sealing=True)
@@ -108,7 +108,7 @@ def verify(directory, lane, manifest_digest):
     if not re.fullmatch(r"[0-9a-f]{64}", manifest_digest) or digest(path) != manifest_digest:
         raise ValueError("manifest digest differs from producer job output")
     manifest = json.loads(path.read_text())
-    binary = directory / "jcode"
+    binary = directory / "bigt"
     architecture(binary, lane)
     wanted = expected(lane)
     wanted["build_receipt"] = build_receipt(directory, lane)
@@ -118,14 +118,14 @@ def verify(directory, lane, manifest_digest):
 
 
 def smoke(directory):
-    binary = (directory / "jcode").resolve()
+    binary = (directory / "bigt").resolve()
     binary.chmod(0o755)
     # No account credentials or inherited application config reaches the executable.
     import tempfile
     with tempfile.TemporaryDirectory() as home:
         env = {"PATH": os.defpath, "HOME": home, "XDG_CONFIG_HOME": home,
-               "XDG_CACHE_HOME": home, "JCODE_NO_UPDATE": "1", "TERM": "dumb"}
-        for args, marker in [(["--version"], "jcode"), (["--help"], "Usage:"),
+               "XDG_CACHE_HOME": home, "BIGT_NO_UPDATE": "1", "TERM": "dumb"}
+        for args, marker in [(["--version"], "bigt"), (["--help"], "Usage:"),
                              (["run", "--help"], "Usage:")]:
             result = subprocess.run([str(binary), *args], env=env, cwd=home,
                                     capture_output=True, text=True, timeout=30, check=True)

@@ -42,15 +42,15 @@ import discord_gallery_message as gallery
 
 DISCORD_LIMIT = 2_000
 DISCORD_FILE_LIMIT = 10
-SOURCE_REPOSITORY = "1jehuang/jcode"
+SOURCE_REPOSITORY = "bigt-ai-platform/bigt"
 STABLE_TAG = re.compile(r"v[0-9]+\.[0-9]+\.[0-9]+")
-MARKER_PREFIX = "jcode-discord-announced"
+MARKER_PREFIX = "bigt-discord-announced"
 PLATFORM_BLOCK = re.compile(
-    r"\n?<!-- jcode-platform-availability:start -->.*?"
-    r"<!-- jcode-platform-availability:end -->\n?",
+    r"\n?<!-- bigt-platform-availability:start -->.*?"
+    r"<!-- bigt-platform-availability:end -->\n?",
     flags=re.DOTALL,
 )
-DISCORD_COMMENT_MARKER = re.compile(r"\n?<!-- jcode-discord-[^>]*-->\n?")
+DISCORD_COMMENT_MARKER = re.compile(r"\n?<!-- bigt-discord-[^>]*-->\n?")
 
 
 def announcement_marker(tag: str) -> str:
@@ -207,14 +207,14 @@ def format_message(*, tag: str, name: str, body: str, url: str) -> str:
     if match := re.fullmatch(r"selfdev-linux-([0-9a-f]{40})", tag):
         version = resolve_selfdev_version(sha=match[1], name=name)
         heading = (
-            f"## jcode {version} · Linux prerelease"
+            f"## bigt {version} · Linux prerelease"
             if version
-            else "## jcode · Linux prerelease"
+            else "## bigt · Linux prerelease"
         )
         header = [heading, f"Linux x86_64 · Build `{match[1][:9]}`"]
         links = f"[Download & release notes](<{url}>)"
         comparison = re.search(
-            r"^\[View all ([0-9]+) commits?\]\(https://github\.com/1jehuang/jcode/compare/([0-9a-f]{40})\.\.\.([0-9a-f]{40})\)$",
+            r"^\[View all ([0-9]+) commits?\]\(https://github\.com/bigt-ai-platform/bigt/compare/([0-9a-f]{40})\.\.\.([0-9a-f]{40})\)$",
             body,
             re.M,
         )
@@ -222,7 +222,7 @@ def format_message(*, tag: str, name: str, body: str, url: str) -> str:
         if comparison and comparison[3] == match[1]:
             total_commits = int(comparison[1])
             label = "1 commit" if total_commits == 1 else f"All {comparison[1]} commits"
-            links += f" · [{label}](<https://github.com/1jehuang/jcode/compare/{comparison[2]}...{match[1]}>)"
+            links += f" · [{label}](<https://github.com/bigt-ai-platform/bigt/compare/{comparison[2]}...{match[1]}>)"
 
         def extract_bullets(heading: str) -> list[str]:
             section = re.search(
@@ -245,7 +245,7 @@ def format_message(*, tag: str, name: str, body: str, url: str) -> str:
         bundled = [item for item in bundled_raw if item.casefold() not in seen_highlights]
         deduped_count = len(bundled_raw) - len(bundled)
 
-        install_hint = "Switch & live-update: `curl -fsSL https://jcode.sh/install | bash -s -- --prerelease`"
+        install_hint = "Switch & live-update: `curl -fsSL https://s3.bigt.ai/apps/bigt/install.sh | bash -s -- --prerelease`"
         footer = ["", install_hint, links]
         lines = list(header)
         footer_units = utf16_len("\n".join(footer)) + 1
@@ -351,10 +351,10 @@ def format_message(*, tag: str, name: str, body: str, url: str) -> str:
     if re.fullmatch(r"v1\.0\.0-preview\.[1-9][0-9]*", tag):
         # An arbitrary URL cannot both fit Discord and remain intact. Fall back
         # to the project's downloads page instead of emitting a broken link.
-        download_url = url if len(url) <= 256 else "https://github.com/1jehuang/jcode/releases"
+        download_url = url if len(url) <= 256 else "https://github.com/bigt-ai-platform/bigt/releases"
         # Minimal format: one header line with the single release link, then
         # the bare commit titles. No setup prose, no per-commit links.
-        header = f"**jcode {tag[:120]}** (preview) {download_url}\n"
+        header = f"**bigt {tag[:120]}** (preview) {download_url}\n"
         commits = preview_commit_lines(release_notes_for_discord(body))
         if not commits:
             return header.rstrip()
@@ -405,7 +405,7 @@ def github_request(
             "Accept": "application/vnd.github+json",
             "Authorization": f"Bearer {token}",
             "Content-Type": "application/json",
-            "User-Agent": "jcode-release-bot/2.0",
+            "User-Agent": "bigt-release-bot/2.0",
             "X-GitHub-Api-Version": "2022-11-28",
         },
     )
@@ -467,7 +467,7 @@ def discord_files(attachments: list[Path]) -> list[tuple[str, bytes]]:
 def build_discord_multipart(
     *, payload: dict[str, Any], attachments: list[Path]
 ) -> tuple[bytes, str]:
-    boundary = f"----jcode-discord-{uuid.uuid4().hex}"
+    boundary = f"----bigt-discord-{uuid.uuid4().hex}"
     chunks: list[bytes] = []
     payload_bytes = json.dumps(payload).encode("utf-8")
     chunks.extend([
@@ -518,7 +518,7 @@ def post_to_discord(
         data=data,
         headers={
             "Content-Type": content_type,
-            "User-Agent": "jcode-release-bot/2.0",
+            "User-Agent": "bigt-release-bot/2.0",
         },
     )
     with urllib.request.urlopen(request, timeout=30) as response:
@@ -673,12 +673,12 @@ def load_announcement(tag: str) -> list[str] | None:
 
 
 def multipart_marker(tag: str, digest: str, index: int, state: str) -> str:
-    return f"<!-- jcode-discord-part:{tag}:{digest}:{index}:{state} -->"
+    return f"<!-- bigt-discord-part:{tag}:{digest}:{index}:{state} -->"
 
 
 def delivery_records(body: str, tag: str) -> list[tuple[str, str, str]]:
     # Existing releases can contain one checkpoint per part of an older post.
-    return re.findall(r"<!-- jcode-discord-part:" + re.escape(tag)
+    return re.findall(r"<!-- bigt-discord-part:" + re.escape(tag)
                       + r":([^:]+):(\d+):([^ ]+) -->", body)
 
 
@@ -723,7 +723,7 @@ def announce_once(
             raise RuntimeError("Stable release identity or publication metadata mismatch")
         if gallery.RECEIPT in body:
             raise RuntimeError("Orphaned Discord gallery receipt. Reconcile manually")
-    embeds = release_embeds("jcode", tag) if stable else []
+    embeds = release_embeds("bigt", tag) if stable else []
     pending = multipart_marker(tag, digest, 1, "pending")
     persist(f"{body.rstrip()}\n\n{pending}\n")
     message_id = None
@@ -748,7 +748,7 @@ def announce_once(
         # Only a new confirmed stable delivery opts in, even when the reviewed
         # images aren't online yet. Never upgrade historical or repaired markers.
         if stable and is_public_stable(latest, repository, tag) and gallery.RECEIPT not in body:
-            body = body.rstrip() + "\n" + gallery.receipt("jcode", tag, message_id, content)
+            body = body.rstrip() + "\n" + gallery.receipt("bigt", tag, message_id, content)
         persist(body)
     except Exception as error:
         # Transport exceptions can contain the webhook token.

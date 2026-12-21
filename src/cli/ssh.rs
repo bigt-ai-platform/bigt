@@ -19,7 +19,7 @@ fn client_reload_command(
     session_id: &str,
     working_dir: &str,
 ) -> std::process::Command {
-    let mut command = jcode_env::command(executable);
+    let mut command = bigt_env::command(executable);
     command
         .arg("--ssh")
         .arg(args.ssh.as_deref().expect("SSH reload target"));
@@ -36,13 +36,13 @@ fn client_reload_command(
     }
     // The previous terminal was fully restored and the adapter socket died
     // with its SSH guard. The fresh process must create both again.
-    command.env_remove("JCODE_RESUMING");
-    command.env_remove("JCODE_SOCKET");
+    command.env_remove("BIGT_RESUMING");
+    command.env_remove("BIGT_SOCKET");
     // run_unix caches the client cwd in this variable even when it was not
     // explicitly authorized as a local source. Do not promote that cached
     // fallback into explicit migration authority on reload.
-    if jcode_env::var("JCODE_SSH_LOCAL_IS_SOURCE").as_deref() != Ok("1") {
-        command.env_remove("JCODE_SSH_LOCAL_WORKING_DIR");
+    if bigt_env::var("BIGT_SSH_LOCAL_IS_SOURCE").as_deref() != Ok("1") {
+        command.env_remove("BIGT_SSH_LOCAL_WORKING_DIR");
     }
     command
 }
@@ -106,14 +106,14 @@ async fn run_unix(args: Args) -> Result<()> {
         .ssh
         .as_deref()
         .context("SSH dispatch requires a host")?;
-    let binary = args.ssh_binary.as_deref().unwrap_or("jcode");
+    let binary = args.ssh_binary.as_deref().unwrap_or("bigt");
     if let Some(id) = super::cloud_ephemeral::host_id(host) {
         let id = id.to_owned();
         tokio::task::spawn_blocking(move || super::cloud_ephemeral::wait_ready(&id))
             .await
             .context("wait for ephemeral cloud machine")??;
     }
-    super::output::stderr_info(format!("Connecting local Jcode UI to {host} over SSH..."));
+    super::output::stderr_info(format!("Connecting local Bigt UI to {host} over SSH..."));
     let mut connection = super::ssh_transport::NativeSsh::connect_with_workspace(
         host,
         binary,
@@ -126,33 +126,33 @@ async fn run_unix(args: Args) -> Result<()> {
     // and share the exact managed-host config with read-only metadata probes.
     // A client opened from another SSH client inherits that client's cached
     // cwd. The marker says so, and is consumed so it reaches no further.
-    let inherited = jcode_env::var_os("JCODE_SSH_LOCAL_INHERITED").is_some();
-    crate::env::remove_var("JCODE_SSH_LOCAL_INHERITED");
-    let explicit_source = !inherited && jcode_env::var_os("JCODE_SSH_LOCAL_WORKING_DIR").is_some();
+    let inherited = bigt_env::var_os("BIGT_SSH_LOCAL_INHERITED").is_some();
+    crate::env::remove_var("BIGT_SSH_LOCAL_INHERITED");
+    let explicit_source = !inherited && bigt_env::var_os("BIGT_SSH_LOCAL_WORKING_DIR").is_some();
     crate::env::set_var(
-        "JCODE_SSH_LOCAL_IS_SOURCE",
+        "BIGT_SSH_LOCAL_IS_SOURCE",
         if explicit_source { "1" } else { "0" },
     );
-    if let Some(local_dir) = jcode_env::var_os("JCODE_SSH_LOCAL_WORKING_DIR")
+    if let Some(local_dir) = bigt_env::var_os("BIGT_SSH_LOCAL_WORKING_DIR")
         .map(std::path::PathBuf::from)
         .or_else(|| std::env::current_dir().ok())
     {
-        crate::env::set_var("JCODE_SSH_LOCAL_WORKING_DIR", local_dir);
+        crate::env::set_var("BIGT_SSH_LOCAL_WORKING_DIR", local_dir);
     }
     if let Some(id) = super::cloud_ephemeral::host_id(host) {
         crate::env::set_var(
-            "JCODE_SSH_CONFIG",
+            "BIGT_SSH_CONFIG",
             super::cloud_ephemeral::ssh_config_path(id)?,
         );
     } else if super::cloud_managed::is_managed(host) {
         let _ = super::cloud_managed::ssh_args()?;
-        crate::env::set_var("JCODE_SSH_CONFIG", super::cloud_managed::ssh_config_path()?);
+        crate::env::set_var("BIGT_SSH_CONFIG", super::cloud_managed::ssh_config_path()?);
     } else {
-        crate::env::remove_var("JCODE_SSH_CONFIG");
+        crate::env::remove_var("BIGT_SSH_CONFIG");
     }
-    crate::env::set_var("JCODE_SSH_REMOTE", host);
-    crate::env::set_var("JCODE_SSH_BINARY", binary);
-    crate::env::set_var("JCODE_SSH_WORKING_DIR", &working_dir);
+    crate::env::set_var("BIGT_SSH_REMOTE", host);
+    crate::env::set_var("BIGT_SSH_BINARY", binary);
+    crate::env::set_var("BIGT_SSH_WORKING_DIR", &working_dir);
     // The local migration lease is the source of truth for the last transfer.
     // Do not reuse a timestamp from a previous attachment or another host.
     let lease = args
@@ -160,14 +160,14 @@ async fn run_unix(args: Args) -> Result<()> {
         .as_deref()
         .and_then(crate::storage::read_session_lease);
     if let Some(timestamp) = last_transfer_for_host(host, lease.as_ref()) {
-        crate::env::set_var("JCODE_SSH_LAST_TRANSFER_AT", timestamp);
+        crate::env::set_var("BIGT_SSH_LAST_TRANSFER_AT", timestamp);
     } else {
-        crate::env::remove_var("JCODE_SSH_LAST_TRANSFER_AT");
+        crate::env::remove_var("BIGT_SSH_LAST_TRANSFER_AT");
     }
     if let Some(socket) = args.ssh_server_socket.as_deref() {
-        crate::env::set_var("JCODE_SSH_SERVER_SOCKET", socket);
+        crate::env::set_var("BIGT_SSH_SERVER_SOCKET", socket);
     } else {
-        crate::env::remove_var("JCODE_SSH_SERVER_SOCKET");
+        crate::env::remove_var("BIGT_SSH_SERVER_SOCKET");
     }
     if matches!(args.command, Some(Command::SelfDev { .. })) {
         crate::env::set_var(super::selfdev::CLIENT_SELFDEV_ENV, "1");
@@ -251,14 +251,14 @@ fn last_transfer_for_host<'a>(
 
 /// Return a remote-aware resume command, never a local session lookup.
 pub(crate) fn resume_hint(session_id: &str) -> Option<String> {
-    let host = jcode_env::var("JCODE_SSH_REMOTE").ok()?;
-    let mut args = vec!["jcode".to_string(), "--ssh".to_string(), quote(&host)];
+    let host = bigt_env::var("BIGT_SSH_REMOTE").ok()?;
+    let mut args = vec!["bigt".to_string(), "--ssh".to_string(), quote(&host)];
     for (flag, variable) in [
-        ("--ssh-binary", "JCODE_SSH_BINARY"),
-        ("--ssh-server-socket", "JCODE_SSH_SERVER_SOCKET"),
-        ("--remote-working-dir", "JCODE_SSH_WORKING_DIR"),
+        ("--ssh-binary", "BIGT_SSH_BINARY"),
+        ("--ssh-server-socket", "BIGT_SSH_SERVER_SOCKET"),
+        ("--remote-working-dir", "BIGT_SSH_WORKING_DIR"),
     ] {
-        if let Ok(value) = jcode_env::var(variable) {
+        if let Ok(value) = bigt_env::var(variable) {
             args.extend([flag.to_owned(), quote(&value)]);
         }
     }
@@ -277,11 +277,11 @@ mod tests {
     #[test]
     fn ssh_client_reload_preserves_remote_transport_and_workspace() {
         let args = Args::try_parse_from([
-            "jcode",
+            "bigt",
             "--ssh",
             "dev",
             "--ssh-binary",
-            "/opt/jcode",
+            "/opt/bigt",
             "--ssh-server-socket",
             "/run/remote.sock",
             "--resume",
@@ -290,7 +290,7 @@ mod tests {
         ])
         .unwrap();
         let command = client_reload_command(
-            std::path::Path::new("/local/new-jcode"),
+            std::path::Path::new("/local/new-bigt"),
             &args,
             "session_remote",
             "/vm/project space",
@@ -299,11 +299,11 @@ mod tests {
             .get_args()
             .map(|arg| arg.to_string_lossy().into_owned())
             .collect::<Vec<_>>();
-        let parsed = Args::try_parse_from(std::iter::once("jcode".to_owned()).chain(argv)).unwrap();
+        let parsed = Args::try_parse_from(std::iter::once("bigt".to_owned()).chain(argv)).unwrap();
         validate(&parsed).unwrap();
-        assert_eq!(command.get_program(), "/local/new-jcode");
+        assert_eq!(command.get_program(), "/local/new-bigt");
         assert_eq!(parsed.ssh.as_deref(), Some("dev"));
-        assert_eq!(parsed.ssh_binary.as_deref(), Some("/opt/jcode"));
+        assert_eq!(parsed.ssh_binary.as_deref(), Some("/opt/bigt"));
         assert_eq!(
             parsed.ssh_server_socket.as_deref(),
             Some("/run/remote.sock")
@@ -320,18 +320,18 @@ mod tests {
         assert!(
             command
                 .get_envs()
-                .any(|(key, value)| key == "JCODE_RESUMING" && value.is_none())
+                .any(|(key, value)| key == "BIGT_RESUMING" && value.is_none())
         );
         assert!(
             command
                 .get_envs()
-                .any(|(key, value)| key == "JCODE_SOCKET" && value.is_none())
+                .any(|(key, value)| key == "BIGT_SOCKET" && value.is_none())
         );
-        if jcode_env::var("JCODE_SSH_LOCAL_IS_SOURCE").as_deref() != Ok("1") {
+        if bigt_env::var("BIGT_SSH_LOCAL_IS_SOURCE").as_deref() != Ok("1") {
             assert!(
                 command
                     .get_envs()
-                    .any(|(key, value)| key == "JCODE_SSH_LOCAL_WORKING_DIR" && value.is_none())
+                    .any(|(key, value)| key == "BIGT_SSH_LOCAL_WORKING_DIR" && value.is_none())
             );
         }
     }
@@ -363,9 +363,9 @@ mod tests {
     #[test]
     fn remote_modes_accept_explicit_remote_ids_without_local_lookup() {
         for argv in [
-            vec!["jcode", "--ssh", "dev"],
+            vec!["bigt", "--ssh", "dev"],
             vec![
-                "jcode",
+                "bigt",
                 "--ssh",
                 "dev",
                 "--resume",
@@ -387,7 +387,7 @@ mod tests {
             vec!["--onboarding-sim"],
             vec!["--tools", "bash"],
         ] {
-            let mut argv = vec!["jcode", "--ssh", "dev"];
+            let mut argv = vec!["bigt", "--ssh", "dev"];
             argv.extend(tail);
             assert!(validate(&Args::try_parse_from(argv).unwrap()).is_err());
         }
@@ -397,18 +397,18 @@ mod tests {
     fn resume_hint_retains_remote_identity_and_quotes_paths() {
         let _lock = crate::storage::lock_test_env();
         let names = [
-            "JCODE_SSH_REMOTE",
-            "JCODE_SSH_BINARY",
-            "JCODE_SSH_WORKING_DIR",
-            "JCODE_SSH_SERVER_SOCKET",
+            "BIGT_SSH_REMOTE",
+            "BIGT_SSH_BINARY",
+            "BIGT_SSH_WORKING_DIR",
+            "BIGT_SSH_SERVER_SOCKET",
             super::super::selfdev::CLIENT_SELFDEV_ENV,
         ];
-        let previous: Vec<_> = names.iter().map(jcode_env::var_os).collect();
+        let previous: Vec<_> = names.iter().map(bigt_env::var_os).collect();
         for name in names {
             crate::env::remove_var(name);
         }
-        crate::env::set_var("JCODE_SSH_REMOTE", "dev");
-        crate::env::set_var("JCODE_SSH_WORKING_DIR", "/srv/sam's repo");
+        crate::env::set_var("BIGT_SSH_REMOTE", "dev");
+        crate::env::set_var("BIGT_SSH_WORKING_DIR", "/srv/sam's repo");
         let hint = resume_hint("session_remote_1").unwrap();
         assert!(hint.contains("--ssh 'dev'"));
         assert!(hint.contains("'/srv/sam'\\''s repo'"));

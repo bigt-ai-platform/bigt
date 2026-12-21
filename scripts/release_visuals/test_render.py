@@ -91,9 +91,9 @@ class ReleaseTests(unittest.TestCase):
     def test_only_unpack_one_verified_binary(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            archive, target = root / 'release.tar.gz', root / 'jcode'
+            archive, target = root / 'release.tar.gz', root / 'bigt'
             with tarfile.open(archive, 'w:gz') as package:
-                for name in ('jcode-linux-x86_64', 'jcode-linux-x86_64.bin', '../other'):
+                for name in ('bigt-linux-x86_64', 'bigt-linux-x86_64.bin', '../other'):
                     entry = tarfile.TarInfo(name)
                     entry.size = len(name)
                     package.addfile(entry, io.BytesIO(name.encode()))
@@ -101,7 +101,7 @@ class ReleaseTests(unittest.TestCase):
                 releases.unpack(archive, target, 'sha256:wrong')
             self.assertFalse(target.exists())
             releases.unpack(archive, target, releases.digest(archive))
-            self.assertEqual(target.read_bytes(), b'jcode-linux-x86_64.bin')
+            self.assertEqual(target.read_bytes(), b'bigt-linux-x86_64.bin')
             self.assertEqual(set(root.iterdir()), {archive, target})
 
     def test_reject_drafts_prereleases_and_unverifiable_assets(self):

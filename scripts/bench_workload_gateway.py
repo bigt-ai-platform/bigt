@@ -23,7 +23,7 @@ class Vault(bench.Account):
             assert self.snapshot
             return self.reply(routing_revision=1, routing=self.snapshot)
         if self.path == "/v1/vault/credential":
-            assert self.snapshot and self.headers["x-jcode-provider"] == "anthropic"
+            assert self.snapshot and self.headers["x-bigt-provider"] == "anthropic"
             return self.reply(secret=bench.pool.KEY, routing_revision=1)
         super().do_GET()
 
@@ -49,7 +49,7 @@ def headless_env(env, url):
     """Obtain a real grant from the private gateway for the single 'serve' process."""
     route = dict(slot="anthropic", account_key="anthropic-api", provider="anthropic",
                  priority=2, auto_switch=False)
-    payload = dict(account_token=env["JCODE_API_KEY"], provider="anthropic",
+    payload = dict(account_token=env["BIGT_API_KEY"], provider="anthropic",
                    credentials={"anthropic": bench.pool.KEY},
                    routing=dict(version=1, failover_enabled=True, routes=[route]))
     conn = http.client.HTTPConnection(*bench.GATEWAY, timeout=10)
@@ -61,10 +61,10 @@ def headless_env(env, url):
     finally:
         conn.close()
     assert grant["provider"] == "anthropic" and grant["stored_providers"] == ["anthropic"]
-    env.update(JCODE_SERVERLESS_RUNTIME="serverless", JCODE_SERVERLESS_URL=url,
-               JCODE_SERVERLESS_GRANT=grant["grant"], JCODE_SERVERLESS_PROVIDER=grant["provider"],
-               JCODE_SERVERLESS_TENANT=grant["tenant_id"], JCODE_SERVERLESS_STORED_PROVIDERS="anthropic",
-               JCODE_SERVERLESS_VAULT_KEYS=route["account_key"])
+    env.update(BIGT_SERVERLESS_RUNTIME="serverless", BIGT_SERVERLESS_URL=url,
+               BIGT_SERVERLESS_GRANT=grant["grant"], BIGT_SERVERLESS_PROVIDER=grant["provider"],
+               BIGT_SERVERLESS_TENANT=grant["tenant_id"], BIGT_SERVERLESS_STORED_PROVIDERS="anthropic",
+               BIGT_SERVERLESS_VAULT_KEYS=route["account_key"])
 
 
 def start(source, client_digest, model_handler):
@@ -74,7 +74,7 @@ def start(source, client_digest, model_handler):
     root = Path("/tmp/gateway")
     root.mkdir()
     (root / "tasks").mkdir()
-    binary = root / "jcode"
+    binary = root / "bigt"
     with binary.open("xb") as out:
         shutil.copyfileobj(source, out)
     binary.chmod(0o700)
@@ -89,10 +89,10 @@ def start(source, client_digest, model_handler):
     model = ModelServer(("127.0.0.1", 8124), model_handler)
     threading.Thread(target=model.serve_forever, daemon=True).start()
     base, common, env = bench.start_fixture(Vault)
-    env["JCODE_API_KEY"] = "fake-a"
+    env["BIGT_API_KEY"] = "fake-a"
     gateway_env = dict(common, HOME=str(root), TMPDIR=str(root / "tasks"),
-                       JCODE_HOME=str(root / ".jcode"), JCODE_RUNTIME_DIR=str(root / "run"),
-                       JCODE_ADMIN_TOKEN=secrets.token_hex(18), JCODE_PROXY_SIGNING_KEY=secrets.token_hex(32))
+                       BIGT_HOME=str(root / ".bigt"), BIGT_RUNTIME_DIR=str(root / "run"),
+                       BIGT_ADMIN_TOKEN=secrets.token_hex(18), BIGT_PROXY_SIGNING_KEY=secrets.token_hex(32))
     address = f"{bench.GATEWAY[0]}:{bench.GATEWAY[1]}"
     # Hide the workspace only from the gateway. It must use client-side tools.
     # exec keeps the excluded PID identical to that of the verified executable.

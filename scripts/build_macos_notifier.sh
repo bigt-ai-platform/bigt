@@ -1,15 +1,15 @@
 #!/bin/bash
-# Build the Jcode macOS notification helper app bundle.
+# Build the Bigt macOS notification helper app bundle.
 #
 # The bundle is required because notifications posted by bare `osascript` are
 # owned by Script Editor: clicking such a banner activates Script Editor rather
-# than the terminal running the jcode session. Only an app that owns its own
+# than the terminal running the bigt session. Only an app that owns its own
 # notifications can handle the click and focus the right window.
 set -euo pipefail
 
-APP_NAME="Jcode Notifier.app"
-APP_DIR="${JCODE_NOTIFIER_APP_DIR:-$HOME/Applications/$APP_NAME}"
-BUNDLE_ID="com.jcode.notifier.helper"
+APP_NAME="Bigt Notifier.app"
+APP_DIR="${BIGT_NOTIFIER_APP_DIR:-$HOME/Applications/$APP_NAME}"
+BUNDLE_ID="com.bigt.notifier.helper"
 SRC_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/assets/macos-notifier"
 
 if [[ "$(uname -s)" != "Darwin" ]]; then
@@ -25,11 +25,11 @@ cat > "$APP_DIR/Contents/Info.plist" <<PLIST
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <key>CFBundleName</key><string>Jcode</string>
-  <key>CFBundleDisplayName</key><string>Jcode</string>
+  <key>CFBundleName</key><string>Bigt</string>
+  <key>CFBundleDisplayName</key><string>Bigt</string>
   <key>CFBundleIdentifier</key><string>$BUNDLE_ID</string>
-  <key>CFBundleExecutable</key><string>jcode-notifier</string>
-  <key>CFBundleIconFile</key><string>Jcode.icns</string>
+  <key>CFBundleExecutable</key><string>bigt-notifier</string>
+  <key>CFBundleIconFile</key><string>Bigt.icns</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleVersion</key><string>1</string>
   <key>CFBundleShortVersionString</key><string>1</string>
@@ -39,11 +39,11 @@ cat > "$APP_DIR/Contents/Info.plist" <<PLIST
 </plist>
 PLIST
 
-ICON="$SRC_DIR/../app-icons/Jcode.icns"
-[[ -f "$ICON" ]] && cp "$ICON" "$APP_DIR/Contents/Resources/Jcode.icns"
+ICON="$SRC_DIR/../app-icons/Bigt.icns"
+[[ -f "$ICON" ]] && cp "$ICON" "$APP_DIR/Contents/Resources/Bigt.icns"
 
 swiftc -O -target "$(uname -m)-apple-macos11" \
-  -o "$APP_DIR/Contents/MacOS/jcode-notifier" "$SRC_DIR/main.swift"
+  -o "$APP_DIR/Contents/MacOS/bigt-notifier" "$SRC_DIR/main.swift"
 
 # Ad-hoc signing keeps the bundle identity stable so the user's notification
 # permission grant survives rebuilds.

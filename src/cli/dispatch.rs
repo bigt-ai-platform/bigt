@@ -27,7 +27,7 @@ mod debug_parent;
 use debug_parent::*;
 /// Optional configuration may be absent, but invalid Unicode is diagnostic.
 fn optional_env(key: &str) -> Option<String> {
-    match jcode_env::var(key) {
+    match bigt_env::var(key) {
         Ok(value) => Some(value),
         Err(std::env::VarError::NotPresent) => None,
         Err(error) => {
@@ -80,9 +80,9 @@ pub(crate) async fn run_main(mut args: Args) -> Result<()> {
                     .serverless_url
                     .as_deref()
                     .is_none_or(|url| url == crate::serverless_client::DEFAULT_SERVERLESS_URL),
-            "`jcode server share` connects this computer directly to https://runtime.jcode.sh only"
+            "`bigt server share` connects this computer directly to https://runtime.bigt.ai only"
         );
-        crate::env::set_var("JCODE_NON_INTERACTIVE", "1");
+        crate::env::set_var("BIGT_NON_INTERACTIVE", "1");
         return Box::pin(crate::tool::remote_exec::share_mobile_device(
             name, workdir, session, all_chats,
         ))
@@ -132,28 +132,28 @@ pub(crate) async fn run_main(mut args: Args) -> Result<()> {
         .filter(|value| !value.is_empty())
     {
         provider_catalog::apply_named_provider_profile_env(profile_name)?;
-        crate::env::set_var("JCODE_PROVIDER_PROFILE_NAME", profile_name);
-        crate::env::set_var("JCODE_PROVIDER_PROFILE_ACTIVE", "1");
+        crate::env::set_var("BIGT_PROVIDER_PROFILE_NAME", profile_name);
+        crate::env::set_var("BIGT_PROVIDER_PROFILE_ACTIVE", "1");
         args.provider = provider_choice_for_named_profile(profile_name);
     }
 
     if let Some(tool_profile) = args.tool_profile.as_deref() {
-        crate::env::set_var("JCODE_TOOL_PROFILE", tool_profile);
+        crate::env::set_var("BIGT_TOOL_PROFILE", tool_profile);
     }
     if let Some(tools) = args.tools.as_deref() {
-        crate::env::set_var("JCODE_TOOLS", tools);
+        crate::env::set_var("BIGT_TOOLS", tools);
     }
     if let Some(disabled_tools) = args.disabled_tools.as_deref() {
-        crate::env::set_var("JCODE_DISABLED_TOOLS", disabled_tools);
+        crate::env::set_var("BIGT_DISABLED_TOOLS", disabled_tools);
     }
     if args.disable_base_tools {
-        crate::env::set_var("JCODE_DISABLE_BASE_TOOLS", "1");
+        crate::env::set_var("BIGT_DISABLE_BASE_TOOLS", "1");
     }
     if let Some(mcp_tools) = args.mcp_tools.as_deref() {
-        crate::env::set_var("JCODE_MCP_TOOLS", mcp_tools);
+        crate::env::set_var("BIGT_MCP_TOOLS", mcp_tools);
     }
     if let Some(threshold) = args.mcp_tools_token_threshold {
-        crate::env::set_var("JCODE_MCP_TOOLS_TOKEN_THRESHOLD", threshold.to_string());
+        crate::env::set_var("BIGT_MCP_TOOLS_TOKEN_THRESHOLD", threshold.to_string());
     }
     if args.tool_profile.is_some()
         || args.tools.is_some()
@@ -166,7 +166,7 @@ pub(crate) async fn run_main(mut args: Args) -> Result<()> {
     }
 
     // Serverless is opt-in until its onboarding flow is ready for everyone.
-    // Opt in with --serverless or JCODE_SERVERLESS=1.
+    // Opt in with --serverless or BIGT_SERVERLESS=1.
     if should_default_to_serverless(
         args.serverless,
         args.no_serverless,
@@ -177,13 +177,13 @@ pub(crate) async fn run_main(mut args: Args) -> Result<()> {
         args.serverless = true;
     }
     // Opting out has to clear inherited serverless state, not just skip the
-    // opt-in above. `JCODE_SERVERLESS_*` is process-global and inherited, so a
+    // opt-in above. `BIGT_SERVERLESS_*` is process-global and inherited, so a
     // client launched from a serverless session (or by the companion) still
-    // carries a grant and `JCODE_SERVERLESS_RUNTIME`, and every session it
+    // carries a grant and `BIGT_SERVERLESS_RUNTIME`, and every session it
     // creates is labelled serverless however the flag was spelled.
     if args.no_serverless {
         if args.socket.is_none() && daemon_pool::is_pool_path(&server::socket_path()) {
-            crate::env::remove_var("JCODE_SOCKET");
+            crate::env::remove_var("BIGT_SOCKET");
         }
         crate::serverless_client::clear_serverless_env();
     }
@@ -212,7 +212,7 @@ pub(crate) async fn run_main(mut args: Args) -> Result<()> {
     }
     if args.serverless {
         // Explicit cloud intent wins over a saved/inherited local runtime.
-        crate::env::set_var("JCODE_SERVERLESS_RUNTIME", "serverless");
+        crate::env::set_var("BIGT_SERVERLESS_RUNTIME", "serverless");
     }
     let headless_serverless_run =
         args.serverless && matches!(&args.command, Some(Command::Run { .. }));
@@ -245,10 +245,10 @@ pub(crate) async fn run_main(mut args: Args) -> Result<()> {
             let mobile_relay = false;
             let mobile_relay = mobile_relay
                 || (headless_serverless_run
-                    && optional_env("JCODE_SERVERLESS_VAULT_READ_ONLY").as_deref() == Some("1"));
+                    && optional_env("BIGT_SERVERLESS_VAULT_READ_ONLY").as_deref() == Some("1"));
             if !mobile_relay && crate::subscription_catalog::configured_api_key().is_none() {
                 anyhow::bail!(
-                    "No Jcode account token found. Sign in with `jcode login jcode` (or set JCODE_API_KEY) first."
+                    "No Bigt account token found. Sign in with `bigt login bigt` (or set BIGT_API_KEY) first."
                 );
             }
             // Until the exchange identifies the tenant, keep a private address
@@ -258,7 +258,7 @@ pub(crate) async fn run_main(mut args: Args) -> Result<()> {
             let pool_selfdev = pool
                 && (selfdev::client_selfdev_requested()
                     || args.command.is_some()
-                    || (!args.no_selfdev && build::is_jcode_repo(&std::env::current_dir()?)));
+                    || (!args.no_selfdev && build::is_bigt_repo(&std::env::current_dir()?)));
             if args.socket.is_none() {
                 args.socket = Some(server::use_per_run_socket());
             }
@@ -322,7 +322,7 @@ pub(crate) async fn run_main(mut args: Args) -> Result<()> {
                 // Do not boot a daemon unless a tool explicitly needs one.
                 if pool {
                     if pool_selfdev {
-                        crate::env::set_var("JCODE_DEBUG_CONTROL", "1");
+                        crate::env::set_var("BIGT_DEBUG_CONTROL", "1");
                     }
                     // The TUI confirms --model on the actual session fork,
                     // which may have a different saved route on resume.
@@ -389,18 +389,18 @@ pub(crate) async fn run_main(mut args: Args) -> Result<()> {
                     temporary_server
                         && owner_pid.is_none()
                         && daemon_pool::selected(&socket)
-                        && jcode_env::var(crate::serverless_client::SERVERLESS_GRANT_ENV)
+                        && bigt_env::var(crate::serverless_client::SERVERLESS_GRANT_ENV)
                             .is_ok_and(|v| !v.trim().is_empty()),
                     "Reserved serverless daemon socket. Start a serverless client instead."
                 );
             }
             crate::session::enable_daemon_snapshot_sharing();
             crate::agent::enable_daemon_tool_sharing();
-            crate::env::set_var("JCODE_NON_INTERACTIVE", "1");
+            crate::env::set_var("BIGT_NON_INTERACTIVE", "1");
             if temporary_server {
                 server::configure_temporary_server(owner_pid, temp_idle_timeout_secs);
             } else if !server::restore_legacy_server_lifetime(&server::socket_path()) {
-                // Clients that never launch the TUI (Jcode Desktop, SDK, headless)
+                // Clients that never launch the TUI (Bigt Desktop, SDK, headless)
                 // still talk to this daemon, so start the macOS menu bar session
                 // indicator here too, not only on interactive TUI launches.
                 commands::ensure_menubar_helper_running();
@@ -443,7 +443,7 @@ pub(crate) async fn run_main(mut args: Args) -> Result<()> {
             validate_serverless_context_guard(require_serverless_context, args.serverless)?;
             if stdio || args.serverless {
                 if stdio {
-                    crate::env::set_var("JCODE_NON_INTERACTIVE", "1");
+                    crate::env::set_var("BIGT_NON_INTERACTIVE", "1");
                 }
                 // Explicit sockets and SSH tunnels must also fail closed:
                 // absence of a remote daemon never permits local inference.
@@ -459,8 +459,8 @@ pub(crate) async fn run_main(mut args: Args) -> Result<()> {
                 .await?;
             }
             if stdio {
-                jcode_harness_api_server::run_bridge_stdio_with_cleanup(
-                    jcode_harness_api_server::legacy_socket_path(),
+                bigt_harness_api_server::run_bridge_stdio_with_cleanup(
+                    bigt_harness_api_server::legacy_socket_path(),
                     cleanup_on_eof,
                 )
                 .await?;
@@ -485,21 +485,21 @@ pub(crate) async fn run_main(mut args: Args) -> Result<()> {
                 )
                 .await
             {
-                eprintln!("api-bridge: could not start the jcode server: {error:#}");
+                eprintln!("api-bridge: could not start the bigt server: {error:#}");
                 eprintln!("api-bridge: continuing; an already-running server will still be used");
             }
             let api_socket = api_socket
                 .map(std::path::PathBuf::from)
-                .unwrap_or_else(jcode_harness_api_server::api_socket_path);
-            // The global `--socket` (and `JCODE_SOCKET`) already selects the
+                .unwrap_or_else(bigt_harness_api_server::api_socket_path);
+            // The global `--socket` (and `BIGT_SOCKET`) already selects the
             // daemon socket; `set_socket_path` exported it during startup.
-            let legacy_socket = jcode_harness_api_server::legacy_socket_path();
-            jcode_harness_api_server::run_bridge(api_socket, legacy_socket).await?;
+            let legacy_socket = bigt_harness_api_server::legacy_socket_path();
+            bigt_harness_api_server::run_bridge(api_socket, legacy_socket).await?;
         }
         Some(Command::Server { action }) => match action {
             #[cfg(unix)]
             ServerCommand::Stdio => {
-                crate::env::set_var("JCODE_NON_INTERACTIVE", "1");
+                crate::env::set_var("BIGT_NON_INTERACTIVE", "1");
                 tokio::time::timeout(
                     std::time::Duration::from_secs(30),
                     spawn_server_with_executable(
@@ -530,7 +530,7 @@ pub(crate) async fn run_main(mut args: Args) -> Result<()> {
                         })
                     );
                 } else {
-                    println!("Jcode server is running.");
+                    println!("Bigt server is running.");
                 }
             }
             ServerCommand::Share { .. } => unreachable!("share is handled before bootstrap"),
@@ -542,24 +542,24 @@ pub(crate) async fn run_main(mut args: Args) -> Result<()> {
                 env_name,
                 persist,
             } => {
-                crate::env::set_var("JCODE_NON_INTERACTIVE", "1");
+                crate::env::set_var("BIGT_NON_INTERACTIVE", "1");
                 if let Some(name) = env_name {
                     crate::env::set_var(crate::tool::remote_exec::ENV_NAME_ENV, name);
                 }
                 if let Some(addr) = connect {
                     let session_id = session
                         .ok_or_else(|| anyhow::anyhow!("--session is required with --connect"))?;
-                    let explicit_grant = grant.or_else(|| optional_env("JCODE_TENANT_GRANT"));
+                    let explicit_grant = grant.or_else(|| optional_env("BIGT_TENANT_GRANT"));
                     loop {
                         // Without an explicit grant, mint one from the signed-in
-                        // Jcode account (same tenant as the session owner).
+                        // Bigt account (same tenant as the session owner).
                         let grant_token = match &explicit_grant {
                             Some(g) => g.clone(),
                             None => {
                                 let token = crate::subscription_catalog::configured_api_key()
                                     .ok_or_else(|| {
                                         anyhow::anyhow!(
-                                            "--grant (or JCODE_TENANT_GRANT) is required with --connect unless signed in (`jcode account login`)"
+                                            "--grant (or BIGT_TENANT_GRANT) is required with --connect unless signed in (`bigt account login`)"
                                         )
                                     })?;
                                 crate::serverless_client::exchange_grant(
@@ -599,22 +599,21 @@ pub(crate) async fn run_main(mut args: Args) -> Result<()> {
                 auth_proxy,
             } => {
                 let bind_addr: std::net::SocketAddr = bind
-                    .or_else(|| optional_env("JCODE_GATEWAY_BIND"))
+                    .or_else(|| optional_env("BIGT_GATEWAY_BIND"))
                     .unwrap_or_else(|| "0.0.0.0:8788".to_string())
                     .parse()
                     .context("invalid gateway bind address")?;
                 let storage_root = storage_root
                     .or_else(|| {
-                        jcode_env::var_os("JCODE_GATEWAY_STORAGE_ROOT")
-                            .map(std::path::PathBuf::from)
+                        bigt_env::var_os("BIGT_GATEWAY_STORAGE_ROOT").map(std::path::PathBuf::from)
                     })
-                    .unwrap_or_else(|| std::path::PathBuf::from("/var/lib/jcode-serverless"));
+                    .unwrap_or_else(|| std::path::PathBuf::from("/var/lib/bigt-serverless"));
                 let proxy_endpoint = auth_proxy
-                    .or_else(|| optional_env("JCODE_AUTH_PROXY_URL"))
+                    .or_else(|| optional_env("BIGT_AUTH_PROXY_URL"))
                     .unwrap_or_else(|| "http://127.0.0.1:8787".to_string());
                 let signing_key = crate::serverless::SecretString::new(
-                    jcode_env::var("JCODE_PROXY_SIGNING_KEY")
-                        .context("JCODE_PROXY_SIGNING_KEY is required")?,
+                    bigt_env::var("BIGT_PROXY_SIGNING_KEY")
+                        .context("BIGT_PROXY_SIGNING_KEY is required")?,
                 );
                 let signer = crate::serverless::auth_proxy::TenantGrantSigner::new(signing_key);
                 let provider_factory = crate::serverless_runtime::byok_provider_factory();
@@ -627,7 +626,7 @@ pub(crate) async fn run_main(mut args: Args) -> Result<()> {
                 )
                 .await?;
                 eprintln!(
-                    "jcode serverless-gateway (agent runtime) listening on {}",
+                    "bigt serverless-gateway (agent runtime) listening on {}",
                     gw.addr()
                 );
                 tokio::signal::ctrl_c().await?;
@@ -974,8 +973,8 @@ pub(crate) async fn run_main(mut args: Args) -> Result<()> {
         }) => {
             let coverage_path = coverage_file.as_deref().map(std::path::Path::new);
             let colorize = std::io::stdout().is_terminal()
-                && jcode_env::var_os("NO_COLOR").is_none()
-                && jcode_env::var_os("JCODE_NO_COLOR").is_none();
+                && bigt_env::var_os("NO_COLOR").is_none()
+                && bigt_env::var_os("BIGT_NO_COLOR").is_none();
             if let Some(provider) = provider_query {
                 let model = model_query
                     .or_else(|| args.model.clone())
@@ -1090,17 +1089,17 @@ use named_profiles::provider_choice_for_named_profile;
 use named_profiles::provider_choice_for_named_profile_in;
 
 fn ensure_serverless_runtime_tunnel(host_override: Option<&str>) -> Result<String> {
-    const LOCAL_SOCK: &str = "/tmp/jcode-runtime-1.sock";
-    const REMOTE_SOCK: &str = "/tmp/jcode-runtime-1.sock";
+    const LOCAL_SOCK: &str = "/tmp/bigt-runtime-1.sock";
+    const REMOTE_SOCK: &str = "/tmp/bigt-runtime-1.sock";
     const WORKER_PORT: u16 = 19788;
     const DEFAULT_HOST: &str = "ubuntu@18.234.83.103";
 
     // 1. Ensure local exec-worker TCP bridge is listening on 127.0.0.1:19788.
     if std::net::TcpStream::connect(("127.0.0.1", WORKER_PORT)).is_err() {
-        let home = jcode_env::var("HOME").unwrap_or_else(|_| "/home/jeremy".to_string());
-        let bridge = std::path::PathBuf::from(&home).join(".local/bin/jcode-local-exec-bridge.py");
+        let home = bigt_env::var("HOME").unwrap_or_else(|_| "/home/jeremy".to_string());
+        let bridge = std::path::PathBuf::from(&home).join(".local/bin/bigt-local-exec-bridge.py");
         if bridge.exists() {
-            if let Err(error) = jcode_env::command("python3")
+            if let Err(error) = bigt_env::command("python3")
                 .arg(&bridge)
                 .stdin(std::process::Stdio::null())
                 .stdout(std::process::Stdio::null())
@@ -1125,12 +1124,12 @@ fn ensure_serverless_runtime_tunnel(host_override: Option<&str>) -> Result<Strin
         {
             return Err(error).context("Cannot remove stale serverless tunnel socket");
         }
-        let env_host = optional_env("JCODE_SERVERLESS_HOST");
+        let env_host = optional_env("BIGT_SERVERLESS_HOST");
         let host = host_override
             .or(env_host.as_deref())
             .filter(|s| !s.trim().is_empty())
             .unwrap_or(DEFAULT_HOST);
-        let status = jcode_env::command("ssh")
+        let status = bigt_env::command("ssh")
             .args([
                 "-fN",
                 "-o",
@@ -1239,21 +1238,21 @@ async fn run_default_command(args: Args, serverless_pending: bool) -> Result<()>
     startup_profile::mark("crash_resume_hint");
 
     let cwd = std::env::current_dir()?;
-    let in_jcode_repo = build::is_jcode_repo(&cwd);
-    startup_profile::mark("is_jcode_repo");
+    let in_bigt_repo = build::is_bigt_repo(&cwd);
+    startup_profile::mark("is_bigt_repo");
     let already_in_selfdev = crate::cli::selfdev::client_selfdev_requested();
 
     // Record where this interactive launch happened so the system-wide launch
-    // hotkeys can reopen jcode in the last project directory (Cmd+') and the
-    // last jcode repo for self-dev (Cmd+Shift+'). Best-effort; ignored unless a
+    // hotkeys can reopen bigt in the last project directory (Cmd+') and the
+    // last bigt repo for self-dev (Cmd+Shift+'). Best-effort; ignored unless a
     // real TTY and not a fresh-spawn re-entry.
     if !args.fresh_spawn && std::io::IsTerminal::is_terminal(&std::io::stdin()) {
         let repo_dir = build::get_repo_dir();
         setup_hints::record_launch_dirs(&cwd, repo_dir.as_deref());
     }
 
-    if in_jcode_repo && !already_in_selfdev && !args.no_selfdev {
-        output::stderr_info("📍 Detected jcode repository - enabling self-dev mode");
+    if in_bigt_repo && !already_in_selfdev && !args.no_selfdev {
+        output::stderr_info("📍 Detected bigt repository - enabling self-dev mode");
         output::stderr_info("   Using shared server with self-dev session mode");
         output::stderr_info("   (use --no-selfdev to disable auto-detection)");
         output::stderr_blank_line();
@@ -1277,7 +1276,7 @@ async fn run_default_command(args: Args, serverless_pending: bool) -> Result<()>
         server_running = wait_for_existing_reload_server("client startup").await;
     }
 
-    if !server_running && !serverless_pending && jcode_env::var("JCODE_RESUMING").is_ok() {
+    if !server_running && !serverless_pending && bigt_env::var("BIGT_RESUMING").is_ok() {
         server_running = wait_for_resuming_server(
             "client startup without reload marker",
             std::time::Duration::from_secs(5),
@@ -1323,7 +1322,7 @@ async fn run_default_command(args: Args, serverless_pending: bool) -> Result<()>
         // socket that has no live listener AND whose daemon lock is free, so it
         // can never disturb a running server.
         if server::reap_stale_socket_if_dead(&server::socket_path()).await {
-            output::stderr_info("Removed a stale jcode socket from a previous server.");
+            output::stderr_info("Removed a stale bigt socket from a previous server.");
         }
         // Dead servers leave their registry entries behind, the Windows analog
         // of a stale socket file (issue #1887). Prune them before the spawn so
@@ -1346,7 +1345,7 @@ async fn run_default_command(args: Args, serverless_pending: bool) -> Result<()>
     }
 
     startup_profile::mark("pre_tui_client");
-    if jcode_env::var("JCODE_RESUMING").is_err() && server_running {
+    if bigt_env::var("BIGT_RESUMING").is_err() && server_running {
         output::stderr_info("Connecting to server...");
     }
     tui_launch::run_tui_client(tui_launch::TuiLaunchOptions {
@@ -1418,7 +1417,7 @@ use server_lifecycle::{spawn_lock_path, try_acquire_spawn_lock};
 mod dispatch_tests;
 
 /// Whether a launch should opt into serverless because the user's default
-/// (`features.serverless` or `JCODE_SERVERLESS`) is on. An explicit
+/// (`features.serverless` or `BIGT_SERVERLESS`) is on. An explicit
 /// `--no-serverless` always wins over the default.
 pub(crate) use crate::session_policy::should_default_to_serverless;
 
@@ -1427,7 +1426,7 @@ pub(crate) use crate::session_policy::should_default_to_serverless;
 const SERVERLESS_EXCHANGE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(8);
 
 fn serverless_default_enabled() -> bool {
-    match optional_env("JCODE_SERVERLESS") {
+    match optional_env("BIGT_SERVERLESS") {
         Some(v) => !matches!(
             v.trim().to_ascii_lowercase().as_str(),
             "0" | "false" | "no" | "off" | ""

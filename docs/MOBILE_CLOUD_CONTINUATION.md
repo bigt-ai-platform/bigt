@@ -1,18 +1,18 @@
 # Continue a conversation from your phone
 
 Mobile transcript sync turns on automatically once this computer is signed in
-to a Jcode account with mobile-sync entitlement (`jcode account login`), so the
+to a Bigt account with mobile-sync entitlement (`bigt account login`), so the
 phone app works without any extra command. The daemon checks the entitlement at
-startup and every ten minutes while sync is off. `jcode mobile disable` opts out
-permanently on this computer, and `jcode mobile enable` turns it back on. `jcode mobile status` reports the
+startup and every ten minutes while sync is off. `bigt mobile disable` opts out
+permanently on this computer, and `bigt mobile enable` turns it back on. `bigt mobile status` reports the
 local setting. Background sync uploads visible conversation text, summarized
 tool calls, and truncated tool results. It is not a file or credential backup.
 
 ## Keep running on your computer
 
-When mobile sync is enabled and the computer's jcode daemon holds an open
+When mobile sync is enabled and the computer's bigt daemon holds an open
 session, the phone can send messages to that same session without transferring
-it to Jcode Cloud. The daemon reports live sessions every five seconds. The API
+it to Bigt Cloud. The daemon reports live sessions every five seconds. The API
 marks a session offline when its presence report is more than 45 seconds old.
 A saved synced transcript alone is not evidence that a computer is online.
 
@@ -21,7 +21,7 @@ the runtime (`local` or `serverless`), tool execution machine, Git worktree
 basename, model, authentication method, and a masked OAuth email. A serverless
 session normally runs workspace tools on the submitting computer. A compatible
 gateway reports the selected worker when tools switch to another machine, such
-as Jcode Cloud. This does not transfer the conversation or change delivery.
+as Bigt Cloud. This does not transfer the conversation or change delivery.
 
 A session's masked identity comes only from its effective local OAuth login or
 an exact uploaded account matching the gateway's serving receipt or named route.
@@ -57,9 +57,9 @@ new-session provider defaults. A fork restores the saved model and account
 route. With a serverless daemon, each gets its own reverse tool connection to
 the selected directory on this computer when you send the first prompt.
 
-`jcode mobile messages off` refuses new phone messages and session actions while
-leaving transcript sync enabled. `jcode mobile messages on` allows them again,
-and `jcode mobile status` shows the setting. Disabling sync also stops the
+`bigt mobile messages off` refuses new phone messages and session actions while
+leaving transcript sync enabled. `bigt mobile messages on` allows them again,
+and `bigt mobile status` shows the setting. Disabling sync also stops the
 listener. Previously accepted messages are not cancelled by turning it off.
 
 If the computer disappears before claiming a message, the queued message fails
@@ -73,7 +73,7 @@ existing sessions remain available through the separate cloud continuation flow.
 
 ### Test laptop session actions without a live account
 
-From the repository root run `justrust test --locked -p jcode-app-core --lib
+From the repository root run `justrust test --locked -p bigt-app-core --lib
 --no-run`, then run the reported test executable with
 `phone_actions_worker_daemon_sync --ignored --nocapture`. This requires Node
 with `node:sqlite` and `module.registerHooks`, and `../solosystems-backend`
@@ -85,8 +85,8 @@ through the serverless gateway and checks the synced replies.
 
 ### Desktop layout on niri
 
-On Linux under niri, one local reporter per Jcode home maps live TUI clients
-across all daemon sockets. It reads niri's tiled positions, using local Jcode
+On Linux under niri, one local reporter per Bigt home maps live TUI clients
+across all daemon sockets. It reads niri's tiled positions, using local Bigt
 terminal titles only to resolve shared terminal processes. Ambiguous or floating
 windows have no reported position. Besides the existing machine and session
 IDs, only the numeric workspace, column, row, monitor ordinal and two flags
@@ -96,28 +96,28 @@ and other window details stay local.
 This reporter never claims commands or establishes presence. The account API
 only accepts positions for fresh local sessions on the same machine. Changes
 are checked every five seconds, unchanged reports refresh every 15 seconds,
-and positions expire after 45 seconds. Both `jcode mobile disable` and
-`jcode mobile messages off` stop reporting.
+and positions expire after 45 seconds. Both `bigt mobile disable` and
+`bigt mobile messages off` stop reporting.
 
 New daemons start the reporter automatically. To support already-running
 older daemons without restarting them, optionally install the same reporter
 as a standalone service in a niri systemd user session:
 
 ```sh
-cargo build --locked -p jcode-base --no-default-features --bin jcode-niri-layout
-install -Dm755 target/debug/jcode-niri-layout ~/.local/bin/jcode-niri-layout
-install -Dm644 scripts/jcode-niri-layout.service ~/.config/systemd/user/jcode-niri-layout.service
+cargo build --locked -p bigt-base --no-default-features --bin bigt-niri-layout
+install -Dm755 target/debug/bigt-niri-layout ~/.local/bin/bigt-niri-layout
+install -Dm644 scripts/bigt-niri-layout.service ~/.config/systemd/user/bigt-niri-layout.service
 systemctl --user daemon-reload
-systemctl --user enable --now jcode-niri-layout.service
+systemctl --user enable --now bigt-niri-layout.service
 ```
 
-`jcode-niri-layout --check` prints local counts only. `--verify` also compares
+`bigt-niri-layout --check` prints local counts only. `--verify` also compares
 the positions with the signed-in account's live sessions. Neither sends a
 layout report. The service and newer daemons share one lock. Remove the
-compatibility service with `systemctl --user disable --now jcode-niri-layout.service`
+compatibility service with `systemctl --user disable --now bigt-niri-layout.service`
 once the daemons have been upgraded.
 
-## Move a copy to Jcode Cloud
+## Move a copy to Bigt Cloud
 
 In the mobile app, open a synced local conversation and choose **Continue in
 cloud**, then send the next instruction. This queues an explicit `transfer`
@@ -155,12 +155,12 @@ This feature requires compatible API, mobile-app, and cloud-runner versions.
 
 - Full backend suite: 625 passed, one skipped, zero failures after the local
   acknowledgement timeout fix.
-- Hosted `justrust check -p jcode-app-core -p jcode-base --tests` passed.
-- Hosted `justrust test -p jcode-base mobile_runner::local --lib` passed all six
+- Hosted `justrust check -p bigt-app-core -p bigt-base --tests` passed.
+- Hosted `justrust test -p bigt-base mobile_runner::local --lib` passed all six
   loopback-HTTP runner tests.
 - Hosted daemon tests passed all six cases, including idle turns, busy-session
   queueing, transient lock recovery, rejected delivery, and headless presence.
-- Hosted `justrust test -p jcode-base mobile_ --lib` passed 63 tests with five
+- Hosted `justrust test -p bigt-base mobile_ --lib` passed 63 tests with five
   ignored tests. Full CLI checking and opt-out persistence tests also passed.
 - The backend HTTP/SQLite plus Rust runner acceptance test passed using a
   synthetic session host. Its executable was compiled on hosted and executed

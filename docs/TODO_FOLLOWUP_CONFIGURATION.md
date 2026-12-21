@@ -2,7 +2,7 @@
 
 The aggregate turn-end weak-point reminder is **disabled by default**, including for existing configurations that omit the setting. The display-only **Todo completion** report does not depend on this toggle or on auto-poke.
 
-To opt in, add the following to `~/.jcode/config.toml` (or your `JCODE_HOME/config.toml`):
+To opt in, add the following to `~/.bigt/config.toml` (or your `BIGT_HOME/config.toml`):
 
 ```toml
 [features]
@@ -37,20 +37,20 @@ If the provider returns `invalid_request (cyber_policy)` with auto-poke on, the 
 
 Other policy errors, interrupted turns, and non-replayable failures do not trigger this reminder. The daemon also skips it for native agents that can only receive the last visible user prompt.
 
-Standalone `jcode run` creates an in-process Agent rather than submitting its turns to the daemon. It retains its local continuation loop. A daemon started for its swarm tools does not own that Agent.
+Standalone `bigt run` creates an in-process Agent rather than submitting its turns to the daemon. It retains its local continuation loop. A daemon started for its swarm tools does not own that Agent.
 
-Auto-poke stops for the current request after **two consecutive automatic follow-ups without a tool call**. The original reply does not count. A tool call anywhere in a follow-up resets the count, even if the tool reports an error or the todo list stays unchanged. The todos stay open. Send a new message or use `/poke` to resume, or `/poke off` to disable automatic follow-ups. The same limit applies to standalone `jcode run`, which reports `auto_poke_stopped` with reason `no_tool_calls` in NDJSON mode.
+Auto-poke stops for the current request after **two consecutive automatic follow-ups without a tool call**. The original reply does not count. A tool call anywhere in a follow-up resets the count, even if the tool reports an error or the todo list stays unchanged. The todos stay open. Send a new message or use `/poke` to resume, or `/poke off` to disable automatic follow-ups. The same limit applies to standalone `bigt run`, which reports `auto_poke_stopped` with reason `no_tool_calls` in NDJSON mode.
 
 The reminder asks the agent to continue work already authorized without waiting for another reply. It does not grant new permission. If nothing else can proceed without approval, the agent should ask once and stop.
 
 Four conditions exempt unfinished work from automatic continuation: a todo `waiting_on` background tasks that are still running, a todo assigned to a worker with an active turn, a todo marked `requires_user_auth` (**✋ Needs your login**) until the user completes a login or other authentication the agent has no access to, and every todo of a goal whose `cannot_complete` reason is set. None of them marks work completed, and independent actionable todos still continue normally. There is no item-level "blocked" state and no timed blocker review. See "Pausing a todo" in `docs/HARNESS.md`.
 
-When enabled, recorded todo gate observations produce the existing aggregate reminder once per completion cycle, after open work finishes and before the completion gates. Repeated observations during that cycle do not trigger another aggregate reminder. New open work starts another cycle. The TUI and headless `jcode run` both respect this setting.
+When enabled, recorded todo gate observations produce the existing aggregate reminder once per completion cycle, after open work finishes and before the completion gates. Repeated observations during that cycle do not trigger another aggregate reminder. New open work starts another cycle. The TUI and headless `bigt run` both respect this setting.
 
 Standalone embeddings that own an Agent without a daemon may use the pure shared policy and should apply their configuration explicitly. Daemon clients must not run a second copy of this loop:
 
 ```rust
-let mut policy = jcode_sdk::todo::FollowUpPolicy::new(config.features.auto_poke);
+let mut policy = bigt_sdk::todo::FollowUpPolicy::new(config.features.auto_poke);
 policy.set_gate_digest_enabled(config.features.todo_gate_digest);
 ```
 

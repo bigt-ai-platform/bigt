@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Offline Linux PSS after five turns: python3 scripts/bench_workload_pss.py PATH/TO/jcode
+"""Offline Linux PSS after five turns: python3 scripts/bench_workload_pss.py PATH/TO/bigt
 
 Real agent loops, tool execution and (with --interactive) terminals. Only model
 responses are scripted. No external network access, account or competitor benchmark.
 Uses the same namespace requirements as bench_session_pss.py. JSON on stdout.
 For serverless, pass --fixture-gateway PATH to the loopback-only test build
-in docs/benchmarks/session-pss-2026-12-21.md, not the normal jcode binary.
+in docs/benchmarks/session-pss-2026-12-21.md, not the normal bigt binary.
 """
 
 import argparse
@@ -120,7 +120,7 @@ def sample(binary, n, interactive, fixture_gateway=None):
     argv = [client, "--no-update", "--no-selfdev"]
     if interactive:
         companion = bench.start([*argv, "companion"], env)
-        assert bench.cli.wait_for_socket(str(bench.pool.RUNTIME / "jcode-companion.sock"), 10)
+        assert bench.cli.wait_for_socket(str(bench.pool.RUNTIME / "bigt-companion.sock"), 10)
         roles[companion.pid] = "companion"
 
     debug_socket = DEBUG_SOCKET
@@ -131,7 +131,7 @@ def sample(binary, n, interactive, fixture_gateway=None):
     else:
         if fixture_gateway:
             gateway.headless_env(env, url)
-        env.update(JCODE_TEMP_SERVER="1", JCODE_SERVER_OWNER_PID="1")
+        env.update(BIGT_TEMP_SERVER="1", BIGT_SERVER_OWNER_PID="1")
         server = bench.start([*argv, "serve", "--socket", bench.LOCAL_SOCKET], env)
         argv += ["--socket", bench.LOCAL_SOCKET]
         assert bench.cli.wait_for_socket(debug_socket, 12)
@@ -197,7 +197,7 @@ def sample(binary, n, interactive, fixture_gateway=None):
     if fixture_gateway:
         assert gateway.Vault.account_seen.is_set() and gateway.Vault.imported.is_set()
         assert not gateway.Vault.unexpected_post.is_set()
-        assert os.path.samefile(f"/proc/{gw.pid}/exe", "/tmp/gateway/jcode")
+        assert os.path.samefile(f"/proc/{gw.pid}/exe", "/tmp/gateway/bigt")
     assert all(r["provider"] == provider and r["model"] == bench.pool.SONNET for r in rows), rows[:1]
     for sid in sessions:
         validate_history(json.loads(command("history", sid)))

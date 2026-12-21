@@ -1,5 +1,5 @@
 {
-  description = "Optional Jcode Rust development environment";
+  description = "Optional Bigt Rust development environment";
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
 

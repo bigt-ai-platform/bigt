@@ -35,7 +35,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--artifacts', type=Path)
     args = parser.parse_args()
-    dest = args.artifacts or Path(tempfile.mkdtemp(dir=os.getenv('JCODE_SCRATCH_DIR')))
+    dest = args.artifacts or Path(tempfile.mkdtemp(dir=os.getenv('BIGT_SCRATCH_DIR')))
     dest.mkdir(parents=True, exist_ok=True)
     print('Artifacts:', dest, flush=True)
     run(dest)

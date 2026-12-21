@@ -2,7 +2,7 @@
 """Run the app-core gateway acceptance test with the matching local guest image.
 
 Supply the trusted execution directory from the backend checkout, an already
-built local image and the native jcode-app-core --lib test executable. No
+built local image and the native bigt-app-core --lib test executable. No
 broker, AWS, model, real account, or integration-test credential is needed.
 """
 import argparse
@@ -30,7 +30,7 @@ def main():
     docker = smoke.docker
     image = docker('image', 'inspect', '--format', '{{.Id}}', args.image)
     with ExitStack() as stack:
-        root = Path(stack.enter_context(tempfile.TemporaryDirectory(dir=os.getenv('JCODE_SCRATCH_DIR'))))
+        root = Path(stack.enter_context(tempfile.TemporaryDirectory(dir=os.getenv('BIGT_SCRATCH_DIR'))))
         key = root / 'device'
         subprocess.run(['ssh-keygen', '-q', '-f', key, '-t', 'ed25519', '-C', '', '-N', ''], check=True)
         network = docker('network', 'create', '--internal', 'sandbox-test-' + uuid.uuid4().hex)
@@ -39,9 +39,9 @@ def main():
         stack.callback(docker, 'volume', 'rm', volume)
         with smoke.guest(root, image, network, volume, key) as (cid, _, _, pin):
             ip = docker('inspect', '--format', '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}', cid)
-            env = dict(PATH=os.defpath, HOME=str(root), TMPDIR=str(root), JCODE_TEST_SESSION='1',
-                       JCODE_HOME=str(root / '.jcode'), JCODE_NO_TELEMETRY='1',
-                       JCODE_TEST_GUEST_KEY=str(key), JCODE_TEST_GUEST_PIN=pin, JCODE_TEST_GUEST_IP=ip)
+            env = dict(PATH=os.defpath, HOME=str(root), TMPDIR=str(root), BIGT_TEST_SESSION='1',
+                       BIGT_HOME=str(root / '.bigt'), BIGT_NO_TELEMETRY='1',
+                       BIGT_TEST_GUEST_KEY=str(key), BIGT_TEST_GUEST_PIN=pin, BIGT_TEST_GUEST_IP=ip)
             test = 'serverless_runtime::sandbox::tests::pinned_execution_guest_end_to_end'
             result = subprocess.run([args.binary.resolve(), '--ignored', '--exact', test], check=True,
                                     timeout=60, text=True, env=env, stdout=subprocess.PIPE)

@@ -161,7 +161,7 @@ class Isolation(unittest.TestCase):
             fixture.frame.return_value = "saw_cloud_notice=True"
             fixture.lease.return_value = {"away_host": "cloud-acceptance"}
             fixture.records.return_value = [{"messages": [
-                {"role": "user", "content": "[jcode cloud] moved"}
+                {"role": "user", "content": "[bigt cloud] moved"}
             ]}]
             with patch("cloud_acceptance_tui.wait_for", side_effect=lambda predicate, _: predicate()):
                 acceptance.CloudTUI.await_cloud(fixture, 0)
@@ -207,8 +207,8 @@ class Isolation(unittest.TestCase):
     def test_cleanup_reaps_only_exact_workspace_marker(self):
         with tempfile.TemporaryDirectory() as temp:
             fixture = acceptance.CloudTUI("/bin/true", Path(temp) / "fixture")
-            owned = subprocess.Popen(["sleep", "60"], env=dict(os.environ, JCODE_TEST_WORKSPACE=str(fixture.root)))
-            other = subprocess.Popen(["sleep", "60"], env=dict(os.environ, JCODE_TEST_WORKSPACE=str(fixture.root) + "-other"))
+            owned = subprocess.Popen(["sleep", "60"], env=dict(os.environ, BIGT_TEST_WORKSPACE=str(fixture.root)))
+            other = subprocess.Popen(["sleep", "60"], env=dict(os.environ, BIGT_TEST_WORKSPACE=str(fixture.root) + "-other"))
             try:
                 fixture.close()
                 owned.wait(timeout=5)

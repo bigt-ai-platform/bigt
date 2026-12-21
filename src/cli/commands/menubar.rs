@@ -1,4 +1,4 @@
-//! `jcode menubar` - a lightweight live indicator of how many jcode sessions
+//! `bigt menubar` - a lightweight live indicator of how many bigt sessions
 //! are running and how many are actively streaming a model response.
 //!
 //! On macOS this renders a native menu bar (`NSStatusItem`) item that updates
@@ -129,18 +129,18 @@ pub fn run_menubar_command(once: bool, json: bool) -> Result<()> {
     }
 }
 
-/// Ensure a single background `jcode menubar` helper is running on macOS so the
+/// Ensure a single background `bigt menubar` helper is running on macOS so the
 /// session-count indicator shows up automatically for every macOS user without
-/// them needing to run `jcode menubar` by hand.
+/// them needing to run `bigt menubar` by hand.
 ///
 /// This is a best-effort, fire-and-forget singleton: it records the helper's
-/// PID in the *global* `~/.jcode/menubar.pid` (see [`global_menubar_dir`]) and
+/// PID in the *global* `~/.bigt/menubar.pid` (see [`global_menubar_dir`]) and
 /// only spawns a new detached process when no live helper is already running.
 /// Failures are silently ignored so they never disrupt normal session startup.
 ///
 /// The macOS menu bar is a single per-login-session resource, so this guards
-/// hard against sandboxed jcode processes (tests, self-dev, onboarding) ever
-/// spawning a helper: each such process runs with a throwaway `$JCODE_HOME`,
+/// hard against sandboxed bigt processes (tests, self-dev, onboarding) ever
+/// spawning a helper: each such process runs with a throwaway `$BIGT_HOME`,
 /// and without this guard every distinct sandbox home spawned its own helper
 /// and drew its own duplicate status item into the one real menu bar.
 #[cfg(target_os = "macos")]
@@ -149,12 +149,12 @@ pub fn ensure_menubar_helper_running() {
     use std::process::Stdio;
 
     // Allow users to opt out entirely.
-    if jcode_env::var_os("JCODE_NO_MENUBAR").is_some() || !menubar_enabled_in_config() {
+    if bigt_env::var_os("BIGT_NO_MENUBAR").is_some() || !menubar_enabled_in_config() {
         return;
     }
 
-    // Sandboxed jcode (tests / self-dev / onboarding, anything with a throwaway
-    // `$JCODE_HOME`) must never manage the real user's global menu bar.
+    // Sandboxed bigt (tests / self-dev / onboarding, anything with a throwaway
+    // `$BIGT_HOME`) must never manage the real user's global menu bar.
     if running_in_menubar_sandbox() {
         return;
     }
@@ -166,12 +166,12 @@ pub fn ensure_menubar_helper_running() {
 
     // Keep writing the PID for older clients, but never trust it as proof
     // of a live helper: macOS can reuse it after a restart or OS update.
-    // Legacy helpers: older jcode builds anchored the singleton lock to
-    // `$HOME`/`$JCODE_HOME`, so a helper started under an overridden HOME holds
+    // Legacy helpers: older bigt builds anchored the singleton lock to
+    // `$HOME`/`$BIGT_HOME`, so a helper started under an overridden HOME holds
     // a different lock and pid file than ours. Another process's environment is
     // not reliably readable without private APIs, so we never kill them. The
     // mitigation is: a normal launch never starts a second helper while any
-    // other `jcode menubar` process of this user is alive. Once the legacy
+    // other `bigt menubar` process of this user is alive. Once the legacy
     // helper exits (quit from its menu, logout), the next launch starts the
     // single global one.
     if other_menubar_helper_alive() {
@@ -182,17 +182,17 @@ pub fn ensure_menubar_helper_running() {
         return;
     };
 
-    let mut command = jcode_env::command(exe);
+    let mut command = bigt_env::command(exe);
     command
         .arg("menubar")
-        .env("JCODE_NO_MENUBAR", "1")
+        .env("BIGT_NO_MENUBAR", "1")
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null());
     // Detach from the parent's process group so the helper outlives this session.
     // SAFETY: the hook only calls the async-signal-safe setsid wrapper.
     unsafe {
-        command.pre_exec(jcode_sys::setsid);
+        command.pre_exec(bigt_sys::setsid);
     }
 
     if let Ok(child) = command.spawn() {
@@ -204,19 +204,19 @@ pub fn ensure_menubar_helper_running() {
 pub fn ensure_menubar_helper_running() {}
 
 /// `[menubar] enabled` from config. The helper itself is spawned with
-/// `JCODE_NO_MENUBAR=1` (so it never recursively spawns), so the config value
+/// `BIGT_NO_MENUBAR=1` (so it never recursively spawns), so the config value
 /// is the only opt-out it can observe while running.
 #[cfg(target_os = "macos")]
 fn menubar_enabled_in_config() -> bool {
     crate::config::config().menubar.enabled
 }
 
-/// True when another process of this uid looks like a `jcode menubar` helper
+/// True when another process of this uid looks like a `bigt menubar` helper
 /// (see [`menubar_helper_pids`]).
 #[cfg(target_os = "macos")]
 fn other_menubar_helper_alive() -> bool {
-    let uid = jcode_sys::getuid();
-    let Ok(output) = jcode_env::command("/bin/ps")
+    let uid = bigt_sys::getuid();
+    let Ok(output) = bigt_env::command("/bin/ps")
         .args(["-U", &uid.to_string(), "-o", "pid=,args="])
         .stderr(std::process::Stdio::null())
         .output()
@@ -228,7 +228,7 @@ fn other_menubar_helper_alive() -> bool {
 }
 
 /// Parse `ps -o pid=,args=` output and return pids whose argv is exactly
-/// `<.../jcode*> menubar`, excluding `self_pid`.
+/// `<.../bigt*> menubar`, excluding `self_pid`.
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 fn menubar_helper_pids(ps_output: &str, self_pid: u32) -> Vec<u32> {
     ps_output
@@ -244,7 +244,7 @@ fn menubar_helper_pids(ps_output: &str, self_pid: u32) -> Vec<u32> {
                 return None;
             }
             let name = std::path::Path::new(exe).file_name()?.to_str()?;
-            name.starts_with("jcode").then_some(pid)
+            name.starts_with("bigt").then_some(pid)
         })
         .collect()
 }
@@ -253,37 +253,37 @@ fn menubar_helper_pids(ps_output: &str, self_pid: u32) -> Vec<u32> {
 /// state - the "only one helper" lock and the helper pid file.
 ///
 /// The macOS menu bar is a single per-login-session resource shared by every
-/// jcode process for this user, so this state must live at a fixed location
-/// that does **not** depend on `$JCODE_HOME`. Sandboxes (tests, self-dev,
-/// onboarding) override `$JCODE_HOME` with throwaway temp dirs; anchoring to
-/// the real home (`$HOME/.jcode`) gives every process the same lock inode so
+/// bigt process for this user, so this state must live at a fixed location
+/// that does **not** depend on `$BIGT_HOME`. Sandboxes (tests, self-dev,
+/// onboarding) override `$BIGT_HOME` with throwaway temp dirs; anchoring to
+/// the real home (`$HOME/.bigt`) gives every process the same lock inode so
 /// the singleton actually holds across them. For a normal (non-sandboxed)
-/// launch this is exactly `crate::storage::jcode_dir()`, so behavior for the
+/// launch this is exactly `crate::storage::bigt_dir()`, so behavior for the
 /// real user is unchanged.
 #[cfg(target_os = "macos")]
 fn global_menubar_dir() -> Option<std::path::PathBuf> {
     let home = real_user_home()?;
-    let dir = home.join(".jcode");
+    let dir = home.join(".bigt");
     let _ = std::fs::create_dir_all(&dir);
     Some(dir)
 }
 
-/// True when this process is a sandboxed jcode that must not own the real
-/// user's global menu bar. A throwaway `$JCODE_HOME` (anything other than the
-/// real `~/.jcode`) or an explicit test/temp marker means "sandbox".
+/// True when this process is a sandboxed bigt that must not own the real
+/// user's global menu bar. A throwaway `$BIGT_HOME` (anything other than the
+/// real `~/.bigt`) or an explicit test/temp marker means "sandbox".
 #[cfg(target_os = "macos")]
 fn running_in_menubar_sandbox() -> bool {
     is_menubar_sandbox(
-        env_truthy("JCODE_TEST_SESSION"),
-        env_truthy("JCODE_TEMP_SERVER"),
-        jcode_env::var_os("JCODE_HOME").as_deref(),
-        jcode_env::var_os("HOME").as_deref(),
+        env_truthy("BIGT_TEST_SESSION"),
+        env_truthy("BIGT_TEMP_SERVER"),
+        bigt_env::var_os("BIGT_HOME").as_deref(),
+        bigt_env::var_os("HOME").as_deref(),
         real_user_home().as_deref(),
     )
 }
 
 /// Home directory of the current OS user from the passwd database. Unlike
-/// `jcode_env::home_dir()` this ignores `$HOME`, so test harnesses that override
+/// `bigt_env::home_dir()` this ignores `$HOME`, so test harnesses that override
 /// `HOME` cannot relocate the global menu bar lock. There is deliberately no
 /// `$HOME` fallback: if passwd fails we cannot tell a real HOME from an
 /// override, so the helper is skipped entirely (fail closed).
@@ -294,17 +294,17 @@ fn real_user_home() -> Option<std::path::PathBuf> {
 
 #[cfg(any(target_os = "macos", all(unix, test)))]
 fn passwd_home_dir() -> Option<std::path::PathBuf> {
-    passwd_home_dir_for_uid(jcode_sys::getuid())
+    passwd_home_dir_for_uid(bigt_sys::getuid())
 }
 
 #[cfg(any(target_os = "macos", all(unix, test)))]
 fn passwd_home_dir_for_uid(uid: libc::uid_t) -> Option<std::path::PathBuf> {
-    jcode_sys::passwd_home_dir(uid)
+    bigt_sys::passwd_home_dir(uid)
 }
 
 #[cfg(target_os = "macos")]
 fn env_truthy(key: &str) -> bool {
-    jcode_env::var(key)
+    bigt_env::var(key)
         .ok()
         .map(|value| {
             let trimmed = value.trim();
@@ -317,7 +317,7 @@ fn env_truthy(key: &str) -> bool {
 /// unit-tested without mutating process-global environment state.
 ///
 /// - An explicit test/temp marker forces "sandbox".
-/// - A `$JCODE_HOME` that differs from the real `~/.jcode` is a sandbox home.
+/// - A `$BIGT_HOME` that differs from the real `~/.bigt` is a sandbox home.
 /// - A `$HOME` that differs from the passwd home is a sandbox (a process with a
 ///   foreign HOME must not own the user's menu bar).
 /// - No override (or an override equal to the real home) is the real user.
@@ -347,15 +347,15 @@ fn is_menubar_sandbox(
     {
         return true;
     }
-    let real_jcode_home = real_home.map(|home| home.join(".jcode"));
-    let real_jcode_home = real_jcode_home.as_deref();
+    let real_bigt_home = real_home.map(|home| home.join(".bigt"));
+    let real_bigt_home = real_bigt_home.as_deref();
 
-    // No explicit override: the real user's default `~/.jcode`.
+    // No explicit override: the real user's default `~/.bigt`.
     let Some(custom_home) = custom_home else {
         return false;
     };
     let custom = std::path::Path::new(custom_home);
-    let Some(real) = real_jcode_home else {
+    let Some(real) = real_bigt_home else {
         // No real home to compare against: treat any explicit override as a sandbox.
         return true;
     };
@@ -398,9 +398,9 @@ mod macos {
     /// Acquire the exclusive, system-wide "only one menu bar helper" lock.
     ///
     /// Uses a non-blocking `flock(LOCK_EX | LOCK_NB)` on the *global*
-    /// `~/.jcode/menubar.lock` (see [`super::global_menubar_dir`]) so the lock
-    /// is shared across every jcode process for this OS user, including ones
-    /// running with a sandboxed `$JCODE_HOME`. The menu bar itself is a single
+    /// `~/.bigt/menubar.lock` (see [`super::global_menubar_dir`]) so the lock
+    /// is shared across every bigt process for this OS user, including ones
+    /// running with a sandboxed `$BIGT_HOME`. The menu bar itself is a single
     /// per-login-session resource, so the guard must be global too.
     ///
     /// Returns `Some(guard)` if we are the sole helper, or `None` if another
@@ -427,7 +427,7 @@ mod macos {
         };
 
         // LOCK_NB makes this non-blocking.
-        match jcode_sys::flock(&file, libc::LOCK_EX | libc::LOCK_NB) {
+        match bigt_sys::flock(&file, libc::LOCK_EX | libc::LOCK_NB) {
             Ok(()) => Some(SingletonLock { file }),
             Err(err) => match err.raw_os_error() {
                 // Another helper holds the lock: we are the duplicate, bail out.
@@ -449,7 +449,7 @@ mod macos {
     }
 
     /// Autosave name under which macOS persists the status item's position.
-    const STATUS_ITEM_AUTOSAVE: &str = "jcode-menubar";
+    const STATUS_ITEM_AUTOSAVE: &str = "bigt-menubar";
 
     /// Number of fixed items at the end of the menu (separator, New Window,
     /// separator, Quit). Session rows are inserted between the summary header
@@ -461,12 +461,12 @@ mod macos {
            // does not implement Drop.
            #[unsafe(super(NSObject))]
            #[thread_kind = MainThreadOnly]
-           #[name = "JcodeMenubarHandler"]
+           #[name = "BigtMenubarHandler"]
            struct MenuHandler;
 
            impl MenuHandler {
                /// Open the clicked session (stored in the item's representedObject)
-               /// in a new terminal window via `jcode --resume <id>`.
+               /// in a new terminal window via `bigt --resume <id>`.
                #[unsafe(method(openSession:))]
                fn open_session(&self, sender: &NSMenuItem)
     {
@@ -476,13 +476,13 @@ mod macos {
                    let Ok(session_id) = object.downcast::<NSString>() else {
                        return;
                    };
-                   launch_jcode_window(vec!["--resume".to_string(), session_id.to_string()]);
+                   launch_bigt_window(vec!["--resume".to_string(), session_id.to_string()]);
                }
 
-               /// Launch a brand-new jcode session in a new terminal window.
+               /// Launch a brand-new bigt session in a new terminal window.
                #[unsafe(method(newWindow:))]
                fn new_window(&self, _sender: &NSMenuItem) {
-                   launch_jcode_window(Vec::new());
+                   launch_bigt_window(Vec::new());
                }
            }
        );
@@ -494,13 +494,13 @@ mod macos {
         }
     }
 
-    /// Launch a jcode window off the main thread so slow terminal startup
+    /// Launch a bigt window off the main thread so slow terminal startup
     /// (osascript / `open`) never blocks the menu bar UI.
-    fn launch_jcode_window(args: Vec<String>) {
+    fn launch_bigt_window(args: Vec<String>) {
         std::thread::spawn(move || {
-            if let Err(err) = crate::setup_hints::launch_jcode_in_macos_terminal(&args) {
+            if let Err(err) = crate::setup_hints::launch_bigt_in_macos_terminal(&args) {
                 crate::logging::warn(&format!(
-                    "menubar: failed to launch jcode window ({args:?}): {err}"
+                    "menubar: failed to launch bigt window ({args:?}): {err}"
                 ));
             }
         });
@@ -508,13 +508,13 @@ mod macos {
 
     pub(super) fn run_status_item_app() {
         let mtm = MainThreadMarker::new()
-            .expect("jcode menubar must run on the main thread (the process entry point)");
+            .expect("bigt menubar must run on the main thread (the process entry point)");
 
         // Defense in depth: a process running under an explicit test/temp marker
         // must never paint into the real user's menu bar. The real protection
         // against duplicates is `ensure_menubar_helper_running` (which refuses
         // to spawn from sandboxes) plus the global singleton lock below, but a
-        // stray `jcode menubar` invoked directly inside a test harness should
+        // stray `bigt menubar` invoked directly inside a test harness should
         // still never realize a status item.
         if super::running_in_menubar_sandbox() || !super::menubar_enabled_in_config() {
             return;
@@ -522,8 +522,8 @@ mod macos {
 
         // Enforce a single live menu bar helper. The process check in
         // `ensure_menubar_helper_running` is best-effort and can race or be
-        // bypassed entirely (e.g. a self-dev `target/.../jcode` and the
-        // installed `~/.local/bin/jcode` both spawn helpers, or a reload
+        // bypassed entirely (e.g. a self-dev `target/.../bigt` and the
+        // installed `~/.local/bin/bigt` both spawn helpers, or a reload
         // re-runs startup). Without a hard guard each extra helper creates its
         // own NSStatusItem, so the user ends up with a duplicate menu bar item
         // per spawn. Acquire an exclusive advisory lock here; if another helper
@@ -594,7 +594,7 @@ mod macos {
         let new_window_item = unsafe {
             NSMenuItem::initWithTitle_action_keyEquivalent(
                 NSMenuItem::alloc(mtm),
-                ns_string!("New jcode Window"),
+                ns_string!("New bigt Window"),
                 Some(sel!(newWindow:)),
                 ns_string!("n"),
             )
@@ -606,7 +606,7 @@ mod macos {
         let quit_item = unsafe {
             NSMenuItem::initWithTitle_action_keyEquivalent(
                 NSMenuItem::alloc(mtm),
-                ns_string!("Quit jcode menu bar"),
+                ns_string!("Quit bigt menu bar"),
                 Some(objc2::sel!(terminate:)),
                 ns_string!("q"),
             )
@@ -696,7 +696,7 @@ mod macos {
     fn status_icon(streaming: bool) -> Option<Retained<NSImage>> {
         let icon = NSImage::imageWithSystemSymbolName_accessibilityDescription(
             ns_string!("terminal.fill"),
-            Some(ns_string!("jcode sessions")),
+            Some(ns_string!("bigt sessions")),
         )?;
         let palette = sel!(configurationWithPaletteColors:);
         if streaming

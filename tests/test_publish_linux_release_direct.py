@@ -18,18 +18,18 @@ class PublishLinuxReleaseDirectTest(unittest.TestCase):
         (repo / 'scripts').mkdir(parents=True)
         shutil.copy2(PUBLISH_SCRIPT, repo / 'scripts/publish_linux_release_direct.sh')
         shutil.copy2(HIGHLIGHTS_SCRIPT, repo / 'scripts/selfdev_release_highlights.py')
-        (repo / 'Cargo.toml').write_text('[package]\nname = "jcode"\nversion = "1.1.0"\n', encoding='utf-8')
+        (repo / 'Cargo.toml').write_text('[package]\nname = "bigt"\nversion = "1.1.0"\n', encoding='utf-8')
 
         # Stub hosted build script that writes a fake executable binary reporting the expected version.
         hosted_build = repo / 'scripts/build_preview_linux_hosted.sh'
         hosted_build.write_text('''#!/usr/bin/env bash
 set -euo pipefail
 sha=$(git rev-parse --short HEAD)
-out="target/x86_64-unknown-linux-gnu/release/jcode"
+out="target/x86_64-unknown-linux-gnu/release/bigt"
 mkdir -p "$(dirname "$out")"
 cat > "$out" <<EOF
 #!/usr/bin/env sh
-echo "jcode ${JCODE_BUILD_SEMVER} (${sha})"
+echo "bigt ${BIGT_BUILD_SEMVER} (${sha})"
 EOF
 chmod 755 "$out"
 ''', encoding='utf-8')
@@ -106,13 +106,13 @@ exit 0
         docker.write_text('#!/bin/sh\nexit 1\n', encoding='utf-8')
         docker.chmod(0o755)
 
-        jcode_home = root / 'jcode_home'
-        jcode_home.mkdir()
+        bigt_home = root / 'bigt_home'
+        bigt_home.mkdir()
         env = dict(
             os.environ,
             PATH=f'{bin_dir}:{os.environ["PATH"]}',
-            JCODE_HOME=str(jcode_home),
-            JCODE_SCRATCH_DIR=str(root / 'scratch'),
+            BIGT_HOME=str(bigt_home),
+            BIGT_SCRATCH_DIR=str(root / 'scratch'),
             GH_CALLS=str(calls),
             RELEASE_CREATED=str(root / 'release_created'),
             GIT_CONFIG_GLOBAL=os.devnull,
@@ -126,7 +126,7 @@ exit 0
         git('config', 'user.name', 'Test')
         git('config', 'user.email', 'test@example.invalid')
         git('config', 'commit.gpgsign', 'false')
-        git('config', 'jcode.linuxPrerelease', 'true')
+        git('config', 'bigt.linuxPrerelease', 'true')
         git('add', '.')
         git('commit', '-qm', 'initial')
         git('tag', 'v1.1.2')
@@ -135,20 +135,20 @@ exit 0
         git('commit', '-qm', 'next release')
         sha = git('rev-parse', 'HEAD')
         env['REMOTE_SHA'] = sha
-        return repo, sha, jcode_home, calls, env
+        return repo, sha, bigt_home, calls, env
 
     def test_happy_path_stages_and_defers_publication_to_ci(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            repo, sha, jcode_home, calls, env = self._setup_repo(root)
+            repo, sha, bigt_home, calls, env = self._setup_repo(root)
             proc = subprocess.run(
                 ['bash', 'scripts/publish_linux_release_direct.sh', sha, 'Test release notes'],
                 cwd=repo,
                 env=env,
                 check=False,
             )
-            self.assertEqual(proc.returncode, 0, (jcode_home / 'logs/linux-release.log').read_text())
-            status = json.loads((jcode_home / 'logs/linux-release-status.json').read_text())
+            self.assertEqual(proc.returncode, 0, (bigt_home / 'logs/linux-release.log').read_text())
+            status = json.loads((bigt_home / 'logs/linux-release-status.json').read_text())
             self.assertEqual(status['sha'], sha)
             self.assertEqual(status['tag'], 'v1.1.3')
             self.assertEqual(status['state'], 'staged')
@@ -164,15 +164,15 @@ exit 0
     def test_discord_is_not_dispatched_even_when_configured(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            repo, sha, jcode_home, _calls, env = self._setup_repo(root)
+            repo, sha, bigt_home, _calls, env = self._setup_repo(root)
             proc = subprocess.run(
                 ['bash', 'scripts/publish_linux_release_direct.sh', sha, 'Test release notes'],
                 cwd=repo,
                 env={**env, 'FAIL_DISCORD': '1'},
                 check=False,
             )
-            self.assertEqual(proc.returncode, 0, (jcode_home / 'logs/linux-release.log').read_text())
-            status = json.loads((jcode_home / 'logs/linux-release-status.json').read_text())
+            self.assertEqual(proc.returncode, 0, (bigt_home / 'logs/linux-release.log').read_text())
+            status = json.loads((bigt_home / 'logs/linux-release-status.json').read_text())
             self.assertEqual(status['state'], 'staged')
             self.assertEqual(status['step'], 'awaiting_ci_finalizer')
             self.assertEqual(status['discord_status'], 'deferred')
@@ -181,7 +181,7 @@ exit 0
     def test_api_failure_marks_status_failed(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            repo, sha, jcode_home, _calls, env = self._setup_repo(root)
+            repo, sha, bigt_home, _calls, env = self._setup_repo(root)
             proc = subprocess.run(
                 ['bash', 'scripts/publish_linux_release_direct.sh', sha],
                 cwd=repo,
@@ -189,20 +189,20 @@ exit 0
                 check=False,
             )
             self.assertNotEqual(proc.returncode, 0)
-            status = json.loads((jcode_home / 'logs/linux-release-status.json').read_text())
+            status = json.loads((bigt_home / 'logs/linux-release-status.json').read_text())
             self.assertEqual(status['state'], 'failed')
             self.assertEqual(status['step'], 'check_remote_master')
             self.assertIn('simulated gh api failure', status['detail'])
 
     def test_finalization_before_upload_does_not_mutate_public_release(self):
         with tempfile.TemporaryDirectory() as tmp:
-            repo, sha, jcode_home, calls, env = self._setup_repo(Path(tmp))
+            repo, sha, bigt_home, calls, env = self._setup_repo(Path(tmp))
             proc = subprocess.run(
                 ['bash', 'scripts/publish_linux_release_direct.sh', sha],
                 cwd=repo, env={**env, 'FINALIZE_BEFORE_UPLOAD': '1'}, check=False,
             )
             self.assertNotEqual(proc.returncode, 0)
-            status = json.loads((jcode_home / 'logs/linux-release-status.json').read_text())
+            status = json.loads((bigt_home / 'logs/linux-release-status.json').read_text())
             self.assertEqual(status['state'], 'failed')
             self.assertNotIn('release upload', calls.read_text())
             self.assertNotIn('release edit', calls.read_text())
@@ -211,7 +211,7 @@ exit 0
     def test_direct_discord_webhook_never_announces_unfinalized_draft(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            repo, sha, jcode_home, calls, env = self._setup_repo(root)
+            repo, sha, bigt_home, calls, env = self._setup_repo(root)
             marker = root / 'discord_posted.txt'
             (repo / 'scripts/post_discord_release.py').write_text(
                 f'import os, sys; open({str(marker)!r}, "w").write(" ".join(sys.argv[1:]) + "|" + os.environ["DISCORD_RELEASE_WEBHOOK"])\n',
@@ -221,15 +221,15 @@ exit 0
             subprocess.check_call(['git', 'commit', '-qm', 'add stub discord poster'], cwd=repo, env=env)
             sha = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=repo, env=env, text=True).strip()
             env['REMOTE_SHA'] = sha
-            (jcode_home / 'discord-release-webhook').write_text('https://discord.test/webhook\n', encoding='utf-8')
+            (bigt_home / 'discord-release-webhook').write_text('https://discord.test/webhook\n', encoding='utf-8')
             proc = subprocess.run(
                 ['bash', 'scripts/publish_linux_release_direct.sh', sha, 'Direct notes'],
                 cwd=repo,
                 env=env,
                 check=False,
             )
-            self.assertEqual(proc.returncode, 0, (jcode_home / 'logs/linux-release.log').read_text())
-            status = json.loads((jcode_home / 'logs/linux-release-status.json').read_text())
+            self.assertEqual(proc.returncode, 0, (bigt_home / 'logs/linux-release.log').read_text())
+            status = json.loads((bigt_home / 'logs/linux-release-status.json').read_text())
             self.assertEqual(status['state'], 'staged')
             self.assertEqual(status['discord_status'], 'deferred')
             self.assertFalse(marker.exists())

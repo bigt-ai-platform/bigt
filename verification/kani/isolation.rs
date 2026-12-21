@@ -1,4 +1,4 @@
-#[path = "../../crates/jcode-serverless/src/isolation.rs"]
+#[path = "../../crates/bigt-serverless/src/isolation.rs"]
 mod policy;
 
 #[kani::proof]
@@ -96,7 +96,7 @@ fn hosted_handoff_only_consumes_owned_state() {
     }
 }
 
-#[path = "../../crates/jcode-app-core/src/tool/remote_exec/policy.rs"]
+#[path = "../../crates/bigt-app-core/src/tool/remote_exec/policy.rs"]
 mod worker;
 
 #[kani::proof]
@@ -139,7 +139,7 @@ fn hosted_worker_namespace_is_recognized() {
     assert!(worker::scoped(std::str::from_utf8(&bytes).unwrap()));
 }
 
-#[path = "../../crates/jcode-app-core/src/tool/inflight/key.rs"]
+#[path = "../../crates/bigt-app-core/src/tool/inflight/key.rs"]
 mod inflight;
 
 #[kani::proof]
@@ -149,7 +149,7 @@ fn hosted_inflight_calls_are_session_scoped() {
     assert_eq!(inflight::key(a, x) == inflight::key(b, y), a == b && x == y);
 }
 
-#[path = "../../crates/jcode-base/src/background/ownership.rs"]
+#[path = "../../crates/bigt-base/src/background/ownership.rs"]
 mod background;
 
 #[kani::proof]

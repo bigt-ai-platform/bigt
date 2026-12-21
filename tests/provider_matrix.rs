@@ -1,18 +1,18 @@
 use anyhow::Result;
-use jcode::auth::{AuthState, AuthStatus, muse};
-use jcode::cli::provider_init::{
+use bigt::auth::{AuthState, AuthStatus, muse};
+use bigt::cli::provider_init::{
     ProviderChoice, apply_login_provider_profile_env, choice_for_login_provider,
     init_provider_for_validation,
 };
-use jcode::provider::Provider;
-use jcode::provider_catalog::{
+use bigt::provider::Provider;
+use bigt::provider_catalog::{
     LoginProviderDescriptor, LoginProviderTarget, OPENAI_COMPAT_PROFILE, OpenAiCompatibleProfile,
     apply_openai_compatible_profile_env, load_api_key_from_env_or_config, login_providers,
     openai_compatible_profile_is_configured, openai_compatible_profiles,
     resolve_openai_compatible_profile, save_env_value_to_env_file,
     server_bootstrap_login_providers,
 };
-use jcode_provider_openrouter_runtime::OpenRouterProvider;
+use bigt_provider_openrouter_runtime::OpenRouterProvider;
 use std::collections::HashSet;
 use std::path::PathBuf;
 use std::sync::{Mutex, MutexGuard, OnceLock};
@@ -22,20 +22,20 @@ static ENV_LOCK: OnceLock<Mutex<()>> = OnceLock::new();
 #[tokio::test]
 async fn provider_matrix_account_switch_rebinds_real_runtime_without_changing_model() -> Result<()>
 {
-    use jcode::auth::codex::{JcodeOpenAiAuthFile, OpenAiAccount};
-    use jcode::provider::{RouteSelection, RuntimeKey};
+    use bigt::auth::codex::{BigtOpenAiAuthFile, OpenAiAccount};
+    use bigt::provider::{RouteSelection, RuntimeKey};
     let env = TestEnv::new()?;
     env.clear_profile_keys();
-    let previous_override = jcode::auth::codex::get_active_account_override();
+    let previous_override = bigt::auth::codex::get_active_account_override();
     struct RestoreOverride(Option<String>);
     impl Drop for RestoreOverride {
         fn drop(&mut self) {
-            jcode::auth::codex::set_active_account_override(self.0.take());
+            bigt::auth::codex::set_active_account_override(self.0.take());
         }
     }
     let _restore = RestoreOverride(previous_override);
-    jcode::auth::codex::set_active_account_override(None);
-    jcode::auth::codex::save_auth_file(&JcodeOpenAiAuthFile {
+    bigt::auth::codex::set_active_account_override(None);
+    bigt::auth::codex::save_auth_file(&BigtOpenAiAuthFile {
         openai_accounts: ["first", "second", "third"]
             .into_iter()
             .map(|label| OpenAiAccount {
@@ -51,10 +51,10 @@ async fn provider_matrix_account_switch_rebinds_real_runtime_without_changing_mo
         active_openai_account: Some("first".into()),
     })?;
     AuthStatus::invalidate_cache();
-    jcode::cli::startup::register_external_provider_runtimes();
+    bigt::cli::startup::register_external_provider_runtimes();
     let runtime: std::sync::Arc<dyn Provider> =
-        std::sync::Arc::new(jcode::provider::MultiProvider::with_preference_fast(true));
-    let mut agent = jcode::agent::Agent::new(runtime, jcode::tool::Registry::empty());
+        std::sync::Arc::new(bigt::provider::MultiProvider::with_preference_fast(true));
+    let mut agent = bigt::agent::Agent::new(runtime, bigt::tool::Registry::empty());
     agent.persist_session_now()?;
     let model = agent.provider_handle().model();
     for label in ["second", "third", "first"] {
@@ -75,13 +75,13 @@ async fn provider_matrix_account_switch_rebinds_real_runtime_without_changing_mo
             runtime.active_oauth_account_email().as_deref(),
             Some(format!("{label}@example.test").as_str())
         );
-        let saved = jcode::session::Session::load(agent.session_id())?;
+        let saved = bigt::session::Session::load(agent.session_id())?;
         assert_eq!(
             saved.route_api_method.as_deref(),
             Some(format!("openai-oauth@{label}").as_str())
         );
         assert_eq!(
-            jcode::auth::codex::active_account_label().as_deref(),
+            bigt::auth::codex::active_account_label().as_deref(),
             Some("first")
         );
     }
@@ -99,32 +99,32 @@ fn lock_env() -> MutexGuard<'static, ()> {
 fn tracked_env_vars() -> Vec<String> {
     let mut keys: HashSet<String> = [
         muse::EXPERIMENTAL_ENV_VAR,
-        "JCODE_HOME",
+        "BIGT_HOME",
         "XDG_CONFIG_HOME",
-        "JCODE_OPENROUTER_API_BASE",
-        "JCODE_OPENROUTER_API_KEY_NAME",
-        "JCODE_OPENROUTER_ENV_FILE",
-        "JCODE_OPENROUTER_CACHE_NAMESPACE",
-        "JCODE_OPENROUTER_PROVIDER_FEATURES",
-        "JCODE_OPENROUTER_ALLOW_NO_AUTH",
-        "JCODE_OPENROUTER_PROVIDER",
-        "JCODE_OPENROUTER_NO_FALLBACK",
-        "JCODE_OPENROUTER_MODEL",
-        "JCODE_OPENROUTER_MODEL_CATALOG",
-        "JCODE_OPENROUTER_STATIC_MODELS",
-        "JCODE_OPENROUTER_AUTH_HEADER",
-        "JCODE_OPENROUTER_AUTH_HEADER_NAME",
-        "JCODE_OPENROUTER_DYNAMIC_BEARER_PROVIDER",
-        "JCODE_OPENROUTER_THINKING",
-        "JCODE_OPENAI_COMPAT_API_BASE",
-        "JCODE_OPENAI_COMPAT_API_KEY_NAME",
-        "JCODE_OPENAI_COMPAT_ENV_FILE",
-        "JCODE_OPENAI_COMPAT_SETUP_URL",
-        "JCODE_OPENAI_COMPAT_DEFAULT_MODEL",
-        "JCODE_OPENAI_COMPAT_LOCAL_ENABLED",
-        "JCODE_NAMED_PROVIDER_PROFILE",
-        "JCODE_PROVIDER_PROFILE_ACTIVE",
-        "JCODE_PROVIDER_PROFILE_NAME",
+        "BIGT_OPENROUTER_API_BASE",
+        "BIGT_OPENROUTER_API_KEY_NAME",
+        "BIGT_OPENROUTER_ENV_FILE",
+        "BIGT_OPENROUTER_CACHE_NAMESPACE",
+        "BIGT_OPENROUTER_PROVIDER_FEATURES",
+        "BIGT_OPENROUTER_ALLOW_NO_AUTH",
+        "BIGT_OPENROUTER_PROVIDER",
+        "BIGT_OPENROUTER_NO_FALLBACK",
+        "BIGT_OPENROUTER_MODEL",
+        "BIGT_OPENROUTER_MODEL_CATALOG",
+        "BIGT_OPENROUTER_STATIC_MODELS",
+        "BIGT_OPENROUTER_AUTH_HEADER",
+        "BIGT_OPENROUTER_AUTH_HEADER_NAME",
+        "BIGT_OPENROUTER_DYNAMIC_BEARER_PROVIDER",
+        "BIGT_OPENROUTER_THINKING",
+        "BIGT_OPENAI_COMPAT_API_BASE",
+        "BIGT_OPENAI_COMPAT_API_KEY_NAME",
+        "BIGT_OPENAI_COMPAT_ENV_FILE",
+        "BIGT_OPENAI_COMPAT_SETUP_URL",
+        "BIGT_OPENAI_COMPAT_DEFAULT_MODEL",
+        "BIGT_OPENAI_COMPAT_LOCAL_ENABLED",
+        "BIGT_NAMED_PROVIDER_PROFILE",
+        "BIGT_PROVIDER_PROFILE_ACTIVE",
+        "BIGT_PROVIDER_PROFILE_NAME",
         "ANTHROPIC_API_KEY",
         "OPENAI_API_KEY",
         "OPENROUTER_API_KEY",
@@ -157,24 +157,24 @@ impl TestEnv {
     fn new() -> Result<Self> {
         let lock = lock_env();
         let temp = tempfile::Builder::new()
-            .prefix("jcode-provider-matrix-")
+            .prefix("bigt-provider-matrix-")
             .tempdir()?;
         let saved = tracked_env_vars()
             .into_iter()
             .map(|key| {
-                let value = jcode_env::var(&key).ok();
+                let value = bigt_env::var(&key).ok();
                 (key, value)
             })
             .collect::<Vec<_>>();
 
         for (key, _) in &saved {
-            jcode::env::remove_var(key);
+            bigt::env::remove_var(key);
         }
 
-        let config_root = temp.path().join("config").join("jcode");
+        let config_root = temp.path().join("config").join("bigt");
         std::fs::create_dir_all(&config_root)?;
-        jcode::env::set_var("JCODE_HOME", temp.path());
-        jcode::config::invalidate_config_cache();
+        bigt::env::set_var("BIGT_HOME", temp.path());
+        bigt::config::invalidate_config_cache();
         apply_openai_compatible_profile_env(None);
         AuthStatus::invalidate_cache();
 
@@ -186,7 +186,7 @@ impl TestEnv {
     }
 
     fn config_dir(&self) -> PathBuf {
-        self.temp.path().join("config").join("jcode")
+        self.temp.path().join("config").join("bigt")
     }
 
     fn config_file(&self) -> PathBuf {
@@ -194,9 +194,9 @@ impl TestEnv {
     }
 
     fn clear_profile_keys(&self) {
-        jcode::env::remove_var("OPENROUTER_API_KEY");
+        bigt::env::remove_var("OPENROUTER_API_KEY");
         for profile in openai_compatible_profiles() {
-            jcode::env::remove_var(profile.api_key_env);
+            bigt::env::remove_var(profile.api_key_env);
         }
         AuthStatus::invalidate_cache();
     }
@@ -206,16 +206,16 @@ impl Drop for TestEnv {
     fn drop(&mut self) {
         apply_openai_compatible_profile_env(None);
         AuthStatus::invalidate_cache();
-        jcode::config::invalidate_config_cache();
+        bigt::config::invalidate_config_cache();
         for (key, value) in &self.saved {
             if let Some(value) = value {
-                jcode::env::set_var(key, value);
+                bigt::env::set_var(key, value);
             } else {
-                jcode::env::remove_var(key);
+                bigt::env::remove_var(key);
             }
         }
         AuthStatus::invalidate_cache();
-        jcode::config::invalidate_config_cache();
+        bigt::config::invalidate_config_cache();
     }
 }
 
@@ -246,27 +246,27 @@ impl OpenAiCompatibleBaseState {
 
 fn clear_openai_compatible_runtime_env() {
     for key in [
-        "JCODE_OPENAI_COMPAT_API_BASE",
-        "JCODE_OPENAI_COMPAT_API_KEY_NAME",
-        "JCODE_OPENAI_COMPAT_ENV_FILE",
-        "JCODE_OPENAI_COMPAT_SETUP_URL",
-        "JCODE_OPENAI_COMPAT_DEFAULT_MODEL",
-        "JCODE_OPENAI_COMPAT_LOCAL_ENABLED",
+        "BIGT_OPENAI_COMPAT_API_BASE",
+        "BIGT_OPENAI_COMPAT_API_KEY_NAME",
+        "BIGT_OPENAI_COMPAT_ENV_FILE",
+        "BIGT_OPENAI_COMPAT_SETUP_URL",
+        "BIGT_OPENAI_COMPAT_DEFAULT_MODEL",
+        "BIGT_OPENAI_COMPAT_LOCAL_ENABLED",
         "OPENAI_COMPAT_API_KEY",
-        "JCODE_OPENROUTER_API_BASE",
-        "JCODE_OPENROUTER_API_KEY_NAME",
-        "JCODE_OPENROUTER_ENV_FILE",
-        "JCODE_OPENROUTER_CACHE_NAMESPACE",
-        "JCODE_OPENROUTER_PROVIDER_FEATURES",
-        "JCODE_OPENROUTER_ALLOW_NO_AUTH",
-        "JCODE_OPENROUTER_MODEL_CATALOG",
-        "JCODE_OPENROUTER_MODEL",
-        "JCODE_OPENROUTER_STATIC_MODELS",
-        "JCODE_PROVIDER_PROFILE_ACTIVE",
-        "JCODE_PROVIDER_PROFILE_NAME",
-        "JCODE_NAMED_PROVIDER_PROFILE",
+        "BIGT_OPENROUTER_API_BASE",
+        "BIGT_OPENROUTER_API_KEY_NAME",
+        "BIGT_OPENROUTER_ENV_FILE",
+        "BIGT_OPENROUTER_CACHE_NAMESPACE",
+        "BIGT_OPENROUTER_PROVIDER_FEATURES",
+        "BIGT_OPENROUTER_ALLOW_NO_AUTH",
+        "BIGT_OPENROUTER_MODEL_CATALOG",
+        "BIGT_OPENROUTER_MODEL",
+        "BIGT_OPENROUTER_STATIC_MODELS",
+        "BIGT_PROVIDER_PROFILE_ACTIVE",
+        "BIGT_PROVIDER_PROFILE_NAME",
+        "BIGT_NAMED_PROVIDER_PROFILE",
     ] {
-        jcode::env::remove_var(key);
+        bigt::env::remove_var(key);
     }
     AuthStatus::invalidate_cache();
 }
@@ -319,7 +319,7 @@ fn write_profile_api_key_file(
     let path = env.config_dir().join(&resolved.env_file);
     std::fs::create_dir_all(env.config_dir())?;
     std::fs::write(&path, format!("{}={value}\n", resolved.api_key_env))?;
-    jcode::env::remove_var(&resolved.api_key_env);
+    bigt::env::remove_var(&resolved.api_key_env);
     AuthStatus::invalidate_cache();
     Ok(())
 }
@@ -332,7 +332,7 @@ fn write_profile_login_material(
     let resolved = resolve_openai_compatible_profile(profile);
     if resolved.id == "muse-subscription" {
         // Native Muse login reads its JSON credential store, not a profile env file.
-        jcode::env::set_var(muse::EXPERIMENTAL_ENV_VAR, "1");
+        bigt::env::set_var(muse::EXPERIMENTAL_ENV_VAR, "1");
         muse::save_credentials(&muse::MuseCredentials {
             api_key: format!("sk-{label}-{}", resolved.id),
             access_token: format!("dca:{label}-test-grant"),
@@ -390,7 +390,7 @@ fn apply_competing_compatible_state(
                     env.config_file(),
                     format!("[provider]\ndefault_provider = \"{default_provider}\"\n"),
                 )?;
-                jcode::config::invalidate_config_cache();
+                bigt::config::invalidate_config_cache();
             }
         }
     }
@@ -401,31 +401,31 @@ fn apply_competing_compatible_state(
 fn assert_runtime_profile_env(profile: OpenAiCompatibleProfile, context: &str) {
     let resolved = resolve_openai_compatible_profile(profile);
     assert_eq!(
-        jcode_env::var("JCODE_OPENROUTER_API_BASE").ok().as_deref(),
+        bigt_env::var("BIGT_OPENROUTER_API_BASE").ok().as_deref(),
         Some(resolved.api_base.as_str()),
         "runtime api base mismatch for {context}"
     );
     assert_eq!(
-        jcode_env::var("JCODE_OPENROUTER_API_KEY_NAME")
+        bigt_env::var("BIGT_OPENROUTER_API_KEY_NAME")
             .ok()
             .as_deref(),
         Some(resolved.api_key_env.as_str()),
         "runtime api key env mismatch for {context}"
     );
     assert_eq!(
-        jcode_env::var("JCODE_OPENROUTER_ENV_FILE").ok().as_deref(),
+        bigt_env::var("BIGT_OPENROUTER_ENV_FILE").ok().as_deref(),
         Some(resolved.env_file.as_str()),
         "runtime env file mismatch for {context}"
     );
     assert_eq!(
-        jcode_env::var("JCODE_OPENROUTER_CACHE_NAMESPACE")
+        bigt_env::var("BIGT_OPENROUTER_CACHE_NAMESPACE")
             .ok()
             .as_deref(),
         Some(resolved.id.as_str()),
         "runtime cache namespace mismatch for {context}"
     );
     assert_eq!(
-        jcode_env::var("JCODE_OPENROUTER_ALLOW_NO_AUTH")
+        bigt_env::var("BIGT_OPENROUTER_ALLOW_NO_AUTH")
             .ok()
             .as_deref(),
         (!resolved.requires_api_key).then_some("1"),
@@ -435,34 +435,31 @@ fn assert_runtime_profile_env(profile: OpenAiCompatibleProfile, context: &str) {
 
 fn assert_no_compatible_runtime_profile_env(context: &str) {
     for key in [
-        "JCODE_OPENROUTER_API_BASE",
-        "JCODE_OPENROUTER_API_KEY_NAME",
-        "JCODE_OPENROUTER_ENV_FILE",
-        "JCODE_OPENROUTER_CACHE_NAMESPACE",
-        "JCODE_OPENROUTER_PROVIDER_FEATURES",
-        "JCODE_OPENROUTER_ALLOW_NO_AUTH",
-        "JCODE_OPENROUTER_STATIC_MODELS",
-        "JCODE_PROVIDER_PROFILE_ACTIVE",
-        "JCODE_PROVIDER_PROFILE_NAME",
-        "JCODE_NAMED_PROVIDER_PROFILE",
+        "BIGT_OPENROUTER_API_BASE",
+        "BIGT_OPENROUTER_API_KEY_NAME",
+        "BIGT_OPENROUTER_ENV_FILE",
+        "BIGT_OPENROUTER_CACHE_NAMESPACE",
+        "BIGT_OPENROUTER_PROVIDER_FEATURES",
+        "BIGT_OPENROUTER_ALLOW_NO_AUTH",
+        "BIGT_OPENROUTER_STATIC_MODELS",
+        "BIGT_PROVIDER_PROFILE_ACTIVE",
+        "BIGT_PROVIDER_PROFILE_NAME",
+        "BIGT_NAMED_PROVIDER_PROFILE",
     ] {
         assert!(
-            jcode_env::var_os(key).is_none(),
+            bigt_env::var_os(key).is_none(),
             "{key} should be cleared for {context}; value={:?}",
-            jcode_env::var_os(key)
+            bigt_env::var_os(key)
         );
     }
 }
 
 fn assert_no_active_compatible_profile_lock(context: &str) {
-    for key in [
-        "JCODE_PROVIDER_PROFILE_ACTIVE",
-        "JCODE_PROVIDER_PROFILE_NAME",
-    ] {
+    for key in ["BIGT_PROVIDER_PROFILE_ACTIVE", "BIGT_PROVIDER_PROFILE_NAME"] {
         assert!(
-            jcode_env::var_os(key).is_none(),
+            bigt_env::var_os(key).is_none(),
             "{key} should not stay locked for {context}; value={:?}",
-            jcode_env::var_os(key)
+            bigt_env::var_os(key)
         );
     }
 }
@@ -470,23 +467,23 @@ fn assert_no_active_compatible_profile_lock(context: &str) {
 fn seed_non_compatible_auto_auth(provider: LoginProviderDescriptor) -> bool {
     match provider.target {
         LoginProviderTarget::Claude => {
-            jcode::env::set_var("ANTHROPIC_API_KEY", "test-anthropic-key");
+            bigt::env::set_var("ANTHROPIC_API_KEY", "test-anthropic-key");
             true
         }
         LoginProviderTarget::OpenAiApiKey => {
-            jcode::env::set_var("OPENAI_API_KEY", "sk-test-openai-key");
+            bigt::env::set_var("OPENAI_API_KEY", "sk-test-openai-key");
             true
         }
         LoginProviderTarget::OpenRouter => {
-            jcode::env::set_var("OPENROUTER_API_KEY", "sk-test-openrouter-key");
+            bigt::env::set_var("OPENROUTER_API_KEY", "sk-test-openrouter-key");
             true
         }
         LoginProviderTarget::Copilot => {
-            jcode::env::set_var("COPILOT_GITHUB_TOKEN", "gho_test-copilot-token");
+            bigt::env::set_var("COPILOT_GITHUB_TOKEN", "gho_test-copilot-token");
             true
         }
         LoginProviderTarget::Cursor => {
-            jcode::env::set_var("CURSOR_API_KEY", "sk-test-cursor-key");
+            bigt::env::set_var("CURSOR_API_KEY", "sk-test-cursor-key");
             true
         }
         _ => false,
@@ -718,7 +715,7 @@ fn provider_matrix_openai_compatible_auth_state_space_material_states_preserve_l
                         OpenAiCompatibleBaseState::SavedRemote
                         | OpenAiCompatibleBaseState::SavedLocal => {
                             save_env_value_to_env_file(
-                                "JCODE_OPENAI_COMPAT_API_BASE",
+                                "BIGT_OPENAI_COMPAT_API_BASE",
                                 env_file,
                                 Some(base_state.expected_api_base()),
                             )?;
@@ -735,7 +732,7 @@ fn provider_matrix_openai_compatible_auth_state_space_material_states_preserve_l
 
                     if has_default_model {
                         save_env_value_to_env_file(
-                            "JCODE_OPENAI_COMPAT_DEFAULT_MODEL",
+                            "BIGT_OPENAI_COMPAT_DEFAULT_MODEL",
                             env_file,
                             Some(&model),
                         )?;
@@ -782,31 +779,31 @@ fn provider_matrix_openai_compatible_auth_state_space_material_states_preserve_l
                     apply_openai_compatible_profile_env(Some(OPENAI_COMPAT_PROFILE));
                     AuthStatus::invalidate_cache();
                     assert_eq!(
-                        jcode_env::var("JCODE_OPENROUTER_API_BASE").ok().as_deref(),
+                        bigt_env::var("BIGT_OPENROUTER_API_BASE").ok().as_deref(),
                         Some(resolved.api_base.as_str()),
                         "runtime api base mismatch for {state_label}"
                     );
                     assert_eq!(
-                        jcode_env::var("JCODE_OPENROUTER_API_KEY_NAME")
+                        bigt_env::var("BIGT_OPENROUTER_API_KEY_NAME")
                             .ok()
                             .as_deref(),
                         Some(resolved.api_key_env.as_str()),
                         "runtime api key env mismatch for {state_label}"
                     );
                     assert_eq!(
-                        jcode_env::var("JCODE_OPENROUTER_ENV_FILE").ok().as_deref(),
+                        bigt_env::var("BIGT_OPENROUTER_ENV_FILE").ok().as_deref(),
                         Some(resolved.env_file.as_str()),
                         "runtime env file mismatch for {state_label}"
                     );
                     assert_eq!(
-                        jcode_env::var("JCODE_OPENROUTER_ALLOW_NO_AUTH")
+                        bigt_env::var("BIGT_OPENROUTER_ALLOW_NO_AUTH")
                             .ok()
                             .as_deref(),
                         (base_state == OpenAiCompatibleBaseState::SavedLocal).then_some("1"),
                         "runtime no-auth flag mismatch for {state_label}"
                     );
                     assert_eq!(
-                        jcode::provider::openrouter::has_credentials(),
+                        bigt::provider::openrouter::has_credentials(),
                         expected_configured,
                         "runtime credentials mismatch for {state_label}"
                     );
@@ -861,37 +858,37 @@ fn provider_matrix_env_credentials_activate_openrouter_runtime() -> Result<()> {
         env.clear_profile_keys();
         apply_openai_compatible_profile_env(Some(profile));
         let resolved = resolve_openai_compatible_profile(profile);
-        jcode::env::set_var(&resolved.api_key_env, "matrix-env-secret");
+        bigt::env::set_var(&resolved.api_key_env, "matrix-env-secret");
         AuthStatus::invalidate_cache();
 
         assert_eq!(
-            jcode_env::var("JCODE_OPENROUTER_API_BASE").ok().as_deref(),
+            bigt_env::var("BIGT_OPENROUTER_API_BASE").ok().as_deref(),
             Some(resolved.api_base.as_str())
         );
         assert_eq!(
-            jcode_env::var("JCODE_OPENROUTER_API_KEY_NAME")
+            bigt_env::var("BIGT_OPENROUTER_API_KEY_NAME")
                 .ok()
                 .as_deref(),
             Some(resolved.api_key_env.as_str())
         );
         assert_eq!(
-            jcode_env::var("JCODE_OPENROUTER_ENV_FILE").ok().as_deref(),
+            bigt_env::var("BIGT_OPENROUTER_ENV_FILE").ok().as_deref(),
             Some(resolved.env_file.as_str())
         );
         assert_eq!(
-            jcode_env::var("JCODE_OPENROUTER_CACHE_NAMESPACE")
+            bigt_env::var("BIGT_OPENROUTER_CACHE_NAMESPACE")
                 .ok()
                 .as_deref(),
             Some(resolved.id.as_str())
         );
         assert_eq!(
-            jcode_env::var("JCODE_OPENROUTER_PROVIDER_FEATURES")
+            bigt_env::var("BIGT_OPENROUTER_PROVIDER_FEATURES")
                 .ok()
                 .as_deref(),
             Some("0")
         );
         assert!(
-            jcode::provider::openrouter::has_credentials(),
+            bigt::provider::openrouter::has_credentials(),
             "expected credentials for {}",
             resolved.id
         );
@@ -902,7 +899,7 @@ fn provider_matrix_env_credentials_activate_openrouter_runtime() -> Result<()> {
             "direct compatible runtime must not report native OpenRouter auth"
         );
 
-        jcode::env::remove_var(&resolved.api_key_env);
+        bigt::env::remove_var(&resolved.api_key_env);
     }
 
     Ok(())
@@ -924,7 +921,7 @@ fn provider_matrix_file_credentials_activate_openrouter_runtime() -> Result<()> 
         AuthStatus::invalidate_cache();
 
         assert!(
-            jcode::provider::openrouter::has_credentials(),
+            bigt::provider::openrouter::has_credentials(),
             "expected file credentials for {}",
             resolved.id
         );
@@ -946,13 +943,13 @@ fn provider_matrix_custom_compat_overrides_flow_into_runtime() -> Result<()> {
     let env = TestEnv::new()?;
     env.clear_profile_keys();
 
-    jcode::env::set_var(
-        "JCODE_OPENAI_COMPAT_API_BASE",
+    bigt::env::set_var(
+        "BIGT_OPENAI_COMPAT_API_BASE",
         "https://api.groq.com/openai/v1/",
     );
-    jcode::env::set_var("JCODE_OPENAI_COMPAT_API_KEY_NAME", "GROQ_API_KEY");
-    jcode::env::set_var("JCODE_OPENAI_COMPAT_ENV_FILE", "groq.env");
-    jcode::env::set_var("JCODE_OPENAI_COMPAT_DEFAULT_MODEL", "openai/gpt-oss-120b");
+    bigt::env::set_var("BIGT_OPENAI_COMPAT_API_KEY_NAME", "GROQ_API_KEY");
+    bigt::env::set_var("BIGT_OPENAI_COMPAT_ENV_FILE", "groq.env");
+    bigt::env::set_var("BIGT_OPENAI_COMPAT_DEFAULT_MODEL", "openai/gpt-oss-120b");
 
     apply_openai_compatible_profile_env(Some(OPENAI_COMPAT_PROFILE));
     let resolved = resolve_openai_compatible_profile(OPENAI_COMPAT_PROFILE);
@@ -967,20 +964,20 @@ fn provider_matrix_custom_compat_overrides_flow_into_runtime() -> Result<()> {
     assert_eq!(resolved.api_key_env, "GROQ_API_KEY");
     assert_eq!(resolved.env_file, "groq.env");
     assert_eq!(
-        jcode_env::var("JCODE_OPENROUTER_API_BASE").ok().as_deref(),
+        bigt_env::var("BIGT_OPENROUTER_API_BASE").ok().as_deref(),
         Some("https://api.groq.com/openai/v1")
     );
     assert_eq!(
-        jcode_env::var("JCODE_OPENROUTER_API_KEY_NAME")
+        bigt_env::var("BIGT_OPENROUTER_API_KEY_NAME")
             .ok()
             .as_deref(),
         Some("GROQ_API_KEY")
     );
     assert_eq!(
-        jcode_env::var("JCODE_OPENROUTER_ENV_FILE").ok().as_deref(),
+        bigt_env::var("BIGT_OPENROUTER_ENV_FILE").ok().as_deref(),
         Some("groq.env")
     );
-    assert!(jcode::provider::openrouter::has_credentials());
+    assert!(bigt::provider::openrouter::has_credentials());
     OpenRouterProvider::new()?;
     assert_eq!(
         AuthStatus::check().openrouter,
@@ -997,7 +994,7 @@ fn provider_matrix_custom_local_compat_without_api_key_activates_openrouter_runt
     let env = TestEnv::new()?;
     env.clear_profile_keys();
 
-    jcode::env::set_var("JCODE_OPENAI_COMPAT_API_BASE", "http://localhost:11434/v1");
+    bigt::env::set_var("BIGT_OPENAI_COMPAT_API_BASE", "http://localhost:11434/v1");
 
     apply_openai_compatible_profile_env(Some(OPENAI_COMPAT_PROFILE));
     let resolved = resolve_openai_compatible_profile(OPENAI_COMPAT_PROFILE);
@@ -1006,12 +1003,12 @@ fn provider_matrix_custom_local_compat_without_api_key_activates_openrouter_runt
     assert_eq!(resolved.api_base, "http://localhost:11434/v1");
     assert!(!resolved.requires_api_key);
     assert_eq!(
-        jcode_env::var("JCODE_OPENROUTER_ALLOW_NO_AUTH")
+        bigt_env::var("BIGT_OPENROUTER_ALLOW_NO_AUTH")
             .ok()
             .as_deref(),
         Some("1")
     );
-    assert!(jcode::provider::openrouter::has_credentials());
+    assert!(bigt::provider::openrouter::has_credentials());
     OpenRouterProvider::new()?;
     assert_eq!(
         AuthStatus::check().openrouter,

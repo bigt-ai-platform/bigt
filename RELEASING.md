@@ -1,12 +1,12 @@
-# Releasing jcode
+# Releasing bigt
 
 For stable releases, **exact-commit CI is advisory**. `.github/workflows/release.yml` owns publication. A tag, a draft, or public core assets alone are not proof of a complete release. `/remote-release` verifies every platform after the workflow finishes.
 
 ## Linux self-dev prereleases
 
 To share successful TUI self-dev builds from a maintainer checkout, run
-`git config --local jcode.linuxPrerelease true` and authenticate `gh` with
-permission to dispatch Actions in `1jehuang/jcode`. Commit and push your work
+`git config --local bigt.linuxPrerelease true` and authenticate `gh` with
+permission to dispatch Actions in `bigt-ai-platform/bigt`. Commit and push your work
 to `master` **before building**. The hook requests a CI build of the public
 commit, not an upload of your workstation binary. Dirty or unpublished work
 stays local. Set the same config key to `false` to turn this off.
@@ -15,15 +15,15 @@ Linux x86_64 testers can switch onto `selfdev-linux-<commit>` prereleases and
 live-update running sessions in one command:
 
 ```bash
-curl -fsSL https://jcode.sh/install | bash -s -- --prerelease
+curl -fsSL https://s3.bigt.ai/apps/bigt/install.sh | bash -s -- --prerelease
 ```
 
 Once on a build with prerelease channel support, testers can also run
-`jcode update --prerelease` (or `/update prerelease` inside a running jcode
-session) and return to stable anytime with `jcode update --stable` (or
+`bigt update --prerelease` (or `/update prerelease` inside a running bigt
+session) and return to stable anytime with `bigt update --stable` (or
 `/update stable`). Automatic updates will continue live-updating opted-in users
 as new `selfdev-linux-<commit>` builds publish. Manual downloads via
-`gh release download <tag> -R 1jehuang/jcode` also remain supported. Rebuilding
+`gh release download <tag> -R bigt-ai-platform/bigt` also remain supported. Rebuilding
 a commit does not create a second public release.
 
 Before requesting `selfdev build` or `build-reload`, run `selfdev logs` and
@@ -50,7 +50,7 @@ binaries are currently **unsigned experimental builds**, not signed stable
 releases. FreeBSD is not included in the preview platform set.
 
 The binary version is `v1.0.0-preview.N`, supplied through the existing
-`JCODE_BUILD_SEMVER` release-build environment, without changing Cargo package
+`BIGT_BUILD_SEMVER` release-build environment, without changing Cargo package
 versions. Every native binary must report that preview version before upload.
 `N` is the workflow run number, so cancellations/failures leave intentional gaps.
 Rerunning a workflow does not allocate another number. If its tag already exists,
@@ -150,7 +150,7 @@ The fast paths no longer make single-platform releases public immediately. They 
 
 ## CI release workflow
 
-A pushed `v*` tag triggers `.github/workflows/release.yml` in the canonical `1jehuang/jcode` repository:
+A pushed `v*` tag triggers `.github/workflows/release.yml` in the canonical `bigt-ai-platform/bigt` repository:
 
 ```text
 Stable tag push
@@ -190,20 +190,20 @@ Stable tag push
 
 The remote driver requires all nine platform files before it reports completion:
 
-- `jcode-linux-x86_64.tar.gz`
-- `jcode-linux-aarch64.tar.gz`
-- `jcode-macos-aarch64.tar.gz`
-- `jcode-macos-x86_64.tar.gz`
-- `jcode-windows-x86_64.exe` and `jcode-windows-x86_64.tar.gz`
-- `jcode-windows-aarch64.exe` and `jcode-windows-aarch64.tar.gz`
-- `jcode-freebsd-x86_64.tar.gz`
+- `bigt-linux-x86_64.tar.gz`
+- `bigt-linux-aarch64.tar.gz`
+- `bigt-macos-aarch64.tar.gz`
+- `bigt-macos-x86_64.tar.gz`
+- `bigt-windows-x86_64.exe` and `bigt-windows-x86_64.tar.gz`
+- `bigt-windows-aarch64.exe` and `bigt-windows-aarch64.tar.gz`
+- `bigt-freebsd-x86_64.tar.gz`
 
 The workflow can publish core assets (Linux x86_64, macOS aarch64, Windows x86_64) while other platforms are pending. Late uploads refresh `SHA256SUMS`. The verifier retries if the asset snapshot changes during download. The driver's final check never uses `--allow-missing`.
 
 After making the complete release public, the finalizer downloads the actual public assets and verifies their hashes and exact-SHA unpatched provenance before announcements or package-manager updates. Repeat that verification when checking a release manually:
 
 ```bash
-python3 scripts/verify_public_release.py v0.98.1 --repo 1jehuang/jcode \
+python3 scripts/verify_public_release.py v0.98.1 --repo bigt-ai-platform/bigt \
   --sha "$(git rev-parse 'refs/tags/v0.98.1^{commit}')"
 ```
 
@@ -250,7 +250,7 @@ CC_aarch64_apple_darwin = "aarch64-apple-darwin23.5-clang"
 CXX_aarch64_apple_darwin = "aarch64-apple-darwin23.5-clang++"
 ```
 
-macOS binaries are ad-hoc signed with the stable identifier `com.jcode.cli`, using `codesign` when available and `rcodesign` otherwise. System framework dependencies such as AppKit and Security require real macOS SDK headers/framework stubs, which osxcross provides.
+macOS binaries are ad-hoc signed with the stable identifier `com.bigt.cli`, using `codesign` when available and `rcodesign` otherwise. System framework dependencies such as AppKit and Security require real macOS SDK headers/framework stubs, which osxcross provides.
 
 ## Release gate regression checks
 

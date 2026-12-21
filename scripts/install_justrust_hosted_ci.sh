@@ -7,7 +7,7 @@ case "$(uname -m)" in
   aarch64|arm64) target=aarch64-unknown-linux-musl ;;
   *) echo "unsupported Linux architecture: $(uname -m)" >&2; exit 1 ;;
 esac
-work=$(mktemp -d "${RUNNER_TEMP:-${JCODE_SCRATCH_DIR:-${TMPDIR:-/tmp}}}/justrust-hosted-client.XXXXXX")
+work=$(mktemp -d "${RUNNER_TEMP:-${BIGT_SCRATCH_DIR:-${TMPDIR:-/tmp}}}/justrust-hosted-client.XXXXXX")
 mkdir -p "$work/install/bin"
 archive="justrust-${target}.tar.gz"
 base="https://github.com/1jehuang/justrust/releases/latest/download"

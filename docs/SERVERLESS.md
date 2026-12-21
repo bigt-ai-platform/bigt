@@ -1,4 +1,4 @@
-# Serverless Jcode
+# Serverless Bigt
 
 Status: the shared gateway and worker protocol are implemented. The December 2026
 [elastic Linux sandbox canary](elastic-linux-sandbox.md) runs conventional Linux
@@ -50,7 +50,7 @@ are reachable. Voice, video and worker inference still require their device.
 
 Tool definitions count toward a provider's input allowance even on the first
 message. With a native client and gateway supporting `tool_scope.v1`, use
-`jcode --serverless --tool-profile none run 'Explain recursion'` for text only,
+`bigt --serverless --tool-profile none run 'Explain recursion'` for text only,
 `--tools read,agentgrep` for a named subset, or `--tool-profile minimal` for
 basic workspace tools. Minimal includes shell and file changes. It is **not**
 a sandbox. `--disabled-tools` removes names after selection.
@@ -106,11 +106,11 @@ worker does **not** give Cloud access to the computer. On a gateway with
 
 1. Ask the Cloud chat to list environments. If none are shared, the tool
    includes a command with this chat's exact `session_exec-...` ID.
-2. Sign in to the same account on the laptop (`jcode account login`). From
+2. Sign in to the same account on the laptop (`bigt account login`). From
    the desired starting directory run, substituting the full ID:
 
    ```sh
-   jcode server share --session session_exec-REPLACE_ME --name xps14
+   bigt server share --session session_exec-REPLACE_ME --name xps14
    ```
 
    **This grants full local shell and file access as your user.** Neither
@@ -153,7 +153,7 @@ Overlapping calls stay busy until the last finishes. An idle or historical
 entry does not imply selection or permission. Display snapshots contain
 only `kind`, `name` and `state`. They travel on progress updates, attachment,
 history and terminal replies. A terminal `/result` lookup must send
-`X-Jcode-Execution-Environments: 1` to request the stored receipt. Clearing
+`X-Bigt-Execution-Environments: 1` to request the stored receipt. Clearing
 Cloud history clears its visit list. No snapshot restores workspace access.
 
 A terminal receipt records the state at completion, not a live query. A
@@ -167,7 +167,7 @@ adding another entry or authorizing tools on the replacement connection.
 
 Only `env action=sandbox` with the connect operation can contact the execution
 broker. The runtime pins the guest's SSH host key and probes
-`jcode-sandbox-worker-v1` before exposing it. Chats have separate channels
+`bigt-sandbox-worker-v1` before exposing it. Chats have separate channels
 but can share the account's guest and filesystem. The gateway drops an idle
 channel 60 seconds after the last outstanding call completes. The guest's
 own idle grace is 180 seconds after disconnect, with a four-hour hard lifetime.
@@ -180,9 +180,9 @@ the matching backend fixture and the app-core test executable returned by the
 hosted build:
 
 ```sh
-JUSTRUST_REMOTE=force justrust test --locked -p jcode-app-core --lib --no-run
+JUSTRUST_REMOTE=force justrust test --locked -p bigt-app-core --lib --no-run
 python3 -B scripts/serverless/test_sandbox.py \
-  --guest ../solosystems-backend/infra/jcode-cloud/execution \
+  --guest ../solosystems-backend/infra/bigt-cloud/execution \
   --image "$LOCAL_GUEST_IMAGE" --binary "$APP_CORE_TEST_BINARY" --production-idle
 ```
 
@@ -192,7 +192,7 @@ production account, sandbox admission or model request.
 
 ## Goal
 
-Replace "one persistent VM per user" (`docs/JCODE_CLOUD_AWS.md`) with three
+Replace "one persistent VM per user" (`docs/BIGT_CLOUD_AWS.md`) with three
 parts that scale independently:
 
 ```mermaid
@@ -218,22 +218,22 @@ commands, so it can be small, start on demand and stop when idle.
 
 ## What exists today
 
-- `jcode serve` is one process that runs the model loop and executes every
+- `bigt serve` is one process that runs the model loop and executes every
   tool in its own OS environment. Cloud moves that whole process to a VM.
-- `jcode cloud ephemeral` creates short-lived machines with a TTL, but each is
-  still a full Jcode server reached over SSH.
+- `bigt cloud ephemeral` creates short-lived machines with a TTL, but each is
+  still a full Bigt server reached over SSH.
 - Tools dispatch through `Registry::execute` in
-  `crates/jcode-app-core/src/tool/mod.rs`, which wraps the call with hooks,
+  `crates/bigt-app-core/src/tool/mod.rs`, which wraps the call with hooks,
   policy, telemetry and the context guard. That single call site is the seam.
 
 ## The execution seam (prototype, measured)
 
-`crates/jcode-app-core/src/tool/remote_exec.rs`.
+`crates/bigt-app-core/src/tool/remote_exec.rs`.
 
-- The runtime reads `JCODE_EXEC_WORKER`, a shell command whose stdin and
-  stdout carry newline-delimited JSON. `JCODE_EXEC_WORKDIR` names the
+- The runtime reads `BIGT_EXEC_WORKER`, a shell command whose stdin and
+  stdout carry newline-delimited JSON. `BIGT_EXEC_WORKDIR` names the
   workspace path inside the environment.
-- `jcode server exec-worker` is the other end. It builds a tool registry with
+- `bigt server exec-worker` is the other end. It builds a tool registry with
   a provider that refuses every model call, and serves `call` and `cancel`
   frames, answering with `result` frames. Calls run concurrently.
 - Routed tools: `bash`, `read`, `write`, `edit`, `apply_patch`, `agentgrep`.
@@ -255,9 +255,9 @@ without code changes.
 1. Unit test `worker_runs_workspace_tools_and_refuses_runtime_tools`: the
    worker writes a file and runs a shell command in its directory, and refuses
    `todo`.
-2. End to end: `jcode run` on the host with
-   `JCODE_EXEC_WORKER='docker exec -i <box> jcode server exec-worker'` and an
-   `ubuntu:24.04` container holding only the source and the jcode binary. The
+2. End to end: `bigt run` on the host with
+   `BIGT_EXEC_WORKER='docker exec -i <box> bigt server exec-worker'` and an
+   `ubuntu:24.04` container holding only the source and the bigt binary. The
    model's `bash` call returned the container's hostname, and its `write` call
    created `marker.txt` in the container's workspace and not in the host
    checkout. Model credentials never entered the container.
@@ -286,14 +286,14 @@ had never heard of, so `bg` answered "Task not found".
   where the runtime's `bg` cannot follow it.
 - Background output is not visible until the command ends, for the same
   reason as the streaming limit above.
-- The worker binary is the full 346 MB selfdev `jcode`. A real image wants a
+- The worker binary is the full 346 MB selfdev `bigt`. A real image wants a
   small worker-only binary.
 
 ## Rust compiles from a source-only sandbox
 
 The claim that makes a small sandbox viable is that it never compiles. Tested
 in the same toolchain-free container with the static `justrust` client and the
-account's `jcode-subscription.env` mounted read-only:
+account's `bigt-subscription.env` mounted read-only:
 
 - Sign-in works: `justrust remote use hosted` reported the account and plan.
 - `justrust remote test` failed: `cargo metadata: No such file or directory`.
@@ -304,7 +304,7 @@ account's `jcode-subscription.env` mounted read-only:
   candidate binary built from that commit.
 - With the fix, a workspace at `/work` still failed: `cannot create /work on
   the remote machine`. The fleet mirrors source at the same absolute path and
-  its `jcode-mkdir` wrapper only allows paths under `/home` or `/Users`.
+  its `bigt-mkdir` wrapper only allows paths under `/home` or `/Users`.
   **The sandbox image must keep the checkout under `/home`.**
 - With the checkout under `/home`, `justrust remote test` passed from the
   container in 8.1 s, of which 6.3 s was connecting to an idle build machine.
@@ -344,7 +344,7 @@ a Rust kernel running directly on AWS
 `.metal` hosts with tenants isolated by the kernel instead of per-tenant VMs.
 It gives ~0-5 MB idle RAM per tenant, one shared page cache, and CoW
 snapshots for freeze/thaw. It is not production ready (P0 isolation not
-verified end to end, Jcode not yet run in the guest). The microVM pool above is
+verified end to end, Bigt not yet run in the guest). The microVM pool above is
 the interim host. Keep the worker protocol unchanged so the swap only replaces
 what starts the worker.
 
@@ -362,7 +362,7 @@ session state written to durable storage so it can stop between turns.
    uncommitted and untracked files across sleeps. Open: image placement when
    a pool host is full or lost, and backup cadence. Measure wake time with a
    reattached image.
-2. **Runtime placement and state.** Sessions are files under `~/.jcode` and
+2. **Runtime placement and state.** Sessions are files under `~/.bigt` and
    in-memory state in one server. A stoppable runtime needs them in a store.
 3. **Credentials.** The sandbox needs git and build credentials but no model
    keys. `docs/cloud-environment.md` already defines a typed, allowlisted
@@ -385,9 +385,9 @@ admin status.
 
 ### Onboarding dashboard and read-only replay (`client_view.v1`)
 
-Run `jcode-onboarding-tui` and press Enter on a person. Replay prefers their
+Run `bigt-onboarding-tui` and press Enter on a person. Replay prefers their
 latest foreground session and can open before the first prompt. See the
-[dashboard guide](../crates/jcode-serverless-tui/README.md#onboarding-dashboard)
+[dashboard guide](../crates/bigt-serverless-tui/README.md#onboarding-dashboard)
 to select a specific timeline event instead.
 
 The hosted TUI sends display reports only when telemetry and **Feature usage**
@@ -442,7 +442,7 @@ are unknown. Disk bytes are not converted to RAM or included in the USD/hour.
 
 ### Optional idle worker auto-close
 
-Set `JCODE_SERVERLESS_IDLE_CLOSE_SECS` in the gateway process environment and restart the gateway to close idle on-demand execution connections. For example, `900` allows 15 minutes of inactivity. Unset or `0` disables expiry (the default). The idle clock starts on attachment and restarts after the last live or recovered turn for the same tenant and session finishes. This closes the TCP connection, not the transcript: the application attaches again on its next turn. Older clients and persistent standalone workers are not expired because they can retry immediately on EOF. In a session with several environments, a persistent worker can therefore keep the session open.
+Set `BIGT_SERVERLESS_IDLE_CLOSE_SECS` in the gateway process environment and restart the gateway to close idle on-demand execution connections. For example, `900` allows 15 minutes of inactivity. Unset or `0` disables expiry (the default). The idle clock starts on attachment and restarts after the last live or recovered turn for the same tenant and session finishes. This closes the TCP connection, not the transcript: the application attaches again on its next turn. Older clients and persistent standalone workers are not expired because they can retry immediately on EOF. In a session with several environments, a persistent worker can therefore keep the session open.
 
 ### Hosted swarm coordination
 
@@ -644,7 +644,7 @@ active tool workspace does not move inference to that workspace.
 Upgrade the gateway before the client. Old clients cannot delegate inference.
 A Gemini-only upload from a legacy client is rejected at exchange rather than
 issuing an unusable Anthropic grant. Run `python scripts/serverless_inference_canary.py
-target/selfdev/jcode` to exercise the real CLI, gateway and reverse worker with
+target/selfdev/bigt` to exercise the real CLI, gateway and reverse worker with
 fixture account, Gemini and OpenAI-compatible HTTP endpoints.
 
 ## Mid-turn handoff (`handoff.v1`)
@@ -678,7 +678,7 @@ exactly-once crash recovery.
 
 ## Recovering a disconnected turn stream
 
-`X-Jcode-Turn-Result: v1` on a streaming response permits read-only recovery
+`X-Bigt-Turn-Result: v1` on a streaming response permits read-only recovery
 on transport failure, early EOF, or 60 seconds without a complete line (the
 gateway normally sends a heartbeat every 15 seconds). The client uses the
 original grant to GET `/v1/sessions/<session>/turns/<turn>/result`. While
@@ -712,16 +712,16 @@ in this window's composer. The serverless badge disappears, and the provider,
 model and account indicators reflect the local route.
 
 Another active turn, a pending retry or queued input can block the switch.
-If the saved request or route can't be confirmed locally, Jcode stops rather
+If the saved request or route can't be confirmed locally, Bigt stops rather
 than sending on a different account. Check the transcript and use `/model` or
 `/login` to repair a missing route. If delivery is uncertain, check the
 session before retrying. Switching runtimes does not undo completed work.
 
 ## Rolling a production gateway
 
-Use `scripts/serverless/jcode-serverless-roll`, not a restart or an in-place
+Use `scripts/serverless/bigt-serverless-roll`, not a restart or an in-place
 binary replacement. This is for **existing generation hosts**: Caddy connects
-to `127.0.0.1:8788` via a generation-tagged TCP nat OUTPUT REDIRECT, which can be scoped to the Caddy uid. Root probes resolve the redirect target first. The top redirect must point to one `jcode-serverless-gen<ID>.service`
+to `127.0.0.1:8788` via a generation-tagged TCP nat OUTPUT REDIRECT, which can be scoped to the Caddy uid. Root probes resolve the redirect target first. The top redirect must point to one `bigt-serverless-gen<ID>.service`
 with `--bind 127.0.0.1:<port>`, a matching `-switch.service` and a matching
 `/usr/local/libexec/...-switch` script. The existing switch must insert only
 its own rule on start and remove only that rule on stop. The operator must
@@ -730,7 +730,7 @@ a new generation ID, port and versioned release path. Keep credentials in the
 shared environment file, not inline. Only a revision `version.conf` drop-in
 is supported. Upgrade the auth proxy first if required by the release.
 
-Generation units must use `Wants=jcode-auth-proxy-parity.service`, never
+Generation units must use `Wants=bigt-auth-proxy-parity.service`, never
 `Requires=`. With `Requires=`, any proxy restart (for example by needrestart
 after unattended upgrades) stops every generation and its switch, dropping
 in-flight turns and routing Caddy to the legacy gateway. This happened on
@@ -748,43 +748,43 @@ The path unit observes a timestamp change, never reads the file contents and
 requires no sudoers permissions. Use Python 3.9+, iptables, ss and flock.
 
 ```sh
-install -m 0755 scripts/serverless/jcode-serverless-{roll,retire} /usr/local/sbin/
-install -m 0644 scripts/serverless/jcode-serverless-roll.{service,path} /etc/systemd/system/
-mkdir -p -m 0700 /etc/jcode-serverless
-cat >/etc/tmpfiles.d/jcode-serverless-roll.conf <<'CONF'
-d /run/jcode-serverless-roll 0755 root root -
-f /run/jcode-serverless-roll/request 0620 root GATEWAY_GROUP -
+install -m 0755 scripts/serverless/bigt-serverless-{roll,retire} /usr/local/sbin/
+install -m 0644 scripts/serverless/bigt-serverless-roll.{service,path} /etc/systemd/system/
+mkdir -p -m 0700 /etc/bigt-serverless
+cat >/etc/tmpfiles.d/bigt-serverless-roll.conf <<'CONF'
+d /run/bigt-serverless-roll 0755 root root -
+f /run/bigt-serverless-roll/request 0620 root GATEWAY_GROUP -
 CONF
-systemd-tmpfiles --create /etc/tmpfiles.d/jcode-serverless-roll.conf
+systemd-tmpfiles --create /etc/tmpfiles.d/bigt-serverless-roll.conf
 systemctl daemon-reload
-systemctl enable --now jcode-serverless-roll.path
+systemctl enable --now bigt-serverless-roll.path
 ```
 
 For each release, verify the artifact against a trusted checksum or signature
 **before** unpacking it into a fresh root-owned, non-writable-to-others
-`/opt/jcode-serverless/releases/gen-<next>/` directory. The tool executes its
-`jcode --no-selfdev --no-update --version` as root. Use the exact Git revisions
+`/opt/bigt-serverless/releases/gen-<next>/` directory. The tool executes its
+`bigt --no-selfdev --no-update --version` as root. Use the exact Git revisions
 reported by authenticated status and the new build (7 to 40 lowercase hex
 digits). Approve that one transition atomically. Example with shell variables
 `current` and `next` set to the reviewed revisions:
 
 ```sh
-printf '%s %s\n' "$current" "$next" >/etc/jcode-serverless/roll-next.tmp
-mv /etc/jcode-serverless/roll-next{.tmp,}
-systemctl start jcode-serverless-roll.service
-journalctl -u jcode-serverless-roll.service -n 10
+printf '%s %s\n' "$current" "$next" >/etc/bigt-serverless/roll-next.tmp
+mv /etc/bigt-serverless/roll-next{.tmp,}
+systemctl start bigt-serverless-roll.service
+journalctl -u bigt-serverless-roll.service -n 10
 ```
 
 Bootstrap with the service directly. Each new generation defaults
-`JCODE_RELOAD_CMD` to touch the request file, so subsequent authenticated
+`BIGT_RELOAD_CMD` to touch the request file, so subsequent authenticated
 `POST /v1/admin/reload` calls can replace the `systemctl start` step. A 202
 only acknowledges dispatch. Verify the service result separately. Request
 URLs and tags never select executable code. A stale approval fails the current
 revision check. Remove `roll-next` to withdraw approval. No token on the
-command line is needed: the tool takes `JCODE_ADMIN_TOKEN` from the old
+command line is needed: the tool takes `BIGT_ADMIN_TOKEN` from the old
 process environment and never logs headers or tenant status bodies.
 
-The candidate starts with `JCODE_SERVERLESS_RECOVER_INFLIGHT=off` to prevent
+The candidate starts with `BIGT_SERVERLESS_RECOVER_INFLIGHT=off` to prevent
 duplicate turns. Checks cover the loopback listener and PID, recovery setting,
 zero resumed turns, retained capabilities plus `handoff.v1`, `handoff.guarded.v1`
 and `handoff.delivery.v1`, anonymous admin denial and authenticated revision.
@@ -818,8 +818,8 @@ restarts only for the shared parity proxy, gateway generations and switches.
 handoff and rolling gateway upgrades. Do not restart the fleet in place.
 
 ```sh
-install -m 0644 scripts/serverless/needrestart-jcode.conf /etc/needrestart/conf.d/90-jcode-serverless.conf
-DRY_RUN=1 /usr/local/sbin/jcode-serverless-retire
+install -m 0644 scripts/serverless/needrestart-bigt.conf /etc/needrestart/conf.d/90-bigt-serverless.conf
+DRY_RUN=1 /usr/local/sbin/bigt-serverless-retire
 ```
 
 Verify the printed port against the first 8788 redirect. The retirement job
@@ -848,7 +848,7 @@ before continuing unfinished work once. Never blindly resubmit tool calls.
 ### Small gateway host headroom
 
 For a 2 GiB Ubuntu gateway with modular zram, zstd support and **no other
-zram manager**, `scripts/serverless/jcode-serverless-zram.service` enables
+zram manager**, `scripts/serverless/bigt-serverless-zram.service` enables
 1 GiB of compressed swap at boot without a swap file. This is a burst buffer,
 not extra physical RAM. Check `free -m`, `zramctl`, `/proc/pressure/memory`
 and `df -h /` before a roll. Defer the roll if the host is already thrashing.
@@ -856,9 +856,9 @@ Never reset an existing device or force `swapoff` under pressure.
 
 ```sh
 cd scripts/serverless
-install -m 0644 jcode-serverless-zram.service /etc/systemd/system/
-systemctl enable --now jcode-serverless-zram.service
-systemctl is-enabled jcode-serverless-zram.service
+install -m 0644 bigt-serverless-zram.service /etc/systemd/system/
+systemctl enable --now bigt-serverless-zram.service
+systemctl is-enabled bigt-serverless-zram.service
 swapon --show
 ```
 
@@ -880,21 +880,21 @@ Requires Bash, psmisc, util-linux, zstd, gzip and GNU coreutils. No gateway rest
 is needed. Never compress tenant sessions or the durable telemetry outbox.
 
 ```sh
-install -m 0755 jcode-serverless-compact-logs /usr/local/libexec/
-install -m 0644 jcode-serverless-compact-logs.cron /etc/cron.d/jcode-serverless-compact-logs
+install -m 0755 bigt-serverless-compact-logs /usr/local/libexec/
+install -m 0644 bigt-serverless-compact-logs.cron /etc/cron.d/bigt-serverless-compact-logs
 ```
 
 The job skips today's file, open or recently written files and files up to
 1 MiB. It compares decompressed bytes before replacing a closed log and keeps
-its modification time. `jcode-YYYY-MM-DD.zst.log` keeps the normal `jcode-*.log`
+its modification time. `bigt-YYYY-MM-DD.zst.log` keeps the normal `bigt-*.log`
 seven-day expiry rule. Use `zstd -dc` for these archives, not a plain text reader.
 
 The second entry is for the host daemon, not a tenant. It passes `--memory`
-on the log owner's `$HOME/.jcode/logs/memory` directory. It only archives past
+on the log owner's `$HOME/.bigt/logs/memory` directory. It only archives past
 UTC dates of `server-runtime-memory-` and `client-runtime-memory-` diagnostics.
 The `.gz.jsonl` suffix preserves the daemon's existing count-based rotation.
 Use `scripts/analyze_runtime_memory_log.py` from this revision or `gzip -dc`
 to read these archives. Omit this entry if other readers require plain JSONL.
 
 Remove the cron file to suspend compaction. To disable zram for the **next**
-boot, run `systemctl disable jcode-serverless-zram.service` without `--now`.
+boot, run `systemctl disable bigt-serverless-zram.service` without `--now`.

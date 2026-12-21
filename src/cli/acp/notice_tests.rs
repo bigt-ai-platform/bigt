@@ -88,7 +88,7 @@ fn notifications_fall_back_to_message_chunks_without_the_notices_capability() {
     assert_eq!(updates[0]["sessionUpdate"], "agent_message_chunk");
     let text = updates[0]["content"]["text"].as_str().unwrap();
     assert!(
-        text.starts_with("\n[Jcode: Background task] `abc123`"),
+        text.starts_with("\n[Bigt: Background task] `abc123`"),
         "{text}"
     );
 }

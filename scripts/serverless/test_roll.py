@@ -11,17 +11,17 @@ from unittest.mock import Mock
 
 class RollTest(unittest.TestCase):
     def setUp(self):
-        loader = SourceFileLoader('roll', str(Path(__file__).with_name('jcode-serverless-roll')))
+        loader = SourceFileLoader('roll', str(Path(__file__).with_name('bigt-serverless-roll')))
         r = self.r = module_from_spec(spec_from_loader('roll', loader))
         loader.exec_module(r)
         scratch = TemporaryDirectory()
         self.addCleanup(scratch.cleanup)
         root = Path(scratch.name)
         r.SYSTEMD = r.LIBEXEC = root
-        self.old = 'jcode-serverless-gen20261212clock'
-        self.new = 'jcode-serverless-genroll123456789'
+        self.old = 'bigt-serverless-gen20261212clock'
+        self.new = 'bigt-serverless-genroll123456789'
         (root / f'{self.old}.service').write_text(
-            '[Service]\nExecStart=/opt/jcode-serverless/releases/gen-abcdef123/jcode '
+            '[Service]\nExecStart=/opt/bigt-serverless/releases/gen-abcdef123/bigt '
             'gateway --bind 127.0.0.1:8803\n')
         (root / f'{self.old}-switch.service').write_text(
             f'[Unit]\nRequires={self.old}.service\nAfter={self.old}.service\n'
@@ -38,8 +38,8 @@ class RollTest(unittest.TestCase):
         self.resumed = 0
         r.run = self.command
         r.verify_release = Mock()
-        r.environ = lambda pid: ({b'JCODE_ADMIN_TOKEN': b'private'} if pid == '31' else
-                                  {b'JCODE_SERVERLESS_RECOVER_INFLIGHT': self.recovery})
+        r.environ = lambda pid: ({b'BIGT_ADMIN_TOKEN': b'private'} if pid == '31' else
+                                  {b'BIGT_SERVERLESS_RECOVER_INFLIGHT': self.recovery})
         r.request = self.request
 
     def command(self, exe, *args):
@@ -105,12 +105,12 @@ class RollTest(unittest.TestCase):
         self.assertTrue(self.draining)
         self.assertNotIn(('stop', self.old), self.events)
         service = (self.r.SYSTEMD / f'{self.new}.service').read_text()
-        self.assertIn('JCODE_SERVERLESS_RECOVER_INFLIGHT=off', service)
+        self.assertIn('BIGT_SERVERLESS_RECOVER_INFLIGHT=off', service)
         self.assertIn(self.r.HOOK, service)
-        files = self.r.templates(self.new, 'jcode-serverless-genroll999999999', 8804, 8805,
+        files = self.r.templates(self.new, 'bigt-serverless-genroll999999999', 8804, 8805,
                                  '999999999', '123456789')
-        self.assertEqual(files[0][1].count('JCODE_RUNTIME_VERSION='), 1)
-        self.assertIn('gen-999999999/jcode', files[0][1])
+        self.assertEqual(files[0][1].count('BIGT_RUNTIME_VERSION='), 1)
+        self.assertIn('gen-999999999/bigt', files[0][1])
         self.assertIn(f'After={self.new}-switch.service', files[2][1])
 
     def test_switch_readiness_inherited_once_before_existing_checks(self):
@@ -119,7 +119,7 @@ class RollTest(unittest.TestCase):
         path.write_text(path.read_text().replace('[Service]', '[Service]\nExecStartPre=/usr/bin/true'))
         self.roll()
         first = (root / f'{self.new}-switch.service').read_text()
-        next_unit = 'jcode-serverless-genroll999999999'
+        next_unit = 'bigt-serverless-genroll999999999'
         files = self.r.templates(self.new, next_unit, 8804, 8810, '999999999', '123456789')
         for unit, port, switch in [(self.new, 8804, first), (next_unit, 8810, files[2][1])]:
             with self.subTest(unit=unit):
@@ -137,14 +137,14 @@ class RollTest(unittest.TestCase):
     def test_live_wrapped_service(self):
         path = self.r.SYSTEMD / f'{self.old}.service'
         path.write_text(path.read_text().replace('ExecStart=',
-            'ExecStart=/usr/bin/env JCODE_SERVERLESS_RECOVER_INFLIGHT=off '
-            'JCODE_HOME=/var/lib/jcode-serverless-parity/runtime-home TMPDIR=/var/lib/jcode-serverless-parity/tmp '))
+            'ExecStart=/usr/bin/env BIGT_SERVERLESS_RECOVER_INFLIGHT=off '
+            'BIGT_HOME=/var/lib/bigt-serverless-parity/runtime-home TMPDIR=/var/lib/bigt-serverless-parity/tmp '))
         self.roll()
-        files = self.r.templates(self.new, 'jcode-serverless-genroll987654321', 8804, 8805,
+        files = self.r.templates(self.new, 'bigt-serverless-genroll987654321', 8804, 8805,
                                  '987654321', '123456789')
-        self.assertEqual(files[0][1].count('JCODE_HOME='), 1)
-        self.assertIn('JCODE_RUNTIME_VERSION=987654321', files[0][1])
-        self.assertIn('TMPDIR=/var/lib/jcode-serverless-parity/tmp', files[0][1])
+        self.assertEqual(files[0][1].count('BIGT_HOME='), 1)
+        self.assertIn('BIGT_RUNTIME_VERSION=987654321', files[0][1])
+        self.assertIn('TMPDIR=/var/lib/bigt-serverless-parity/tmp', files[0][1])
 
     def test_legacy(self):
         self.old_caps = ['exact_route.v1']

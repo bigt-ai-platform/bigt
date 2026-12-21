@@ -92,7 +92,7 @@ struct DaemonDisconnected;
 
 impl std::fmt::Display for DaemonDisconnected {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str("Jcode daemon disconnected")
+        f.write_str("Bigt daemon disconnected")
     }
 }
 
@@ -341,7 +341,7 @@ impl DaemonSession {
             return Err(DaemonDisconnected.into());
         }
         let event = serde_json::from_str(&line)
-            .with_context(|| format!("failed to decode Jcode daemon event: {}", line.trim_end()))?;
+            .with_context(|| format!("failed to decode Bigt daemon event: {}", line.trim_end()))?;
         Ok(super::commands::unwrap_turn_event(event))
     }
 
@@ -480,7 +480,7 @@ impl AcpRuntime {
                     self.write_error_value(
                         id,
                         JSONRPC_METHOD_NOT_FOUND,
-                        format!("Unsupported Jcode ACP extension method: {method}"),
+                        format!("Unsupported Bigt ACP extension method: {method}"),
                     )
                     .await?;
                 }
@@ -532,7 +532,7 @@ impl AcpRuntime {
                 self.write_error_value(
                     id,
                     JSONRPC_INTERNAL_ERROR,
-                    format!("Failed to create Jcode session: {err:#}"),
+                    format!("Failed to create Bigt session: {err:#}"),
                 )
                 .await?;
             }
@@ -586,7 +586,7 @@ impl AcpRuntime {
                 self.write_error_value(
                     id,
                     JSONRPC_INTERNAL_ERROR,
-                    format!("Failed to attach Jcode session '{session_id}': {err:#}"),
+                    format!("Failed to attach Bigt session '{session_id}': {err:#}"),
                 )
                 .await?;
             }
@@ -1169,7 +1169,7 @@ impl AcpRuntime {
                 }
                 other => {
                     if self.profile.is_extended() {
-                        self.write_jcode_extension_event(&attached_id, &other)
+                        self.write_bigt_extension_event(&attached_id, &other)
                             .await?;
                     }
                 }
@@ -1343,11 +1343,11 @@ impl AcpRuntime {
                     cleanup_prompt_state(&session).await;
                     return Err(match reattach {
                         Ok(()) => err.context(
-                            "Jcode daemon restarted during this turn; the session was \
+                            "Bigt daemon restarted during this turn; the session was \
                              reattached, resend the prompt to continue",
                         ),
                         Err(reattach_err) => err.context(format!(
-                            "Jcode daemon restarted during this turn and reattaching \
+                            "Bigt daemon restarted during this turn and reattaching \
                              failed: {reattach_err:#}"
                         )),
                     });
@@ -1358,7 +1358,7 @@ impl AcpRuntime {
                 }
             };
             if self.profile.is_extended() {
-                self.write_jcode_extension_event(&session.session_id, &event)
+                self.write_bigt_extension_event(&session.session_id, &event)
                     .await?;
             }
             outcome.observe(&event, prompt_id);
@@ -1605,13 +1605,13 @@ impl AcpRuntime {
         .await
     }
 
-    async fn write_jcode_extension_event(
+    async fn write_bigt_extension_event(
         &self,
         session_id: &str,
         event: &ServerEvent,
     ) -> Result<()> {
         self.write_notification(
-            "_jcode/server_event",
+            "_bigt/server_event",
             json!({
                 "sessionId": session_id,
                 "event": serde_json::to_value(event).unwrap_or(Value::Null),
@@ -1892,7 +1892,7 @@ fn initialize_result(params: &Value, profile: AcpProfile) -> Value {
         object.insert(
             "_meta".to_string(),
             json!({
-                "jcode": {
+                "bigt": {
                     "profile": profile.as_str(),
                     "extensions": ["raw_server_event"]
                 }
@@ -1904,9 +1904,9 @@ fn initialize_result(params: &Value, profile: AcpProfile) -> Value {
         "protocolVersion": protocol_version,
         "agentCapabilities": agent_capabilities,
         "agentInfo": {
-            "name": "jcode",
-            "title": "Jcode",
-            "version": jcode_build_meta::pkg_version(),
+            "name": "bigt",
+            "title": "Bigt",
+            "version": bigt_build_meta::pkg_version(),
         },
         "authMethods": [],
     })
@@ -2028,10 +2028,10 @@ pub(crate) async fn run_acp_command(
     provider_profile: Option<String>,
     explicit_tool_profile: bool,
 ) -> Result<()> {
-    crate::env::set_var("JCODE_NON_INTERACTIVE", "1");
+    crate::env::set_var("BIGT_NON_INTERACTIVE", "1");
     let acp_config = crate::config::config().acp.clone();
     if !explicit_tool_profile {
-        crate::env::set_var("JCODE_TOOL_PROFILE", acp_config.tool_profile.trim());
+        crate::env::set_var("BIGT_TOOL_PROFILE", acp_config.tool_profile.trim());
         crate::config::invalidate_config_cache();
     }
     let profile = AcpProfile::parse(&acp_config.profile);

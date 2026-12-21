@@ -23,7 +23,7 @@ async def probe(args):
     uuid = r'[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}'
     if args.previous_boot and not re.fullmatch(uuid, args.previous_boot):
         raise ValueError('invalid previous boot ID')
-    fixture = shlex.quote(str(directory / ('.jcode-restore-probe-' + token)))
+    fixture = shlex.quote(str(directory / ('.bigt-restore-probe-' + token)))
     script = 'set -eu\numask 077\n'
     if args.phase == 'prepare':
         script += f'''mkdir {fixture}

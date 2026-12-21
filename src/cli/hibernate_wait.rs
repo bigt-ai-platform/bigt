@@ -1,24 +1,24 @@
 //! Exit-mode idle hibernation waiter.
 //!
 //! When `session.hibernation_mode = "exit"`, an idle client re-execs itself
-//! with `JCODE_HIBERNATE_WAIT=1` and its normal `--resume` arguments. The
-//! process is intercepted in `main` before the Tokio runtime or any jcode
+//! with `BIGT_HIBERNATE_WAIT=1` and its normal `--resume` arguments. The
+//! process is intercepted in `main` before the Tokio runtime or any bigt
 //! state exists, so it holds only a few hundred KiB of private memory. The
 //! last frame stays on screen (the terminal is not restored across the exec).
 //! The first byte of input wakes it, and it re-execs the same arguments
 //! without the marker, resuming the session from the daemon.
 
-pub const WAIT_ENV: &str = "JCODE_HIBERNATE_WAIT";
+pub const WAIT_ENV: &str = "BIGT_HIBERNATE_WAIT";
 
 pub fn is_invocation() -> bool {
-    jcode_env::var_os(WAIT_ENV).is_some()
+    bigt_env::var_os(WAIT_ENV).is_some()
 }
 
 /// Build the waiter command for `session_id` from the current invocation.
 pub fn waiter_command(session_id: &str) -> std::io::Result<std::process::Command> {
     let exe = std::env::current_exe()?;
-    let mut cmd = jcode_env::command(exe);
-    if jcode_selfdev_types::client_selfdev_requested() {
+    let mut cmd = bigt_env::command(exe);
+    if bigt_selfdev_types::client_selfdev_requested() {
         cmd.arg("self-dev");
     }
     cmd.arg("--resume")
@@ -26,7 +26,7 @@ pub fn waiter_command(session_id: &str) -> std::io::Result<std::process::Command
         .arg(crate::serverless_client::reexec_runtime_arg())
         .args(crate::tui::jarvis::reexec_args())
         .env(WAIT_ENV, "1")
-        .env("JCODE_RESUMING", "1")
+        .env("BIGT_RESUMING", "1")
         .current_dir(std::env::current_dir()?);
     Ok(cmd)
 }
@@ -37,10 +37,10 @@ pub fn run() -> anyhow::Result<()> {
     let mut args = std::env::args_os();
     let exe = std::env::current_exe()?;
     let _argv0 = args.next();
-    let mut cmd = jcode_env::command(&exe);
+    let mut cmd = bigt_env::command(&exe);
     cmd.args(args)
         .env_remove(WAIT_ENV)
-        .env("JCODE_RELOAD_FAST_START", "1");
+        .env("BIGT_RELOAD_FAST_START", "1");
     let err = crate::platform::replace_process(&mut cmd);
     Err(anyhow::anyhow!("failed to resume after hibernation: {err}"))
 }
@@ -67,7 +67,7 @@ fn wait_for_input() {
     {
         let mut byte = [0u8; 1];
         loop {
-            match jcode_sys::read(std::io::stdin(), &mut byte) {
+            match bigt_sys::read(std::io::stdin(), &mut byte) {
                 // stdin closed (terminal went away): nothing to resume into.
                 Ok(0) => std::process::exit(0),
                 Err(error) if error.kind() == std::io::ErrorKind::Interrupted => {}
@@ -76,7 +76,7 @@ fn wait_for_input() {
         }
         // Drop the rest of an escape sequence so it is not typed into the draft.
         std::thread::sleep(std::time::Duration::from_millis(30));
-        if let Err(error) = jcode_sys::tcflush_input(std::io::stdin()) {
+        if let Err(error) = bigt_sys::tcflush_input(std::io::stdin()) {
             crate::logging::debug(&format!(
                 "Could not drain terminal input after wake: {error}"
             ));

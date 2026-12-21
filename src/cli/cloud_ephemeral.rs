@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
-const HOST_PREFIX: &str = "jcode-ephemeral-";
+const HOST_PREFIX: &str = "bigt-ephemeral-";
 
 #[derive(Debug, Deserialize, Serialize)]
 struct Machine {
@@ -64,7 +64,7 @@ fn ssh_config(id: &str, dir: &Path, exe: &Path) -> Result<String> {
     let host = machine_host(id)?;
     let quote = cloud_managed::ssh_quote;
     Ok(format!(
-        "# Managed ephemeral Jcode Cloud machine. No persistent-host state.\n\
+        "# Managed ephemeral Bigt Cloud machine. No persistent-host state.\n\
          Host {host}\n\
          \x20 HostName {host}\n\
          \x20 User ec2-user\n\
@@ -93,7 +93,7 @@ pub(super) fn ssh_args(id: &str) -> Result<Vec<String>> {
     cloud_managed::create_private_dir(&dir)?;
     let key = dir.join("id_ed25519");
     if !key.exists() {
-        let result = jcode_env::command("ssh-keygen")
+        let result = bigt_env::command("ssh-keygen")
             .args([
                 "-q",
                 "-t",
@@ -101,7 +101,7 @@ pub(super) fn ssh_args(id: &str) -> Result<Vec<String>> {
                 "-N",
                 "",
                 "-C",
-                "jcode-ephemeral",
+                "bigt-ephemeral",
                 "-f",
             ])
             .arg(&key)
@@ -150,12 +150,12 @@ fn connect(id: &str) -> Result<Machine> {
             bail!("ephemeral machine is {}", machine.connection.state);
         }
         if machine.connection.state != last {
-            eprintln!("[jcode cloud] {id}: {}", machine.connection.state);
+            eprintln!("[bigt cloud] {id}: {}", machine.connection.state);
             last.clone_from(&machine.connection.state);
         }
         if Instant::now() >= deadline {
             bail!(
-                "machine startup timed out; it remains bounded by its TTL. Inspect with `jcode cloud ephemeral status {id}`"
+                "machine startup timed out; it remains bounded by its TTL. Inspect with `bigt cloud ephemeral status {id}`"
             );
         }
         std::thread::sleep(Duration::from_secs(4));
@@ -238,7 +238,7 @@ pub(crate) fn run_cli(action: CloudEphemeralCommand) -> Result<()> {
             let body = create_body(ttl_seconds, request_id, name)?;
             // Printed before I/O so an uncertain network outcome can be retried safely.
             eprintln!(
-                "[jcode cloud] request-id: {} (reuse with --request-id if interrupted)",
+                "[bigt cloud] request-id: {} (reuse with --request-id if interrupted)",
                 body["request_id"]
                     .as_str()
                     .context("missing provisioning request ID")?
@@ -248,7 +248,7 @@ pub(crate) fn run_cli(action: CloudEphemeralCommand) -> Result<()> {
             print_machine(&machine, json)?;
             if !json {
                 println!(
-                    "Attach: jcode cloud ephemeral attach {}\nDestroy: jcode cloud ephemeral terminate {} --yes",
+                    "Attach: bigt cloud ephemeral attach {}\nDestroy: bigt cloud ephemeral terminate {} --yes",
                     machine.id, machine.id
                 );
             }
@@ -285,7 +285,7 @@ pub(crate) fn run_cli(action: CloudEphemeralCommand) -> Result<()> {
             session,
         } => {
             ssh_args(&id)?;
-            let mut child = jcode_env::command(std::env::current_exe()?);
+            let mut child = bigt_env::command(std::env::current_exe()?);
             child.args([
                 "--no-update",
                 "--no-selfdev",
@@ -313,7 +313,7 @@ pub(crate) fn run_cli(action: CloudEphemeralCommand) -> Result<()> {
         C::Exec { id, command } => {
             let shell = remote_command(&command)?;
             wait_ready(&id)?;
-            let status = jcode_env::command("ssh")
+            let status = bigt_env::command("ssh")
                 .args(ssh_args(&id)?)
                 .args([
                     "-T",
@@ -353,7 +353,7 @@ mod tests {
     fn ephemeral_ids_cannot_target_persistent_host_or_inject_paths() {
         assert!(validate_id(ID).is_ok());
         for invalid in [
-            "jcode-cloud",
+            "bigt-cloud",
             "../cloud",
             "cm_",
             "cm_0123456789ABCDEF0123456789abcdef",
@@ -362,25 +362,21 @@ mod tests {
             assert!(validate_id(invalid).is_err(), "{invalid}");
         }
         assert_eq!(host_id(&machine_host(ID).unwrap()), Some(ID));
-        assert!(host_id("jcode-cloud").is_none());
+        assert!(host_id("bigt-cloud").is_none());
         assert_eq!(machine_path(ID).unwrap(), format!("cloud/machines/{ID}"));
     }
 
     #[test]
     fn ephemeral_config_is_isolated_and_never_uses_persistent_proxy() {
-        let text = ssh_config(
-            ID,
-            Path::new("/private/with space"),
-            Path::new("/bin/jcode"),
-        )
-        .unwrap();
+        let text =
+            ssh_config(ID, Path::new("/private/with space"), Path::new("/bin/bigt")).unwrap();
         assert!(text.contains(&format!("cloud ephemeral proxy {ID}")));
         assert!(text.contains("ControlPath none"));
         assert!(text.contains("ForwardAgent no"));
         assert!(text.contains("StrictHostKeyChecking yes"));
         assert!(text.contains("\"/private/with space/id_ed25519\""));
         assert!(!text.contains("cloud proxy\n"));
-        assert!(!text.contains("Host jcode-cloud\n"));
+        assert!(!text.contains("Host bigt-cloud\n"));
     }
 
     #[test]

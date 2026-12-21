@@ -13,7 +13,7 @@ from test_selfdev_linux_workflow import script
 ROOT = Path(__file__).resolve().parents[1]
 WORKFLOW = (ROOT / '.github/workflows/selfdev-snapshot.yml').read_text()
 STATE = ROOT / 'scripts/selfdev_snapshot_state.sh'
-ARCHIVES = ['jcode-linux-x86_64.tar.gz', 'jcode-macos-aarch64.tar.gz']
+ARCHIVES = ['bigt-linux-x86_64.tar.gz', 'bigt-macos-aarch64.tar.gz']
 
 
 class SnapshotTests(unittest.TestCase):

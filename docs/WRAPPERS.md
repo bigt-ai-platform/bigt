@@ -1,13 +1,13 @@
-# jcode wrapper / scripting guide
+# bigt wrapper / scripting guide
 
-This document describes the non-interactive CLI surface intended for wrappers, scripts, and other tools that invoke `jcode`.
+This document describes the non-interactive CLI surface intended for wrappers, scripts, and other tools that invoke `bigt`.
 
 ## Recommended flags
 
 Use these flags by default in wrappers:
 
 ```bash
-jcode --quiet --no-update --no-selfdev ...
+bigt --quiet --no-update --no-selfdev ...
 ```
 
 - `--quiet` suppresses non-error CLI/status chatter
@@ -19,45 +19,45 @@ jcode --quiet --no-update --no-selfdev ...
 List model names that can be passed to `-m/--model`:
 
 ```bash
-jcode --quiet model list
-jcode --quiet model list --json
-jcode --quiet --provider openai model list --json
+bigt --quiet model list
+bigt --quiet model list --json
+bigt --quiet --provider openai model list --json
 ```
 
-To list reasoning levels for a particular selection, use `jcode --provider openai --model gpt-5.4 model list --efforts`. Add `--json` for an ordered array of strings. An empty array means the provider advertises no levels. Without `--efforts`, the JSON model report includes `available_efforts` and the current `reasoning_effort` for `selected_model`. Plain `model list` still prints model names only.
+To list reasoning levels for a particular selection, use `bigt --provider openai --model gpt-5.4 model list --efforts`. Add `--json` for an ordered array of strings. An empty array means the provider advertises no levels. Without `--efforts`, the JSON model report includes `available_efforts` and the current `reasoning_effort` for `selected_model`. Plain `model list` still prints model names only.
 
 ## Discover providers and current selection
 
 List provider IDs you can pass to `-p/--provider`:
 
 ```bash
-jcode --quiet provider list
-jcode --quiet provider list --json
+bigt --quiet provider list
+bigt --quiet provider list --json
 ```
 
 Inspect the currently requested and resolved provider/model selection:
 
 ```bash
-jcode --quiet provider current
-jcode --quiet --provider openai --model gpt-5.4 provider current --json
+bigt --quiet provider current
+bigt --quiet --provider openai --model gpt-5.4 provider current --json
 ```
 
 Verbose human summary:
 
 ```bash
-jcode --quiet model list --verbose
+bigt --quiet model list --verbose
 ```
 
 ## Run one prompt and return JSON
 
 ```bash
-jcode --quiet run --json "Reply with exactly OK"
+bigt --quiet run --json "Reply with exactly OK"
 ```
 
 ## Stream one prompt as NDJSON
 
 ```bash
-jcode --quiet run --ndjson "Reply with exactly OK"
+bigt --quiet run --ndjson "Reply with exactly OK"
 ```
 
 Typical event types:
@@ -126,7 +126,7 @@ even when controlled measurements show different speed behavior for requested
 tiers. Do not infer a confirmed downgrade, an applied Ultrafast tier, or a billing
 rate from throughput or that field alone. Preserve the raw report and request
 separately. Provider support can correlate requests using the allowlisted
-`request_id` / `oai_request_id` fields in Jcode's stream lifecycle logs.
+`request_id` / `oai_request_id` fields in Bigt's stream lifecycle logs.
 
 Example shape:
 
@@ -162,14 +162,14 @@ acknowledgment, including measured retries. `inputTokens` already includes
 cache reads and writes. Only add `outputTokens` to obtain `totalTokens`.
 Incomplete or overflowing token totals are omitted. Each cache breakdown
 requires coverage across attempts. Extended and full profiles may include
-`usage._meta.jcode.meteredCostNanos` as a decimal string when all observed
+`usage._meta.bigt.meteredCostNanos` as a decimal string when all observed
 attempts have estimates. This is not a session charge or an ACP `cost`.
 
 ## Inspect authentication state
 
 ```bash
-jcode --quiet auth status
-jcode --quiet auth status --json
+bigt --quiet auth status
+bigt --quiet auth status --json
 ```
 
 JSON output includes:
@@ -186,8 +186,8 @@ JSON output includes:
 ## Inspect build/version details
 
 ```bash
-jcode --quiet version
-jcode --quiet version --json
+bigt --quiet version
+bigt --quiet version --json
 ```
 
 JSON output includes:
@@ -203,5 +203,5 @@ JSON output includes:
 
 - JSON commands are designed so the intended machine-readable result is printed to `stdout`
 - With `--quiet`, wrapper-oriented commands should keep `stderr` empty unless there is a real warning/error
-- `jcode model list` and `jcode run --json` do not require the TUI
-- `jcode model list` does not require an already-running shared server
+- `bigt model list` and `bigt run --json` do not require the TUI
+- `bigt model list` does not require an already-running shared server

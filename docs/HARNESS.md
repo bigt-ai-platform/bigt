@@ -8,7 +8,7 @@ same enum as `turn_stopped.reason`). Older bridges can omit both fields: use
 their earlier `turn_stopped` and `error` events rather than assuming success.
 Losing the transport is not a successful completion.
 
-For jobs that own a temporary session, launch `jcode api-bridge --stdio
+For jobs that own a temporary session, launch `bigt api-bridge --stdio
 --cleanup-on-eof`, create a session on the fresh connection, and wait for
 `attached` before submitting work. Closing stdin then requests cancellation
 if work is pending and archives the session. Archiving is reversible, not
@@ -22,7 +22,7 @@ Clients can replace the current session's subprocess environment overrides using
 `SetSessionEnv` (or the SDK's `setSessionEnv` / `set_session_env` helper). The map
 replaces, rather than merges with, previous overrides. An empty map clears it.
 Keys must be nonempty and contain neither `=` nor NUL, values cannot contain NUL,
-and `JCODE_*` keys are reserved (case-insensitively).
+and `BIGT_*` keys are reserved (case-insensitively).
 
 These overrides apply to session-owned Bash subprocess launches, including queued
 background launches. Each accepted job keeps its own snapshot. Updating or
@@ -185,17 +185,17 @@ older bridge, fall back to decoding by `ev`.
 
 ## Token optimization
 
-`agentgrep` is jcode's grep tool, built for agents. Matches include file structure, such as functions and their locations, so an agent can understand the surrounding code without reading an entire file. Results are adaptively trimmed based on what the agent has already seen to reduce repeated context.
+`agentgrep` is bigt's grep tool, built for agents. Matches include file structure, such as functions and their locations, so an agent can understand the surrounding code without reading an entire file. Results are adaptively trimmed based on what the agent has already seen to reduce repeated context.
 
-See the [agentgrep implementation](../crates/jcode-app-core/src/tool/agentgrep.rs).
+See the [agentgrep implementation](../crates/bigt-app-core/src/tool/agentgrep.rs).
 
 ## KV cache
 
-Provider-side prompt caching lets repeated prompt prefixes reuse work from earlier requests. Jcode monitors provider-reported cache usage and compares request signatures to detect meaningful cache misses. The monitor runs inside the agent, so clients receive the same classified cache-miss events.
+Provider-side prompt caching lets repeated prompt prefixes reuse work from earlier requests. Bigt monitors provider-reported cache usage and compares request signatures to detect meaningful cache misses. The monitor runs inside the agent, so clients receive the same classified cache-miss events.
 
 Cache reuse depends on the provider and the request. Monitoring makes misses visible rather than guaranteeing that every request will hit the cache.
 
-See the [KV cache monitor](../crates/jcode-base/src/kv_cache_monitor.rs).
+See the [KV cache monitor](../crates/bigt-base/src/kv_cache_monitor.rs).
 
 ## Todo planning hierarchy
 
@@ -268,12 +268,12 @@ The completed transcript shows **Future directions** below the lane rows. The de
 
 | Relevance | Default color | Follow-through |
 | --- | --- | --- |
-| `requested` | Red | The user explicitly asked for it. Jcode automatically adds a pending todo in a new phase. |
-| `necessary` | Orange | The work is essential to deliver the request. Jcode automatically adds it as a pending todo. |
-| `related` | Yellow | Authorized work that directly advances the request. Jcode automatically adds it as a pending todo. |
+| `requested` | Red | The user explicitly asked for it. Bigt automatically adds a pending todo in a new phase. |
+| `necessary` | Orange | The work is essential to deliver the request. Bigt automatically adds it as a pending todo. |
+| `related` | Yellow | Authorized work that directly advances the request. Bigt automatically adds it as a pending todo. |
 | `optional` | Green | A nice-to-have stays a note, even after the other directions are completed. |
 
-Jcode adds all three actionable kinds to the same next phase during the completion write. Do not send a separate `add` call. In the example, both readback checks are already pending when the tool returns. The platform comparison stays a note. Changing auto-poke settings affects whether an unfinished checklist triggers another turn, not whether the todos are created.
+Bigt adds all three actionable kinds to the same next phase during the completion write. Do not send a separate `add` call. In the example, both readback checks are already pending when the tool returns. The platform comparison stays a note. Changing auto-poke settings affects whether an unfinished checklist triggers another turn, not whether the todos are created.
 
 Complete and verify the new todos. Split independent work between the coordinator and swarm workers in lanes of comparable effort, not necessarily equal item counts. Keep dependent steps in order.
 
@@ -293,13 +293,13 @@ It does not count as successful completion. If another lane explicitly depends
 on that item, redirect its prerequisite to a replacement or explicitly clear
 that dependency before cancelling (or in the same edit).
 
-Cancellation history records the original item, reason, and timestamp under `JCODE_HOME/todos/cancellations/`. Local sessions use `<session-id>.json`. Hosted sessions use `tenants/<tenant>/<session-id>.json`, and gateway swarm workers use `workers/<worker-id>.json`. Sessions with the same name in different tenants have separate histories.
+Cancellation history records the original item, reason, and timestamp under `BIGT_HOME/todos/cancellations/`. Local sessions use `<session-id>.json`. Hosted sessions use `tenants/<tenant>/<session-id>.json`, and gateway swarm workers use `workers/<worker-id>.json`. Sessions with the same name in different tenants have separate histories.
 
 When space is tight, the collapsed pinned todo view prioritizes rows with live workers before showing `+N more`. This is a display choice only. Expanding the list restores plan order, and scheduling and dependencies are unchanged.
 
 ## Pausing a todo
 
-A todo has no "blocked" state. If the agent replies to two consecutive automatic reminders without calling a tool, Jcode stops sending reminders for that request. The original reply does not count. A tool call resets the count, even if it fails. The todo stays open, and a new message or `/poke` resumes work. Reminders do not grant permission to take actions that require approval.
+A todo has no "blocked" state. If the agent replies to two consecutive automatic reminders without calling a tool, Bigt stops sending reminders for that request. The original reply does not count. A tool call resets the count, even if it fails. The todo stays open, and a new message or `/poke` resumes work. Reminders do not grant permission to take actions that require approval.
 
 These conditions pause individual todos or goals independently of that [auto-poke limit](TODO_FOLLOWUP_CONFIGURATION.md#daemon-ownership):
 
@@ -337,16 +337,16 @@ Passive worker status is displayed with the todo lanes rather than in a second l
 
 A hill-climbable task has a concrete objective and a repeatable way to measure progress. Instead of stopping at an assertion that the work is done, an agent can make a change, measure the result, and iterate against that feedback.
 
-Jcode's todo assessments record the feedback loop, its coverage, how directly it tests the requested outcome, and the evidence for stopping. This distinguishes an implementation change from a validated user workflow.
+Bigt's todo assessments record the feedback loop, its coverage, how directly it tests the requested outcome, and the evidence for stopping. This distinguishes an implementation change from a validated user workflow.
 
-See the [todo tool implementation](../crates/jcode-app-core/src/tool/todo.rs).
+See the [todo tool implementation](../crates/bigt-app-core/src/tool/todo.rs).
 
 Portable downstream decoder fixtures for both wire formats are in [fixtures/bridge-v1](fixtures/bridge-v1/README.md).
 
 ## Inline HTML previews (mobile and desktop)
 
 On mobile, send `"supports_inline_html":true` in the initial `hello` alongside
-`"client":"jcode-ios/2"` (or your own client name). Repeat on reconnect.
+`"client":"bigt-ios/2"` (or your own client name). Repeat on reconnect.
 Rust clients set `ConnectOptions.supports_inline_html` or
 `SshConnectOptions.supports_inline_html`. Omitted means off, even if the
 client name contains `inline_html_v1`. Only opt in with a sandboxed renderer.

@@ -3,7 +3,7 @@
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 base=d471f2968e7828dcfec15e021d44ae0b1ca8e733
-out=${1:-${XDG_CACHE_HOME:-$HOME/.cache}/jcode/kitty-render}
+out=${1:-${XDG_CACHE_HOME:-$HOME/.cache}/bigt/kitty-render}
 if [[ -e $out ]]; then
   echo "Choose a new build directory, $out already exists" >&2
   exit 1
@@ -42,7 +42,7 @@ set_options(options, True, False, False)
 set_font_family(options, add_builtin_nerd_font=True, threaded=False)
 w, h = headless_cell_size(192)
 screen = Screen(None, 2, 10, 0, w, h)
-screen.draw('jcode')
+screen.draw('bigt')
 pixels, width, height = render_screen_headless(str(Path('kitty/opengl.so').resolve()), screen, load_all_shaders, 10, 2)
 assert (width, height) == (10*w, 2*h) and len(set(pixels)) > 4, 'bad headless frame'
 print('Kitty EGL renderer ready:', Path.cwd())

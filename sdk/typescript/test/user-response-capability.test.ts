@@ -4,11 +4,11 @@ import net from "node:net";
 import os from "node:os";
 import path from "node:path";
 import fs from "node:fs";
-import { JcodeClient, NdjsonDecoder } from "../dist/index.js";
+import { BigtClient, NdjsonDecoder } from "../dist/index.js";
 
 test("inline capabilities are independently opted in at hello", async () => {
   for (const [enabled, html] of [[false, false], [true, false], [false, true], [true, true]]) {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "jcode-response-test-"));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "bigt-response-test-"));
     const socketPath = path.join(dir, "api.sock");
     let hello: any;
     const server = net.createServer((socket) => {
@@ -24,9 +24,9 @@ test("inline capabilities are independently opted in at hello", async () => {
       });
     });
     await new Promise<void>((resolve) => server.listen(socketPath, resolve));
-    let client: JcodeClient | undefined;
+    let client: BigtClient | undefined;
     try {
-      client = await JcodeClient.connect({
+      client = await BigtClient.connect({
         socketPath,
         ...(enabled ? { supportsUserResponse: true } : {}),
         ...(html ? { supportsInlineHtml: true } : {}),

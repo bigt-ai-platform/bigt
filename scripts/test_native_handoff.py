@@ -22,7 +22,7 @@ class HandoffTests(unittest.TestCase):
         os.chdir(self.root)
         self.addCleanup(os.chdir, self.old_cwd)
         self.env = patch.dict(os.environ, {
-            'GITHUB_SHA': 'a' * 40, 'GITHUB_REPOSITORY': '1jehuang/jcode',
+            'GITHUB_SHA': 'a' * 40, 'GITHUB_REPOSITORY': 'bigt-ai-platform/bigt',
             'GITHUB_REF': 'refs/heads/master', 'GITHUB_RUN_ID': '123',
             'GITHUB_RUN_ATTEMPT': '1',
         })
@@ -45,7 +45,7 @@ class HandoffTests(unittest.TestCase):
             data[:4] = b'\xcf\xfa\xed\xfe'
             struct.pack_into('<I', data, 4, 0x0100000C)
             struct.pack_into('<I', data, 12, 2)
-        (self.directory / 'jcode').write_bytes(data)
+        (self.directory / 'bigt').write_bytes(data)
         (self.directory / 'build-report.json').write_text(json.dumps({
             'id': 'test-run', 'exit': 0,
             'args': [arg for arg in handoff.CONTRACTS[lane]['command']
@@ -62,7 +62,7 @@ class HandoffTests(unittest.TestCase):
     def test_binary_tampering_rejected(self):
         self.binary()
         digest = handoff.seal(self.directory, 'linux-arm64')
-        with (self.directory / 'jcode').open('ab') as output:
+        with (self.directory / 'bigt').open('ab') as output:
             output.write(b'tampered')
         with self.assertRaisesRegex(ValueError, 'mismatch'):
             handoff.verify(self.directory, 'linux-arm64', digest)
@@ -103,11 +103,11 @@ class HandoffTests(unittest.TestCase):
         self.binary('macos-arm64')
         with self.assertRaises(ValueError):
             handoff.seal(self.directory, 'linux-arm64')
-        (self.directory / 'jcode').write_bytes(b'\x7fELF')
+        (self.directory / 'bigt').write_bytes(b'\x7fELF')
         with self.assertRaises(ValueError):
             handoff.seal(self.directory, 'linux-arm64')
-        (self.directory / 'jcode').unlink()
-        (self.directory / 'jcode').symlink_to('../Cargo.lock')
+        (self.directory / 'bigt').unlink()
+        (self.directory / 'bigt').symlink_to('../Cargo.lock')
         with self.assertRaisesRegex(ValueError, 'regular'):
             handoff.seal(self.directory, 'linux-arm64')
 
@@ -122,7 +122,7 @@ class HandoffTests(unittest.TestCase):
 
     def test_smoke_subprocess_environment_and_timeout(self):
         self.binary()
-        result = subprocess.CompletedProcess([], 0, stdout='jcode Usage:', stderr='')
+        result = subprocess.CompletedProcess([], 0, stdout='bigt Usage:', stderr='')
         with patch('native_handoff.subprocess.run', return_value=result) as run:
             handoff.smoke(self.directory)
         self.assertEqual([call.args[0][1:] for call in run.call_args_list],
@@ -131,18 +131,18 @@ class HandoffTests(unittest.TestCase):
             self.assertEqual(call.kwargs['timeout'], 30)
             self.assertTrue(call.kwargs['check'])
             self.assertNotIn('GITHUB_TOKEN', call.kwargs['env'])
-            self.assertNotIn('JCODE_API_KEY', call.kwargs['env'])
+            self.assertNotIn('BIGT_API_KEY', call.kwargs['env'])
 
     def test_smoke_executes_real_credential_free_fixture(self):
-        binary = self.directory / 'jcode'
+        binary = self.directory / 'bigt'
         binary.write_text('#!/bin/sh\n'
-                          '[ -z "${JCODE_API_KEY:-}" ] || exit 99\n'
+                          '[ -z "${BIGT_API_KEY:-}" ] || exit 99\n'
                           'case "$1" in\n'
-                          '  --version) echo "jcode fixture" ;;\n'
+                          '  --version) echo "bigt fixture" ;;\n'
                           '  --help|run) echo "Usage: fixture" ;;\n'
                           '  *) exit 98 ;;\n'
                           'esac\n')
-        with patch.dict(os.environ, {'JCODE_API_KEY': 'must-not-leak'}):
+        with patch.dict(os.environ, {'BIGT_API_KEY': 'must-not-leak'}):
             handoff.smoke(self.directory)
 
     def test_smoke_rejects_bad_output_and_failure(self):
@@ -151,7 +151,7 @@ class HandoffTests(unittest.TestCase):
                    subprocess.CompletedProcess([], 0, stdout='', stderr='')):
             with self.assertRaises(ValueError):
                 handoff.smoke(self.directory)
-        with patch('native_handoff.subprocess.run', side_effect=subprocess.TimeoutExpired('jcode', 30)):
+        with patch('native_handoff.subprocess.run', side_effect=subprocess.TimeoutExpired('bigt', 30)):
             with self.assertRaises(subprocess.TimeoutExpired):
                 handoff.smoke(self.directory)
 

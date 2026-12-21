@@ -12,7 +12,7 @@ class Retirement(unittest.TestCase):
         self.root = Path(temp.name)
         self.units = self.root / 'etc/systemd/system'
         self.runtime = self.root / 'run/systemd/system'
-        self.releases = self.root / 'opt/jcode-serverless/releases'
+        self.releases = self.root / 'opt/bigt-serverless/releases'
         self.local = self.root / 'usr/local'
         self.proc = self.root / 'proc/123'
         for path in (self.units, self.releases, self.proc, self.local / 'bin',
@@ -21,23 +21,23 @@ class Retirement(unittest.TestCase):
         self.gateway = self.release('gen-abcdef123', old=False)
         self.proxy = self.release('proxy-da73281de-1f2974cfbd62')
         self.orphan = self.release('gen-old')
-        self.unit = self.units / 'jcode-serverless-old.service'
-        self.unit.write_text(f'[Service]\nExecStart={self.gateway}/jcode --bind 127.0.0.1:9900\n')
-        self.drop = self.units / 'jcode-auth-proxy-parity.service.d/90-provider-da73281de.conf'
+        self.unit = self.units / 'bigt-serverless-old.service'
+        self.unit.write_text(f'[Service]\nExecStart={self.gateway}/bigt --bind 127.0.0.1:9900\n')
+        self.drop = self.units / 'bigt-auth-proxy-parity.service.d/90-provider-da73281de.conf'
         self.drop.parent.mkdir()
 
     def release(self, name, old=True):
         path = self.releases / name
         path.mkdir()
-        for binary in ('jcode', 'jcode-auth-proxy'):
+        for binary in ('bigt', 'bigt-auth-proxy'):
             (path / binary).touch()
         if old:
             os.utime(path, (1, 1))
         return path
 
     def retire(self, dry=False, success=True, overrides=''):
-        source = Path(__file__).with_name('jcode-serverless-retire').read_text()
-        for prefix in ('/etc/systemd', '/opt/jcode-serverless', '/usr/local', '/proc', '/run/'):
+        source = Path(__file__).with_name('bigt-serverless-retire').read_text()
+        for prefix in ('/etc/systemd', '/opt/bigt-serverless', '/usr/local', '/proc', '/run/'):
             source = source.replace(prefix, str(self.root) + prefix)
         # Stub host commands and only the authenticated drain probe.
         stubs = '''
@@ -48,7 +48,7 @@ python3() {
 }
 systemctl() {
     case "$1" in
-        list-units) [[ $2 == *switch* ]] || echo jcode-serverless-old.service ;;
+        list-units) [[ $2 == *switch* ]] || echo bigt-serverless-old.service ;;
         cat) cat "$SYSTEMD/$2" ;;
         show) echo @1 ;;
     esac
@@ -61,20 +61,20 @@ systemctl() {
         return result.stdout
 
     def test_references(self):
-        self.drop.write_text(f'[Service]\nExecStart=\nExecStart={self.proxy}/jcode-auth-proxy\n'
-                             f'Environment=GATEWAY={self.gateway}/jcode\n')
+        self.drop.write_text(f'[Service]\nExecStart=\nExecStart={self.proxy}/bigt-auth-proxy\n'
+                             f'Environment=GATEWAY={self.gateway}/bigt\n')
         running = self.release('gen-running')
-        (self.proc / 'exe').symlink_to(running / 'jcode')
+        (self.proc / 'exe').symlink_to(running / 'bigt')
         linked = self.release('parity-linked')
         link = self.local / 'sbin/current'
-        link.symlink_to(os.path.relpath(linked / 'jcode', link.parent))
+        link.symlink_to(os.path.relpath(linked / 'bigt', link.parent))
         data = self.release('unrelated')
         young = self.release('proxy-young', old=False)
         self.retire()
         self.assertFalse(self.unit.exists())
         self.assertFalse(self.orphan.exists())
         for path in (self.gateway, self.proxy, running, linked, data, young):
-            self.assertTrue((path / 'jcode').exists(), path)
+            self.assertTrue((path / 'bigt').exists(), path)
 
     def test_dry_then_remove(self):
         self.assertIn('would:', self.retire(dry=True))
@@ -88,9 +88,9 @@ systemctl() {
         self.assertTrue(self.gateway.exists() and self.orphan.exists())
 
     def test_runtime_override_pins_stopped_proxy(self):
-        drop = self.runtime / 'jcode-auth-proxy-parity.service.d/override.conf'
+        drop = self.runtime / 'bigt-auth-proxy-parity.service.d/override.conf'
         drop.parent.mkdir()
-        drop.write_text(f'[Service]\nExecStart=\nExecStart={self.proxy}/jcode-auth-proxy\n')
+        drop.write_text(f'[Service]\nExecStart=\nExecStart={self.proxy}/bigt-auth-proxy\n')
         self.retire()
         self.assertTrue(self.proxy.exists())
         self.assertFalse(self.orphan.exists())
@@ -112,7 +112,7 @@ systemctl() {
 iptables() {
     echo '-P OUTPUT ACCEPT'
     echo '-A OUTPUT -p tcp --dport 8790 -j REDIRECT --to-ports 9901'
-    echo '-A OUTPUT -d 127.0.0.1/32 -p tcp -m tcp --dport 8788 -m owner --uid-owner 999 -m comment --comment jcode-gen-old -j REDIRECT --to-ports 9900'
+    echo '-A OUTPUT -d 127.0.0.1/32 -p tcp -m tcp --dport 8788 -m owner --uid-owner 999 -m comment --comment bigt-gen-old -j REDIRECT --to-ports 9900'
     echo '-A OUTPUT -p tcp --dport 8788 -j REDIRECT --to-ports 9901'
 }
 ''')
@@ -121,14 +121,14 @@ iptables() {
         self.assertFalse(self.orphan.exists())
 
     def test_failed_disable_keeps_gateway_and_switch(self):
-        switch = self.units / 'jcode-serverless-old-switch.service'
+        switch = self.units / 'bigt-serverless-old-switch.service'
         script = self.local / 'libexec' / switch.stem
         script.write_text('iptables -j REDIRECT --to-ports 9900\n')
         switch.write_text(f'[Service]\nExecStart={script}\n')
         self.retire(overrides='''
 systemctl() {
     case "$1" in
-        list-units) [[ $2 == *switch* ]] || echo jcode-serverless-old.service ;;
+        list-units) [[ $2 == *switch* ]] || echo bigt-serverless-old.service ;;
         cat) cat "$SYSTEMD/$2" ;;
         show) echo @1 ;;
         disable) [[ $3 != *-switch.service ]] ;;
@@ -139,14 +139,14 @@ systemctl() {
         self.assertTrue(switch.exists() and script.exists())
 
     def test_failed_switch_is_not_orphaned_by_an_outage(self):
-        switch = self.units / 'jcode-serverless-old-switch.service'
+        switch = self.units / 'bigt-serverless-old-switch.service'
         script = self.local / 'libexec' / switch.stem
         script.touch()
         switch.write_text(f'[Service]\nExecStart={script} start\n')
         stub = '''
 systemctl() {
     case "$1" in
-        list-units) [[ $2 == *switch* ]] && echo jcode-serverless-old-switch.service ;;
+        list-units) [[ $2 == *switch* ]] && echo bigt-serverless-old-switch.service ;;
         cat) cat "$SYSTEMD/$2" ;;
         is-active) return 3 ;;
         show) load_state ;;

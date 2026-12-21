@@ -19,7 +19,7 @@ fn runtime_worker_threads(args: &Args) -> Option<usize> {
     // Don't allocate a full machine's worth of worker queues and thread stacks
     // per window. Keep blocking work, shared servers, and explicit Tokio sizing
     // (including validation of bad overrides) independent of this limit.
-    if args.ssh.is_some() || jcode_env::var_os("TOKIO_WORKER_THREADS").is_some() {
+    if args.ssh.is_some() || bigt_env::var_os("TOKIO_WORKER_THREADS").is_some() {
         return None;
     }
     match &args.command {
@@ -87,21 +87,21 @@ async fn run_with_args(args: Args) -> Result<()> {
     // so it no longer blocks startup. Memory-event logs have a separate,
     // longer (14-day) retention, so prune them on their own background thread.
     std::thread::Builder::new()
-        .name("jcode-memlog-cleanup".to_string())
+        .name("bigt-memlog-cleanup".to_string())
         .spawn(crate::memory_log::cleanup_old_memory_logs)
         .ok();
     // Prune stale per-session `.bak` recovery copies (never the transcripts
     // themselves) so the sessions directory does not grow without bound.
     std::thread::Builder::new()
-        .name("jcode-session-bak-prune".to_string())
+        .name("bigt-session-bak-prune".to_string())
         .spawn(crate::session::prune_old_session_backups)
         .ok();
     // Record which binary actually launched. Stale copies earlier on PATH (or a
     // shortcut pinned to an old install) otherwise look identical to the
     // updated launcher in logs, and keep re-offering the same update (#1626).
     logging::info(&format!(
-        "jcode starting (version={}, exe={})",
-        jcode_build_meta::version(),
+        "bigt starting (version={}, exe={})",
+        bigt_build_meta::version(),
         std::env::current_exe()
             .map(|path| path.display().to_string())
             .unwrap_or_else(|_| "unknown".to_string())
@@ -123,7 +123,7 @@ async fn run_with_args(args: Args) -> Result<()> {
     );
 
     // Register externally-implemented provider runtimes with the base
-    // provider registry. These crates sit downstream of jcode-base (so
+    // provider registry. These crates sit downstream of bigt-base (so
     // provider edits do not rebuild the app spine), which means base cannot
     // name their concrete types; this composition root wires them up instead.
     register_external_provider_runtimes();
@@ -183,7 +183,7 @@ async fn run_with_args(args: Args) -> Result<()> {
     startup_profile::mark("perf_init");
 
     // Telemetry settings commands must run before they can cause telemetry. In
-    // particular, a first-ever `jcode telemetry disable` must not emit the
+    // particular, a first-ever `bigt telemetry disable` must not emit the
     // install event that the command is trying to opt out of. Keep the normal
     // startup ordering unchanged for every other invocation.
     if !is_telemetry_subcommand_invocation(std::env::args_os()) {
@@ -250,7 +250,7 @@ fn is_telemetry_subcommand_invocation(
     false
 }
 
-/// Register provider runtimes that live downstream of `jcode-base` with the
+/// Register provider runtimes that live downstream of `bigt-base` with the
 /// base crate's external provider registry. Keep every downstream runtime
 /// registration in this one function so the composition-root wiring stays
 /// discoverable as more providers move out of the base crate.
@@ -259,7 +259,7 @@ pub fn register_external_provider_runtimes() {
         crate::provider::external::OPENAI_RUNTIME,
         |spec| {
             Ok(std::sync::Arc::new(
-                jcode_provider_openai_runtime::TenantOpenAIProvider::new(spec)?,
+                bigt_provider_openai_runtime::TenantOpenAIProvider::new(spec)?,
             ))
         },
     );
@@ -267,36 +267,36 @@ pub fn register_external_provider_runtimes() {
         crate::provider::external::ANTHROPIC_RUNTIME,
         |spec| {
             Ok(std::sync::Arc::new(
-                jcode_provider_anthropic_runtime::AnthropicProvider::new_tenant(spec)?,
+                bigt_provider_anthropic_runtime::AnthropicProvider::new_tenant(spec)?,
             ))
         },
     );
     crate::provider::external::register_external_provider(
         crate::provider::external::GROK_BUILD_RUNTIME,
-        || std::sync::Arc::new(jcode_provider_grok_build_runtime::GrokBuildProvider::new()),
+        || std::sync::Arc::new(bigt_provider_grok_build_runtime::GrokBuildProvider::new()),
     );
     crate::provider::external::register_external_provider(
         crate::provider::external::GEMINI_RUNTIME,
-        || std::sync::Arc::new(jcode_provider_gemini_runtime::GeminiProvider::new()),
+        || std::sync::Arc::new(bigt_provider_gemini_runtime::GeminiProvider::new()),
     );
     crate::provider::external::register_external_provider(
         crate::provider::external::CURSOR_RUNTIME,
-        || std::sync::Arc::new(jcode_provider_cursor_runtime::CursorCliProvider::new()),
+        || std::sync::Arc::new(bigt_provider_cursor_runtime::CursorCliProvider::new()),
     );
     crate::provider::external::register_external_provider(
         crate::provider::external::ANTIGRAVITY_RUNTIME,
-        || std::sync::Arc::new(jcode_provider_antigravity_runtime::AntigravityProvider::new()),
+        || std::sync::Arc::new(bigt_provider_antigravity_runtime::AntigravityProvider::new()),
     );
     crate::provider::external::register_external_provider(
         crate::provider::external::ANTHROPIC_RUNTIME,
-        || std::sync::Arc::new(jcode_provider_anthropic_runtime::AnthropicProvider::new()),
+        || std::sync::Arc::new(bigt_provider_anthropic_runtime::AnthropicProvider::new()),
     );
     // OpenRouter serves several identities (aggregator, pinned API-key
     // runtime, direct OpenAI-compatible profiles, named config profiles)
     // through one concrete type, so it registers a parameterized factory.
     crate::provider::external::register_openrouter_factory(|spec| {
         use crate::provider::external::OpenRouterRuntimeSpec;
-        use jcode_provider_openrouter_runtime::OpenRouterProvider;
+        use bigt_provider_openrouter_runtime::OpenRouterProvider;
         let provider: std::sync::Arc<dyn crate::provider::Provider> = match spec {
             OpenRouterRuntimeSpec::Default => std::sync::Arc::new(OpenRouterProvider::new()?),
             OpenRouterRuntimeSpec::OpenRouterApiKey => {
@@ -312,10 +312,10 @@ pub fn register_external_provider_runtimes() {
         Ok(provider)
     });
     crate::provider::external::register_profile_catalog_refresh(
-        jcode_provider_openrouter_runtime::maybe_schedule_openai_compatible_profile_catalog_refresh,
+        bigt_provider_openrouter_runtime::maybe_schedule_openai_compatible_profile_catalog_refresh,
     );
     crate::provider::external::register_standard_openrouter_catalog_refresh(
-        jcode_provider_openrouter_runtime::maybe_schedule_standard_openrouter_catalog_refresh,
+        bigt_provider_openrouter_runtime::maybe_schedule_standard_openrouter_catalog_refresh,
     );
     // API-backed OpenAI routes use Codex/platform credentials. The runtime is
     // still registered without them so browser-backed ChatGPT models remain
@@ -324,8 +324,8 @@ pub fn register_external_provider_runtimes() {
         crate::provider::external::OPENAI_RUNTIME,
         || {
             let provider = match crate::auth::codex::load_credentials() {
-                Ok(credentials) => jcode_provider_openai_runtime::OpenAIProvider::new(credentials),
-                Err(_) => jcode_provider_openai_runtime::OpenAIProvider::new_browser_only(),
+                Ok(credentials) => bigt_provider_openai_runtime::OpenAIProvider::new(credentials),
+                Err(_) => bigt_provider_openai_runtime::OpenAIProvider::new_browser_only(),
             };
             Some(std::sync::Arc::new(provider) as std::sync::Arc<dyn crate::provider::Provider>)
         },
@@ -337,10 +337,9 @@ pub fn register_external_provider_runtimes() {
     crate::provider::external::register_external_provider_fallible(
         crate::provider::external::COPILOT_RUNTIME,
         || {
-            let provider = std::sync::Arc::new(
-                jcode_provider_copilot_runtime::CopilotApiProvider::new().ok()?,
-            );
-            let eager_tier_detection = jcode_env::var("JCODE_NON_INTERACTIVE").is_err();
+            let provider =
+                std::sync::Arc::new(bigt_provider_copilot_runtime::CopilotApiProvider::new().ok()?);
+            let eager_tier_detection = bigt_env::var("BIGT_NON_INTERACTIVE").is_err();
             if eager_tier_detection && tokio::runtime::Handle::try_current().is_ok() {
                 let p_clone = std::sync::Arc::clone(&provider);
                 tokio::spawn(async move {
@@ -390,7 +389,7 @@ fn parse_and_prepare_args(args: Args) -> Result<Args> {
     validate_remote_working_dir(args.remote_working_dir.as_deref())?;
 
     if args.trace {
-        crate::env::set_var("JCODE_TRACE", "1");
+        crate::env::set_var("BIGT_TRACE", "1");
     }
 
     if let Some(ref socket) = args.socket {
@@ -515,7 +514,7 @@ fn spawn_background_update_check(args: &Args) {
                         }
                     } else {
                         logging::info(
-                            "Update available! Run `jcode update` or `/reload` to update.",
+                            "Update available! Run `bigt update` or `/reload` to update.",
                         );
                     }
                 }
@@ -543,7 +542,7 @@ fn source_update_check_status(result: anyhow::Result<Option<bool>>) -> crate::bu
 
     match result {
         Ok(Some(true)) => UpdateStatus::Available {
-            current: jcode_build_meta::version().to_string(),
+            current: bigt_build_meta::version().to_string(),
             latest: "latest source".to_string(),
         },
         Ok(Some(false)) => UpdateStatus::UpToDate,
@@ -594,7 +593,7 @@ fn report_main_error(error: &anyhow::Error) {
     if let Some(session_id) = terminal::get_current_session() {
         output::stderr_blank_line();
         output::stderr_info("\x1b[33mTo restore this session, run:\x1b[0m");
-        output::stderr_info(format!("  jcode --resume {}", session_id));
+        output::stderr_info(format!("  bigt --resume {}", session_id));
         output::stderr_blank_line();
     }
 }
@@ -620,11 +619,11 @@ mod tests {
     #[test]
     fn private_server_runtime_bounds_spawn_and_reload_but_respects_tokio() {
         let _lock = storage::lock_test_env();
-        let _threads = jcode_env::EnvVarGuard::remove("TOKIO_WORKER_THREADS");
-        let _temp = jcode_env::EnvVarGuard::remove("JCODE_TEMP_SERVER");
-        let _scope = jcode_env::EnvVarGuard::remove("JCODE_SERVER_SCOPE");
+        let _threads = bigt_env::EnvVarGuard::remove("TOKIO_WORKER_THREADS");
+        let _temp = bigt_env::EnvVarGuard::remove("BIGT_TEMP_SERVER");
+        let _scope = bigt_env::EnvVarGuard::remove("BIGT_SERVER_SCOPE");
         let spawn = parse_args(&[
-            "jcode",
+            "bigt",
             "--provider",
             "auto",
             "--model",
@@ -635,7 +634,7 @@ mod tests {
             "42",
         ]);
         let reload = parse_args(&[
-            "jcode",
+            "bigt",
             "serve",
             "--socket",
             "private.sock",
@@ -651,24 +650,24 @@ mod tests {
         );
         assert_eq!(runtime_worker_threads(&reload), Some(workers));
 
-        let _override = jcode_env::EnvVarGuard::set("TOKIO_WORKER_THREADS", "12");
+        let _override = bigt_env::EnvVarGuard::set("TOKIO_WORKER_THREADS", "12");
         assert_eq!(runtime_worker_threads(&spawn), None);
     }
 
     #[test]
     fn interactive_runtime_bounds_each_window_but_respects_explicit_sizing() {
         let _lock = storage::lock_test_env();
-        let _threads = jcode_env::EnvVarGuard::remove("TOKIO_WORKER_THREADS");
+        let _threads = bigt_env::EnvVarGuard::remove("TOKIO_WORKER_THREADS");
         for argv in [
-            &["jcode"][..],
-            &["jcode", "--serverless"],
-            &["jcode", "--no-serverless", "--socket", "bench.sock"],
-            &["jcode", "self-dev"],
-            &["jcode", "companion"],
+            &["bigt"][..],
+            &["bigt", "--serverless"],
+            &["bigt", "--no-serverless", "--socket", "bench.sock"],
+            &["bigt", "self-dev"],
+            &["bigt", "companion"],
         ] {
             let args = parse_args(argv);
             assert!(matches!(runtime_worker_threads(&args), Some(1..=4)));
-            let _override = jcode_env::EnvVarGuard::set("TOKIO_WORKER_THREADS", "12");
+            let _override = bigt_env::EnvVarGuard::set("TOKIO_WORKER_THREADS", "12");
             assert_eq!(runtime_worker_threads(&args), None);
         }
     }
@@ -676,22 +675,22 @@ mod tests {
     #[test]
     fn shared_servers_and_non_ui_commands_keep_tokio_defaults() {
         let _lock = storage::lock_test_env();
-        let _threads = jcode_env::EnvVarGuard::remove("TOKIO_WORKER_THREADS");
-        let _temp = jcode_env::EnvVarGuard::remove("JCODE_TEMP_SERVER");
-        let _scope = jcode_env::EnvVarGuard::remove("JCODE_SERVER_SCOPE");
-        let shared = parse_args(&["jcode", "serve", "--socket", "custom.sock"]);
+        let _threads = bigt_env::EnvVarGuard::remove("TOKIO_WORKER_THREADS");
+        let _temp = bigt_env::EnvVarGuard::remove("BIGT_TEMP_SERVER");
+        let _scope = bigt_env::EnvVarGuard::remove("BIGT_SERVER_SCOPE");
+        let shared = parse_args(&["bigt", "serve", "--socket", "custom.sock"]);
         assert_eq!(runtime_worker_threads(&shared), None);
 
-        let _temporary = jcode_env::EnvVarGuard::set("JCODE_TEMP_SERVER", "1");
+        let _temporary = bigt_env::EnvVarGuard::set("BIGT_TEMP_SERVER", "1");
         assert!(runtime_worker_threads(&shared).is_some());
         for argv in [
-            &["jcode", "--ssh", "remote"][..],
-            &["jcode", "self-dev", "--build"],
-            &["jcode", "run", "--", "--temporary-server"],
-            &["jcode", "server", "serverless-gateway"],
-            &["jcode", "--ssh", "remote", "serve"],
+            &["bigt", "--ssh", "remote"][..],
+            &["bigt", "self-dev", "--build"],
+            &["bigt", "run", "--", "--temporary-server"],
+            &["bigt", "server", "serverless-gateway"],
+            &["bigt", "--ssh", "remote", "serve"],
             #[cfg(unix)]
-            &["jcode", "api-bridge"],
+            &["bigt", "api-bridge"],
         ] {
             assert_eq!(runtime_worker_threads(&parse_args(argv)), None, "{argv:?}");
         }
@@ -722,7 +721,7 @@ mod tests {
         else {
             panic!("a source update must remain available");
         };
-        assert_eq!(current, jcode_build_meta::version());
+        assert_eq!(current, bigt_build_meta::version());
         assert_eq!(latest, "latest source");
     }
 
@@ -835,18 +834,18 @@ mod tests {
     #[test]
     fn telemetry_subcommand_skips_startup_telemetry() {
         assert!(is_telemetry_subcommand_invocation([
-            "jcode",
+            "bigt",
             "telemetry",
             "disable"
         ]));
         assert!(is_telemetry_subcommand_invocation([
-            "jcode",
+            "bigt",
             "--no-update",
             "telemetry",
             "disable"
         ]));
         assert!(is_telemetry_subcommand_invocation([
-            "jcode",
+            "bigt",
             "--provider",
             "openai",
             "telemetry",
@@ -857,7 +856,7 @@ mod tests {
     #[test]
     fn telemetry_prompt_does_not_skip_normal_startup_telemetry() {
         assert!(!is_telemetry_subcommand_invocation([
-            "jcode",
+            "bigt",
             "run",
             "telemetry"
         ]));
@@ -866,7 +865,7 @@ mod tests {
     #[test]
     fn parses_mcp_tool_exposure_flags() {
         let args = parse_args(&[
-            "jcode",
+            "bigt",
             "--mcp-tools",
             "deferred",
             "--mcp-tools-token-threshold",
@@ -880,19 +879,19 @@ mod tests {
 
     #[test]
     fn auto_install_allowed_without_live_terminal() {
-        let args = parse_args(&["jcode", "login"]);
+        let args = parse_args(&["bigt", "login"]);
         assert!(should_auto_install_update(&args));
     }
 
     #[test]
     fn auto_install_allowed_with_live_terminal_attached() {
-        let args = parse_args(&["jcode", "login"]);
+        let args = parse_args(&["bigt", "login"]);
         assert!(should_auto_install_update(&args));
     }
 
     #[test]
     fn auto_install_respects_explicit_disable_even_without_terminal() {
-        let mut args = parse_args(&["jcode", "login"]);
+        let mut args = parse_args(&["bigt", "login"]);
         args.auto_update = false;
         assert!(!should_auto_install_update(&args));
     }
@@ -913,7 +912,7 @@ mod tests {
 
     #[test]
     fn update_command_still_skips_background_check_before_auto_install_logic() {
-        let args = parse_args(&["jcode", "update"]);
+        let args = parse_args(&["bigt", "update"]);
         assert!(matches!(args.command, Some(Command::Update { .. })));
         assert!(!should_spawn_background_update_check(&args));
         assert!(should_auto_install_update(&args));
@@ -923,9 +922,9 @@ mod tests {
     #[test]
     fn api_bridge_skips_background_update_checks() {
         for argv in [
-            &["jcode", "api-bridge"][..],
-            &["jcode", "api-bridge", "--stdio"],
-            &["jcode", "api", "--api-socket", "/tmp/bridge.sock"],
+            &["bigt", "api-bridge"][..],
+            &["bigt", "api-bridge", "--stdio"],
+            &["bigt", "api", "--api-socket", "/tmp/bridge.sock"],
         ] {
             let args = parse_args(argv);
             assert!(matches!(args.command, Some(Command::ApiBridge { .. })));
@@ -938,7 +937,7 @@ mod tests {
 
     #[test]
     fn config_can_permanently_disable_background_update_checks() {
-        let args = parse_args(&["jcode", "login"]);
+        let args = parse_args(&["bigt", "login"]);
         assert!(should_spawn_background_update_check_with_config(
             &args, true
         ));
@@ -949,7 +948,7 @@ mod tests {
 
     #[test]
     fn hidden_spawn_hotkey_argument_is_global_and_preserves_canonical_text() {
-        let args = parse_args(&["jcode", "--spawn-hotkey", "shift+cmd+'", "self-dev"]);
+        let args = parse_args(&["bigt", "--spawn-hotkey", "shift+cmd+'", "self-dev"]);
         assert_eq!(args.spawn_hotkey.as_deref(), Some("shift+cmd+'"));
         assert!(matches!(args.command, Some(Command::SelfDev { .. })));
     }

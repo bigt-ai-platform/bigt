@@ -15,11 +15,11 @@ import time
 
 PLATFORMS = ("linux-x86_64", "linux-aarch64", "macos-aarch64", "macos-x86_64",
              "windows-x86_64", "windows-aarch64", "freebsd-x86_64")
-REQUIRED = {f"jcode-{platform}.tar.gz" for platform in PLATFORMS} | {
-    "jcode-windows-x86_64.exe", "jcode-windows-aarch64.exe",
+REQUIRED = {f"bigt-{platform}.tar.gz" for platform in PLATFORMS} | {
+    "bigt-windows-x86_64.exe", "bigt-windows-aarch64.exe",
     "SHA256SUMS", "release-provenance.json",
 }
-FREEBSD = "jcode-freebsd-x86_64.tar.gz"
+FREEBSD = "bigt-freebsd-x86_64.tar.gz"
 REFRESHING = {FREEBSD, "SHA256SUMS"}
 ATTEMPTS = 3
 
@@ -41,7 +41,7 @@ def required_assets(allow_missing=()):
         raise ValueError(f"Unknown platforms: {sorted(unknown)}")
     skipped = set()
     for platform in allow_missing:
-        skipped |= {f"jcode-{platform}.tar.gz", f"jcode-{platform}.exe"}
+        skipped |= {f"bigt-{platform}.tar.gz", f"bigt-{platform}.exe"}
     return REQUIRED - skipped
 
 
@@ -129,7 +129,7 @@ def fetch_release_metadata(repo, tag, allow_draft=False):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("tag")
-    parser.add_argument("--repo", default="1jehuang/jcode")
+    parser.add_argument("--repo", default="bigt-ai-platform/bigt")
     parser.add_argument("--sha", required=True, help="Validated exact tag commit")
     parser.add_argument("--allow-draft", action="store_true",
                         help="Validate staged draft assets before publication")
@@ -159,7 +159,7 @@ def main():
     for attempt in range(1, ATTEMPTS + 1):
         try:
             before = snapshot()
-            with tempfile.TemporaryDirectory(dir=destination or os.environ.get("JCODE_SCRATCH_DIR")) as tmp:
+            with tempfile.TemporaryDirectory(dir=destination or os.environ.get("BIGT_SCRATCH_DIR")) as tmp:
                 result = subprocess.run(["gh", "release", "download", args.tag,
                                          "--repo", args.repo, "--dir", tmp], check=False)
                 # A replacement may also make gh fail mid-download. Retry only

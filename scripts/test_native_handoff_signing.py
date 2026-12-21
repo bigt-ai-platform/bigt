@@ -61,13 +61,13 @@ elif name == 'xcrun':
         (self.root / 'scripts').symlink_to(ROOT / 'scripts', target_is_directory=True)
         handoff = self.root / 'handoff'
         handoff.mkdir()
-        (handoff / 'jcode').write_text('#!/bin/sh\n'
+        (handoff / 'bigt').write_text('#!/bin/sh\n'
                                       '[ -z "${APPLE_CERTIFICATE_PASSWORD:-}" ] || exit 99\n'
-                                      'echo "jcode Usage: fixture"\n')
+                                      'echo "bigt Usage: fixture"\n')
         (handoff / 'provenance.json').write_text('{}')
         self.env = {'PATH': str(tools) + os.pathsep + os.defpath,
                     'HOME': str(self.root), 'TEST_LOG': str(self.log),
-                    'GITHUB_REPOSITORY': '1jehuang/jcode', 'GITHUB_REF': 'refs/heads/master',
+                    'GITHUB_REPOSITORY': 'bigt-ai-platform/bigt', 'GITHUB_REF': 'refs/heads/master',
                     **{name: 'eA==' for name in preflight.SIGNING_SECRETS},
                     'APPLE_SIGNING_IDENTITY': IDENTITY}
 
@@ -90,9 +90,9 @@ elif name == 'xcrun':
         self.assertTrue(requirement.startswith('=anchor apple generic'))
         for clause in ('anchor apple generic', 'certificate 1[field.1.2.840.113635.100.6.2.6] exists',
                        'certificate leaf[field.1.2.840.113635.100.6.1.13] exists',
-                       'identifier "com.jcode.cli"', 'certificate leaf[subject.OU] = "ABCDEFGHIJ"'):
+                       'identifier "com.bigt.cli"', 'certificate leaf[subject.OU] = "ABCDEFGHIJ"'):
             self.assertIn(clause, requirement)
-        self.assertEqual(result.stdout.count('jcode Usage: fixture'), 3)
+        self.assertEqual(result.stdout.count('bigt Usage: fixture'), 3)
         self.assertTrue((self.root / 'signed-handoff/signing-provenance.json').is_file())
         self.assertTrue(any(name == 'security' and args[0] == 'delete-keychain' for name, args in calls))
 
@@ -147,7 +147,7 @@ elif name == 'xcrun':
         self.assertEqual(security[-1][0], 'delete-keychain')
 
     def test_signed_runtime_failure_prevents_notarization(self):
-        (self.root / 'handoff/jcode').write_text('#!/bin/sh\nexit 1\n')
+        (self.root / 'handoff/bigt').write_text('#!/bin/sh\nexit 1\n')
         result = self.run_script()
         self.assertNotEqual(result.returncode, 0)
         self.assertFalse(any(name == 'xcrun' for name, _ in self.calls()))
@@ -180,7 +180,7 @@ class PreflightTests(unittest.TestCase):
     def test_api_calls_are_get_only_and_do_not_print_values(self):
         response = subprocess.CompletedProcess([], 0, stdout='[{"secrets":[{"name":"TEST"}]}]', stderr='')
         with patch('native_handoff_preflight.subprocess.run', return_value=response) as run:
-            self.assertEqual(preflight.names('repos/1jehuang/jcode/actions/secrets'), {'TEST'})
+            self.assertEqual(preflight.names('repos/bigt-ai-platform/bigt/actions/secrets'), {'TEST'})
         self.assertEqual(run.call_args.args[0][:6], ['gh', 'api', '--method', 'GET', '--paginate', '--slurp'])
         self.assertTrue(run.call_args.kwargs['capture_output'])
 
@@ -190,11 +190,11 @@ class PreflightTests(unittest.TestCase):
         for response in responses:
             with patch('native_handoff_preflight.subprocess.run', return_value=response):
                 with self.assertRaises(LookupError) as error:
-                    preflight.github('repos/1jehuang/jcode/environments/native-handoff-signing')
+                    preflight.github('repos/bigt-ai-platform/bigt/environments/native-handoff-signing')
                 self.assertNotIn('private', str(error.exception))
         with patch('native_handoff_preflight.subprocess.run', side_effect=FileNotFoundError):
             with self.assertRaises(LookupError):
-                preflight.github('repos/1jehuang/jcode/environments/native-handoff-signing')
+                preflight.github('repos/bigt-ai-platform/bigt/environments/native-handoff-signing')
 
     def test_missing_or_unreadable_environment_fails_closed(self):
         with patch('native_handoff_preflight.names', return_value=set()), \

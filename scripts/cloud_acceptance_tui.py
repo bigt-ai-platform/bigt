@@ -51,7 +51,7 @@ class CloudTUI:
         self.env = {"PATH": "/usr/bin:/bin", "LANG": "C.UTF-8", "TERM": "xterm-256color",
                     "HOME": str(self.root / "local-home"), "GIT_CONFIG_NOSYSTEM": "1",
                     "GIT_CONFIG_GLOBAL": "/dev/null", "GIT_TERMINAL_PROMPT": "0",
-                    "JCODE_TEST_WORKSPACE": str(self.root)}
+                    "BIGT_TEST_WORKSPACE": str(self.root)}
         self.repo = self.root / "local-repo"
         self.cloud_repo = self.root / "cloud-repo"
         self.control = self.root / "control"
@@ -62,7 +62,7 @@ class CloudTUI:
             (self.root / name).mkdir()
 
     def checkpoint(self, message):
-        print("JCODE_CHECKPOINT " + json.dumps({"message": message, "scenario": self.root.name}), flush=True)
+        print("BIGT_CHECKPOINT " + json.dumps({"message": message, "scenario": self.root.name}), flush=True)
 
     def spawn(self, args, logfile, env=None):
         handle = (self.root / logfile).open("w")
@@ -83,7 +83,7 @@ class CloudTUI:
     def wait_text(self, text, timeout=45):
         def visible():
             frame = self.frame()
-            if "JCODE_ACCEPTANCE_EXIT=" in frame:
+            if "BIGT_ACCEPTANCE_EXIT=" in frame:
                 raise AssertionError("TUI exited unexpectedly; see frame.txt")
             return text in frame
         result = wait_for(visible, repr(text), timeout)
@@ -156,10 +156,10 @@ class CloudTUI:
         port = wait_for(lambda: (self.root / "model.port").read_text()
                         if (self.root / "model.port").exists() else None, "provider readiness")
         model_env = {
-            "JCODE_OPENAI_COMPAT_API_BASE": f"http://127.0.0.1:{port}/v1",
+            "BIGT_OPENAI_COMPAT_API_BASE": f"http://127.0.0.1:{port}/v1",
             "OPENAI_COMPAT_API_KEY": "synthetic-acceptance-key",
-            "JCODE_OPENAI_COMPAT_DEFAULT_MODEL": "fake-model",
-            "JCODE_NO_TELEMETRY": "1", "JCODE_TELEMETRY": "off", "JCODE_NO_AUTO_UPDATE": "1",
+            "BIGT_OPENAI_COMPAT_DEFAULT_MODEL": "fake-model",
+            "BIGT_NO_TELEMETRY": "1", "BIGT_TELEMETRY": "off", "BIGT_NO_AUTO_UPDATE": "1",
         }
         for key in ("host_key", "client_key"):
             run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", str(self.root / "ssh" / key)], env=self.env)
@@ -168,11 +168,11 @@ class CloudTUI:
         host_key = " ".join((self.root / "ssh/host_key.pub").read_text().split()[:2])
         (self.root / "ssh/known_hosts").write_text(f"[127.0.0.1]:{ssh_port} {host_key}\n")
         cloud_env = dict(self.env, **model_env, HOME=str(self.root / "cloud-home"),
-                         JCODE_HOME=str(self.root / "cloud-home"),
-                         JCODE_RUNTIME_DIR=str(Path(self.runtime.name) / "cloud"),
-                         JCODE_CLOUD_HOST_LABEL="cloud-acceptance")
+                         BIGT_HOME=str(self.root / "cloud-home"),
+                         BIGT_RUNTIME_DIR=str(Path(self.runtime.name) / "cloud"),
+                         BIGT_CLOUD_HOST_LABEL="cloud-acceptance")
         # Same absolute workspace path on separate disks. This is a real SSH
-        # command, not the JCODE_CLOUD_TRANSPORT override used by CLI tests.
+        # command, not the BIGT_CLOUD_TRANSPORT override used by CLI tests.
         mount_command = (f"mount --bind {shlex.quote(str(self.cloud_repo))} {shlex.quote(str(self.repo))}; "
                          'exec /bin/bash -c "$SSH_ORIGINAL_COMMAND"')
         shell = self.root / "cloud-shell"
@@ -211,24 +211,24 @@ LogLevel VERBOSE
         ssh = self.root / "bin/ssh"
         ssh.write_text(f'#!/bin/bash\nexec /usr/bin/ssh -F {shlex.quote(str(self.root / "ssh/config"))} "$@"\n')
         ssh.chmod(0o700)
-        remote_binary = self.root / "bin/remote-jcode"
+        remote_binary = self.root / "bin/remote-bigt"
         remote_binary.write_text(
             "#!/bin/bash\n"
             f"if [[ -e {shlex.quote(str(self.control / 'binary-missing'))} ]]; then "
             "echo 'injected missing destination binary' >&2; exit 127; fi\n"
             f"if [[ -e {shlex.quote(str(self.control / 'binary-legacy'))} ]]; then\n"
-            "  if [[ \"$*\" == *--version* ]]; then echo 'jcode legacy acceptance fixture'; exit 0; fi\n"
+            "  if [[ \"$*\" == *--version* ]]; then echo 'bigt legacy acceptance fixture'; exit 0; fi\n"
             "  echo 'unrecognized cloud protocol command' >&2; exit 2\nfi\n"
             f"exec {shlex.quote(self.binary)} \"$@\"\n")
         remote_binary.chmod(0o700)
         self.local_env = dict(self.env, **model_env, HOME=str(self.root / "local-home"),
                               PATH=f"{self.root}/bin:/usr/bin:/bin",
-                              JCODE_HOME=str(self.root / "local-home"),
-                              JCODE_RUNTIME_DIR=str(Path(self.runtime.name) / "local"),
-                              JCODE_CLOUD_HOST="cloud-acceptance", JCODE_CLOUD_HOST_LABEL="laptop-acceptance",
-                              JCODE_CLOUD_REMOTE_BINARY=str(remote_binary),
-                              JCODE_DEBUG_CMD_PATH=str(self.control / "debug.cmd"),
-                              JCODE_DEBUG_RESPONSE_PATH=str(self.control / "debug.response"))
+                              BIGT_HOME=str(self.root / "local-home"),
+                              BIGT_RUNTIME_DIR=str(Path(self.runtime.name) / "local"),
+                              BIGT_CLOUD_HOST="cloud-acceptance", BIGT_CLOUD_HOST_LABEL="laptop-acceptance",
+                              BIGT_CLOUD_REMOTE_BINARY=str(remote_binary),
+                              BIGT_DEBUG_CMD_PATH=str(self.control / "debug.cmd"),
+                              BIGT_DEBUG_RESPONSE_PATH=str(self.control / "debug.response"))
         def probe():
             return subprocess.run([str(ssh), "cloud-acceptance", "printf ready"], env=self.local_env,
                                   capture_output=True, timeout=5).returncode == 0
@@ -237,16 +237,16 @@ LogLevel VERBOSE
         args = [self.binary, "--no-update", "--no-selfdev", "--provider", "openai-compatible", "--model", "fake-model"]
         command = f"cd {shlex.quote(str(self.repo))} && env -i "
         command += " ".join(shlex.quote(f"{k}={v}") for k, v in self.local_env.items()) + " " + shlex.join(args)
-        command += '; result=$?; printf "\\nJCODE_ACCEPTANCE_EXIT=%s\\n" "$result"; sleep 600'
+        command += '; result=$?; printf "\\nBIGT_ACCEPTANCE_EXIT=%s\\n" "$result"; sleep 600'
         self.tmux("-f", "/dev/null", "new-session", "-d", "-s", "acceptance", "-x", "160", "-y", "48",
                   shlex.join(["/bin/bash", "-c", command]))
         def ready():
             frame = self.frame()
-            if "JCODE_ACCEPTANCE_EXIT=" in frame:
+            if "BIGT_ACCEPTANCE_EXIT=" in frame:
                 raise AssertionError("TUI exited during startup; see frame.txt")
-            return "Welcome to jcode" in frame or "Ready to use" in frame
+            return "Welcome to bigt" in frame or "Ready to use" in frame
         wait_for(ready, "TUI startup")
-        if "Welcome to jcode" in self.frame():
+        if "Welcome to bigt" in self.frame():
             self.tmux("send-keys", "-t", "acceptance", "Right", "Enter")
         self.wait_text("Ready to use")
         self.checkpoint("Real TUI is ready")
@@ -317,7 +317,7 @@ LogLevel VERBOSE
         def cloud_continuation():
             for record in self.records()[start:]:
                 last_user = next((m for m in reversed(record["messages"]) if m.get("role") == "user"), {})
-                if "[jcode cloud]" in str(last_user.get("content", "")):
+                if "[bigt cloud]" in str(last_user.get("content", "")):
                     return record
         wait_for(cloud_continuation, "new cloud continuation request")
         self.wait_text("saw_cloud_notice=True")
@@ -357,8 +357,8 @@ LogLevel VERBOSE
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=5)
         for side in ("local", "cloud"):
             env = dict(self.env, HOME=str(self.root / f"{side}-home"),
-                       JCODE_HOME=str(self.root / f"{side}-home"),
-                       JCODE_RUNTIME_DIR=str(Path(self.runtime.name) / side))
+                       BIGT_HOME=str(self.root / f"{side}-home"),
+                       BIGT_RUNTIME_DIR=str(Path(self.runtime.name) / side))
             try:
                 subprocess.run([self.binary, "--no-update", "server", "stop"], env=env,
                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=10)
@@ -376,7 +376,7 @@ LogLevel VERBOSE
                 child.wait()
         # Exec-based reattachment can outlive the original tmux process. Reap
         # only processes carrying this fixture's unique workspace marker.
-        marker = ("JCODE_TEST_WORKSPACE=" + str(self.root)).encode()
+        marker = ("BIGT_TEST_WORKSPACE=" + str(self.root)).encode()
         def owned():
             pids = []
             for entry in Path("/proc").iterdir():

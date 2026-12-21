@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Generate a human-readable release notes body for a jcode release (issue #435).
+# Generate a human-readable release notes body for a bigt release (issue #435).
 #
 # Usage:
 #   scripts/generate_release_notes.sh <tag> [previous-tag]
@@ -33,7 +33,7 @@ repo_slug() {
         echo "${BASH_REMATCH[1]%.git}"
         return
     fi
-    echo "1jehuang/jcode"
+    echo "bigt-ai-platform/bigt"
 }
 
 REPO="$(repo_slug)"
@@ -69,9 +69,9 @@ def local_tag_exists(tag):
     ).returncode == 0
 
 def published_tags_from_github(repo, current):
-    if os.environ.get("JCODE_SKIP_GITHUB_API") == "1":
+    if os.environ.get("BIGT_SKIP_GITHUB_API") == "1":
         return []
-    fixture = os.environ.get("JCODE_PUBLISHED_RELEASES_JSON")
+    fixture = os.environ.get("BIGT_PUBLISHED_RELEASES_JSON")
     if fixture is not None:
         releases = json.loads(fixture)
         return [
@@ -85,7 +85,7 @@ def published_tags_from_github(repo, current):
         headers = {
             "Accept": "application/vnd.github+json",
             "Authorization": f"Bearer {token}",
-            "User-Agent": "jcode-release-notes/1.0",
+            "User-Agent": "bigt-release-notes/1.0",
         }
         for page in range(1, 6):
             url = f"https://api.github.com/repos/{repo}/releases?per_page=100&page={page}"

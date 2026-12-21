@@ -21,7 +21,7 @@ use crate::external_auth::{
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, clap::ValueEnum)]
 pub enum ProviderChoice {
-    Jcode,
+    Bigt,
     /// Native Claude (Anthropic OAuth/API). `claude-subprocess` is kept as a
     /// hidden alias for old scripts; the Claude Code CLI subprocess transport
     /// has been removed.
@@ -154,7 +154,7 @@ impl ProviderChoice {
     #[allow(deprecated)]
     pub fn as_arg_value(&self) -> &'static str {
         match self {
-            Self::Jcode => "jcode",
+            Self::Bigt => "bigt",
             Self::Claude => "claude",
             Self::AnthropicApi => "anthropic-api",
             Self::Openai => "openai",
@@ -218,8 +218,8 @@ impl ProviderChoice {
 #[allow(deprecated)]
 const PROVIDER_CHOICE_LOGIN_PROVIDERS: &[(ProviderChoice, LoginProviderDescriptor)] = &[
     (
-        ProviderChoice::Jcode,
-        crate::provider_catalog::JCODE_LOGIN_PROVIDER,
+        ProviderChoice::Bigt,
+        crate::provider_catalog::BIGT_LOGIN_PROVIDER,
     ),
     (
         ProviderChoice::Claude,
@@ -447,9 +447,9 @@ pub fn login_provider_choice_mappings() -> &'static [(ProviderChoice, LoginProvi
     PROVIDER_CHOICE_LOGIN_PROVIDERS
 }
 
-/// `JCODE_OPENROUTER_MODEL` as set by the user when the process started.
+/// `BIGT_OPENROUTER_MODEL` as set by the user when the process started.
 ///
-/// Provider init clears and rewrites the `JCODE_OPENROUTER_*` env slots for
+/// Provider init clears and rewrites the `BIGT_OPENROUTER_*` env slots for
 /// whichever runtime it activates, so by the time the OpenRouter runtime reads
 /// the variable a user-supplied value is already gone. Snapshot it first.
 static USER_OPENROUTER_MODEL: OnceLock<Option<String>> = OnceLock::new();
@@ -458,7 +458,7 @@ static USER_OPENROUTER_MODEL: OnceLock<Option<String>> = OnceLock::new();
 /// that skip startup (unit tests, embedded flows) never consult the snapshot.
 pub fn capture_user_openrouter_model_env() {
     let _ = USER_OPENROUTER_MODEL.set(
-        jcode_env::var("JCODE_OPENROUTER_MODEL")
+        bigt_env::var("BIGT_OPENROUTER_MODEL")
             .ok()
             .map(|value| value.trim().to_string())
             .filter(|value| !value.is_empty()),
@@ -470,7 +470,7 @@ fn user_openrouter_model_env() -> Option<&'static str> {
 }
 
 /// Model to use when the caller passed no `--model`: the user's
-/// `JCODE_OPENROUTER_MODEL`, but only for runtimes that variable targets
+/// `BIGT_OPENROUTER_MODEL`, but only for runtimes that variable targets
 /// (OpenRouter and OpenAI-compatible profiles).
 fn env_model_for_choice(choice: &ProviderChoice) -> Option<&'static str> {
     env_model_for_choice_from(choice, user_openrouter_model_env())
@@ -584,10 +584,10 @@ async fn detect_auto_provider_flags() -> AutoProviderAvailability {
     // An exec-based daemon reload inherits this one-shot, non-secret snapshot
     // from its predecessor. Consuming it avoids repeating credential discovery
     // on the reload critical path while ensuring later processes cannot reuse it.
-    let auth_status = jcode_env::var("JCODE_RELOAD_AUTH_STATUS")
+    let auth_status = bigt_env::var("BIGT_RELOAD_AUTH_STATUS")
         .ok()
         .and_then(|snapshot| {
-            crate::env::remove_var("JCODE_RELOAD_AUTH_STATUS");
+            crate::env::remove_var("BIGT_RELOAD_AUTH_STATUS");
             serde_json::from_str::<auth::AuthStatus>(&snapshot).ok()
         })
         .unwrap_or_else(auth::AuthStatus::check_fast);
@@ -619,7 +619,7 @@ fn provider_label_for_api_key_env(env_key: &str) -> String {
 
 fn provider_login_hint_for_api_key_env(env_key: &str) -> String {
     if env_key == "OPENROUTER_API_KEY" {
-        return "jcode login --provider openrouter".to_string();
+        return "bigt login --provider openrouter".to_string();
     }
 
     crate::provider_catalog::openai_compatible_profiles()
@@ -627,9 +627,9 @@ fn provider_login_hint_for_api_key_env(env_key: &str) -> String {
         .find_map(|profile| {
             let resolved = resolve_openai_compatible_profile(*profile);
             (resolved.api_key_env == env_key)
-                .then(|| format!("jcode login --provider {}", resolved.id))
+                .then(|| format!("bigt login --provider {}", resolved.id))
         })
-        .unwrap_or_else(|| "jcode login".to_string())
+        .unwrap_or_else(|| "bigt login".to_string())
 }
 
 pub(super) fn ensure_external_api_key_auth_allowed_for_explicit_choice(
@@ -657,7 +657,7 @@ pub(super) fn ensure_external_api_key_auth_allowed_for_explicit_choice(
         return Ok(());
     }
     anyhow::bail!(
-        "Skipped trusting external {} credentials. Run `{}` to authenticate jcode directly.",
+        "Skipped trusting external {} credentials. Run `{}` to authenticate bigt directly.",
         provider_name,
         login_hint
     )
@@ -668,7 +668,7 @@ fn direct_api_key_configured_for_env(env_key: &str) -> bool {
     if env_key.is_empty() {
         return false;
     }
-    if jcode_env::var(env_key)
+    if bigt_env::var(env_key)
         .ok()
         .map(|key| !key.trim().is_empty())
         .unwrap_or(false)
@@ -782,7 +782,7 @@ fn ensure_openai_auth_allowed_for_explicit_choice() -> Result<()> {
     if maybe_prompt_for_generic_oauth_source(
         "OpenAI/Codex",
         auth::external::preferred_unconsented_openai_oauth_source(),
-        "jcode login --provider openai",
+        "bigt login --provider openai",
         false,
         || auth::codex::load_credentials().is_ok(),
     )? {
@@ -800,7 +800,7 @@ fn ensure_openai_auth_allowed_for_explicit_choice() -> Result<()> {
             "OpenAI/Codex",
             "Codex",
             &path,
-            "jcode login --provider openai"
+            "bigt login --provider openai"
         ));
     }
 
@@ -810,7 +810,7 @@ fn ensure_openai_auth_allowed_for_explicit_choice() -> Result<()> {
     }
 
     anyhow::bail!(
-        "Skipped trusting existing ~/.codex/auth.json credentials. Run `jcode login --provider openai` to authenticate jcode directly."
+        "Skipped trusting existing ~/.codex/auth.json credentials. Run `bigt login --provider openai` to authenticate bigt directly."
     )
 }
 
@@ -826,7 +826,7 @@ fn maybe_enable_legacy_codex_auth_for_auto(has_other_provider: bool) -> Result<b
         return maybe_prompt_for_generic_oauth_source(
             "OpenAI/Codex",
             Some(source),
-            "jcode login --provider openai",
+            "bigt login --provider openai",
             true,
             || auth::codex::load_credentials().is_ok(),
         );
@@ -847,7 +847,7 @@ fn maybe_enable_legacy_codex_auth_for_auto(has_other_provider: bool) -> Result<b
             "OpenAI/Codex",
             "Codex",
             &path,
-            "jcode login --provider openai",
+            "bigt login --provider openai",
         ));
         return Ok(false);
     }
@@ -868,7 +868,7 @@ fn ensure_claude_auth_allowed_for_explicit_choice() -> Result<()> {
     if maybe_prompt_for_generic_oauth_source(
         "Claude",
         auth::external::preferred_unconsented_anthropic_oauth_source(),
-        "jcode login --provider claude",
+        "bigt login --provider claude",
         false,
         || auth::claude::load_credentials().is_ok(),
     )? {
@@ -884,7 +884,7 @@ fn ensure_claude_auth_allowed_for_explicit_choice() -> Result<()> {
             "Claude",
             source.display_name(),
             &path,
-            "jcode login --provider claude"
+            "bigt login --provider claude"
         ));
     }
     if prompt_to_trust_external_auth("Claude", source.display_name(), &path)? {
@@ -892,7 +892,7 @@ fn ensure_claude_auth_allowed_for_explicit_choice() -> Result<()> {
         return Ok(());
     }
     anyhow::bail!(
-        "Skipped trusting external Claude credentials. Run `jcode login --provider claude` to authenticate jcode directly."
+        "Skipped trusting external Claude credentials. Run `bigt login --provider claude` to authenticate bigt directly."
     )
 }
 
@@ -908,7 +908,7 @@ fn maybe_enable_claude_auth_for_auto(has_other_provider: bool) -> Result<bool> {
         return maybe_prompt_for_generic_oauth_source(
             "Claude",
             Some(source),
-            "jcode login --provider claude",
+            "bigt login --provider claude",
             true,
             || auth::claude::load_credentials().is_ok(),
         );
@@ -926,7 +926,7 @@ fn maybe_enable_claude_auth_for_auto(has_other_provider: bool) -> Result<bool> {
             "Claude",
             source.display_name(),
             &path,
-            "jcode login --provider claude",
+            "bigt login --provider claude",
         ));
         return Ok(false);
     }
@@ -951,7 +951,7 @@ fn ensure_gemini_auth_allowed_for_explicit_choice() -> Result<()> {
     if maybe_prompt_for_generic_oauth_source(
         "Gemini",
         auth::external::preferred_unconsented_gemini_oauth_source(),
-        "jcode login --provider gemini",
+        "bigt login --provider gemini",
         false,
         || auth::gemini::load_tokens().is_ok(),
     )? {
@@ -967,7 +967,7 @@ fn ensure_gemini_auth_allowed_for_explicit_choice() -> Result<()> {
             "Gemini",
             "Gemini CLI",
             &path,
-            "jcode login --provider gemini"
+            "bigt login --provider gemini"
         ));
     }
     if prompt_to_trust_external_auth("Gemini", "Gemini CLI", &path)? {
@@ -975,7 +975,7 @@ fn ensure_gemini_auth_allowed_for_explicit_choice() -> Result<()> {
         return Ok(());
     }
     anyhow::bail!(
-        "Skipped trusting Gemini CLI credentials. Run `jcode login --provider gemini` to authenticate jcode directly."
+        "Skipped trusting Gemini CLI credentials. Run `bigt login --provider gemini` to authenticate bigt directly."
     )
 }
 
@@ -995,7 +995,7 @@ fn maybe_enable_gemini_auth_for_auto(has_other_provider: bool) -> Result<bool> {
         return maybe_prompt_for_generic_oauth_source(
             "Gemini",
             Some(source),
-            "jcode login --provider gemini",
+            "bigt login --provider gemini",
             true,
             || auth::gemini::load_tokens().is_ok(),
         );
@@ -1013,7 +1013,7 @@ fn maybe_enable_gemini_auth_for_auto(has_other_provider: bool) -> Result<bool> {
             "Gemini",
             "Gemini CLI",
             &path,
-            "jcode login --provider gemini",
+            "bigt login --provider gemini",
         ));
         return Ok(false);
     }
@@ -1027,7 +1027,7 @@ fn maybe_enable_gemini_auth_for_auto(has_other_provider: bool) -> Result<bool> {
 fn ensure_antigravity_auth_allowed_for_explicit_choice() -> Result<()> {
     anyhow::ensure!(
         auth::antigravity::official_cli_available(),
-        "Official Antigravity CLI not found. Install `agy` or set JCODE_ANTIGRAVITY_CLI, then run `jcode login --provider antigravity`."
+        "Official Antigravity CLI not found. Install `agy` or set BIGT_ANTIGRAVITY_CLI, then run `bigt login --provider antigravity`."
     );
     Ok(())
 }
@@ -1045,7 +1045,7 @@ fn ensure_copilot_auth_allowed_for_explicit_choice() -> Result<()> {
             "GitHub Copilot",
             source.display_name(),
             &path,
-            "jcode login --provider copilot"
+            "bigt login --provider copilot"
         ));
     }
     if prompt_to_trust_external_auth("GitHub Copilot", source.display_name(), &path)? {
@@ -1053,7 +1053,7 @@ fn ensure_copilot_auth_allowed_for_explicit_choice() -> Result<()> {
         return Ok(());
     }
     anyhow::bail!(
-        "Skipped trusting external Copilot credentials. Run `jcode login --provider copilot` to authenticate jcode directly."
+        "Skipped trusting external Copilot credentials. Run `bigt login --provider copilot` to authenticate bigt directly."
     )
 }
 
@@ -1073,7 +1073,7 @@ fn maybe_enable_copilot_auth_for_auto(has_other_provider: bool) -> Result<bool> 
             "GitHub Copilot",
             source.display_name(),
             &path,
-            "jcode login --provider copilot",
+            "bigt login --provider copilot",
         ));
         return Ok(false);
     }
@@ -1097,7 +1097,7 @@ fn ensure_cursor_auth_allowed_for_explicit_choice() -> Result<()> {
             "Cursor",
             source.display_name(),
             &path,
-            "jcode login --provider cursor"
+            "bigt login --provider cursor"
         ));
     }
     if prompt_to_trust_external_auth("Cursor", source.display_name(), &path)? {
@@ -1105,7 +1105,7 @@ fn ensure_cursor_auth_allowed_for_explicit_choice() -> Result<()> {
         return Ok(());
     }
     anyhow::bail!(
-        "Skipped trusting external Cursor credentials. Run `jcode login --provider cursor` to authenticate jcode directly."
+        "Skipped trusting external Cursor credentials. Run `bigt login --provider cursor` to authenticate bigt directly."
     )
 }
 
@@ -1125,7 +1125,7 @@ fn maybe_enable_cursor_auth_for_auto(has_other_provider: bool) -> Result<bool> {
             "Cursor",
             source.display_name(),
             &path,
-            "jcode login --provider cursor",
+            "bigt login --provider cursor",
         ));
         return Ok(false);
     }
@@ -1162,10 +1162,10 @@ pub(super) fn disable_subscription_runtime_mode() {
 }
 
 fn disable_subscription_runtime_mode_preserving_active_provider_profile() {
-    if jcode_env::var_os("JCODE_PROVIDER_PROFILE_ACTIVE").is_some()
-        || jcode_env::var_os("JCODE_NAMED_PROVIDER_PROFILE").is_some()
+    if bigt_env::var_os("BIGT_PROVIDER_PROFILE_ACTIVE").is_some()
+        || bigt_env::var_os("BIGT_NAMED_PROVIDER_PROFILE").is_some()
     {
-        crate::env::remove_var(crate::subscription_catalog::JCODE_SUBSCRIPTION_ACTIVE_ENV);
+        crate::env::remove_var(crate::subscription_catalog::BIGT_SUBSCRIPTION_ACTIVE_ENV);
     } else {
         disable_subscription_runtime_mode();
     }
@@ -1174,7 +1174,7 @@ fn disable_subscription_runtime_mode_preserving_active_provider_profile() {
 pub fn apply_login_provider_profile_env(provider: LoginProviderDescriptor) {
     // #712: the arms below clear an explicitly selected named profile, which
     // made auth-test probe (and false-negative) the generic compatible slot.
-    if jcode_env::var_os("JCODE_NAMED_PROVIDER_PROFILE").is_some() {
+    if bigt_env::var_os("BIGT_NAMED_PROVIDER_PROFILE").is_some() {
         return;
     }
     match provider.target {
@@ -1183,7 +1183,7 @@ pub fn apply_login_provider_profile_env(provider: LoginProviderDescriptor) {
             // Bootstrap login still spawns the daemon with `--provider auto`. Mark the
             // just-selected compatible provider as active so the child process does
             // not clear these inherited runtime vars before credential detection.
-            crate::env::set_var("JCODE_PROVIDER_PROFILE_ACTIVE", "1");
+            crate::env::set_var("BIGT_PROVIDER_PROFILE_ACTIVE", "1");
         }
         LoginProviderTarget::AutoImport | LoginProviderTarget::Google => {}
         _ => {
@@ -1215,7 +1215,7 @@ pub async fn login_and_bootstrap_provider(
             disable_subscription_runtime_mode();
             Arc::new(provider::MultiProvider::new())
         }
-        LoginProviderTarget::Jcode => Arc::new(provider::jcode::JcodeProvider::new()),
+        LoginProviderTarget::Bigt => Arc::new(provider::bigt::BigtProvider::new()),
         LoginProviderTarget::Claude | LoginProviderTarget::ClaudeApiKey => {
             disable_subscription_runtime_mode();
             Arc::new(provider::MultiProvider::new())
@@ -1270,8 +1270,8 @@ pub async fn login_and_bootstrap_provider(
         LoginProviderTarget::Cursor => {
             disable_subscription_runtime_mode();
             clear_initial_model_provider();
-            crate::env::set_var("JCODE_ACTIVE_PROVIDER", "cursor");
-            Arc::new(jcode_provider_cursor_runtime::CursorCliProvider::new())
+            crate::env::set_var("BIGT_ACTIVE_PROVIDER", "cursor");
+            Arc::new(bigt_provider_cursor_runtime::CursorCliProvider::new())
         }
         LoginProviderTarget::Copilot => {
             disable_subscription_runtime_mode();
@@ -1280,14 +1280,14 @@ pub async fn login_and_bootstrap_provider(
         LoginProviderTarget::Gemini => {
             disable_subscription_runtime_mode();
             clear_initial_model_provider();
-            crate::env::set_var("JCODE_ACTIVE_PROVIDER", "gemini");
-            Arc::new(jcode_provider_gemini_runtime::GeminiProvider::new())
+            crate::env::set_var("BIGT_ACTIVE_PROVIDER", "gemini");
+            Arc::new(bigt_provider_gemini_runtime::GeminiProvider::new())
         }
         LoginProviderTarget::Antigravity => {
             disable_subscription_runtime_mode();
             clear_initial_model_provider();
-            crate::env::set_var("JCODE_ACTIVE_PROVIDER", "antigravity");
-            Arc::new(jcode_provider_antigravity_runtime::AntigravityProvider::new())
+            crate::env::set_var("BIGT_ACTIVE_PROVIDER", "antigravity");
+            Arc::new(bigt_provider_antigravity_runtime::AntigravityProvider::new())
         }
         LoginProviderTarget::Google => {
             anyhow::bail!("Google login cannot be used as a model provider bootstrap");
@@ -1304,7 +1304,7 @@ pub async fn init_provider(
     init_provider_with_options(choice, model, true, true, false).await
 }
 
-/// Provider init for one-shot `jcode run`. Unlike interactive startup, a
+/// Provider init for one-shot `bigt run`. Unlike interactive startup, a
 /// requested model that cannot be applied is an error: silently answering
 /// with a different model is worse than failing for a scripted run.
 pub async fn init_provider_for_run(
@@ -1336,14 +1336,14 @@ async fn gateway_provider_if_requested(
     choice: &ProviderChoice,
     model: Option<&str>,
 ) -> Result<Option<Arc<dyn provider::Provider>>> {
-    let grant = match jcode_env::var(crate::serverless_client::SERVERLESS_GRANT_ENV) {
+    let grant = match bigt_env::var(crate::serverless_client::SERVERLESS_GRANT_ENV) {
         Ok(grant) => Some(grant),
         Err(std::env::VarError::NotPresent) => None,
         Err(std::env::VarError::NotUnicode(_)) => {
             anyhow::bail!("Serverless grant is not valid Unicode")
         }
     };
-    let requested = jcode_env::var(crate::serverless_client::SERVERLESS_RUNTIME_ENV)
+    let requested = bigt_env::var(crate::serverless_client::SERVERLESS_RUNTIME_ENV)
         .map(|runtime| runtime.trim().eq_ignore_ascii_case("serverless"))
         .unwrap_or(false)
         || grant
@@ -1358,7 +1358,7 @@ async fn gateway_provider_if_requested(
             .is_some_and(|grant| !grant.trim().is_empty()),
         "Serverless runtime requires a gateway grant, refusing local provider initialization"
     );
-    if jcode_env::var(crate::serverless_client::SERVERLESS_PROVIDER_ENV)
+    if bigt_env::var(crate::serverless_client::SERVERLESS_PROVIDER_ENV)
         .is_ok_and(|provider| provider.trim().eq_ignore_ascii_case("worker"))
     {
         // Enter below gateway dispatch, leaving the grant and runtime intact.
@@ -1438,15 +1438,15 @@ async fn init_provider_with_model_policy(
 
     let model = model.or_else(|| env_model_for_choice(choice));
 
-    if let Ok(profile_name) = jcode_env::var("JCODE_PROVIDER_PROFILE_NAME")
+    if let Ok(profile_name) = bigt_env::var("BIGT_PROVIDER_PROFILE_NAME")
         && !profile_name.trim().is_empty()
     {
         crate::provider_catalog::apply_named_provider_profile_env(profile_name.trim())?;
-        crate::env::set_var("JCODE_PROVIDER_PROFILE_ACTIVE", "1");
+        crate::env::set_var("BIGT_PROVIDER_PROFILE_ACTIVE", "1");
     }
 
-    if jcode_env::var_os("JCODE_PROVIDER_PROFILE_ACTIVE").is_none()
-        && jcode_env::var_os("JCODE_NAMED_PROVIDER_PROFILE").is_none()
+    if bigt_env::var_os("BIGT_PROVIDER_PROFILE_ACTIVE").is_none()
+        && bigt_env::var_os("BIGT_NAMED_PROVIDER_PROFILE").is_none()
     {
         if let Some(profile) = profile_for_choice(choice) {
             apply_openai_compatible_profile_env(Some(profile));
@@ -1462,9 +1462,9 @@ async fn init_provider_with_model_policy(
     };
 
     let provider: Arc<dyn provider::Provider> = match choice {
-        ProviderChoice::Jcode => {
-            init_notice("Using Jcode subscription provider");
-            Arc::new(provider::jcode::JcodeProvider::new())
+        ProviderChoice::Bigt => {
+            init_notice("Using Bigt subscription provider");
+            Arc::new(provider::bigt::BigtProvider::new())
         }
         ProviderChoice::Claude => {
             disable_subscription_runtime_mode();
@@ -1499,8 +1499,8 @@ async fn init_provider_with_model_policy(
             ensure_cursor_auth_allowed_for_explicit_choice()?;
             init_notice("Using Cursor native HTTPS provider (experimental)");
             clear_initial_model_provider();
-            crate::env::set_var("JCODE_ACTIVE_PROVIDER", "cursor");
-            Arc::new(jcode_provider_cursor_runtime::CursorCliProvider::new())
+            crate::env::set_var("BIGT_ACTIVE_PROVIDER", "cursor");
+            Arc::new(bigt_provider_cursor_runtime::CursorCliProvider::new())
         }
         ProviderChoice::Copilot => {
             disable_subscription_runtime_mode();
@@ -1520,14 +1520,14 @@ async fn init_provider_with_model_policy(
                 init_notice("Using Gemini provider (native Google Code Assist OAuth)");
             }
             clear_initial_model_provider();
-            crate::env::set_var("JCODE_ACTIVE_PROVIDER", "gemini");
-            Arc::new(jcode_provider_gemini_runtime::GeminiProvider::new())
+            crate::env::set_var("BIGT_ACTIVE_PROVIDER", "gemini");
+            Arc::new(bigt_provider_gemini_runtime::GeminiProvider::new())
         }
         ProviderChoice::GrokBuild => {
             disable_subscription_runtime_mode();
             init_notice("Using Grok Build subscription (Grok CLI login, direct HTTPS)");
             clear_initial_model_provider();
-            crate::env::set_var("JCODE_ACTIVE_PROVIDER", "grok-build");
+            crate::env::set_var("BIGT_ACTIVE_PROVIDER", "grok-build");
             crate::provider::external::instantiate_external_provider(
                 crate::provider::external::GROK_BUILD_RUNTIME,
             )
@@ -1605,8 +1605,8 @@ async fn init_provider_with_model_policy(
             ensure_antigravity_auth_allowed_for_explicit_choice()?;
             init_notice("Using Antigravity provider (experimental)");
             clear_initial_model_provider();
-            crate::env::set_var("JCODE_ACTIVE_PROVIDER", "antigravity");
-            Arc::new(jcode_provider_antigravity_runtime::AntigravityProvider::new())
+            crate::env::set_var("BIGT_ACTIVE_PROVIDER", "antigravity");
+            Arc::new(bigt_provider_antigravity_runtime::AntigravityProvider::new())
         }
         ProviderChoice::Google => {
             disable_subscription_runtime_mode();
@@ -1614,7 +1614,7 @@ async fn init_provider_with_model_policy(
                 "Note: Google/Gmail is not a model provider. Using auto-detect for model provider.",
             );
             init_notice(
-                "Gmail credentials can be configured with `jcode login google`; the gmail tool is enabled by default in the full tool profile.",
+                "Gmail credentials can be configured with `bigt login google`; the gmail tool is enabled by default in the full tool profile.",
             );
             clear_initial_model_provider();
             Arc::new(provider::MultiProvider::new_fast())
@@ -1753,26 +1753,25 @@ async fn init_provider_with_model_policy(
                     "Using {} (use /model to switch models)",
                     multi.name()
                 ));
-                crate::env::set_var("JCODE_ACTIVE_PROVIDER", multi.name().to_lowercase());
+                crate::env::set_var("BIGT_ACTIVE_PROVIDER", multi.name().to_lowercase());
                 Arc::new(multi)
             } else {
-                let non_interactive = jcode_env::var("JCODE_NON_INTERACTIVE").is_ok();
+                let non_interactive = bigt_env::var("BIGT_NON_INTERACTIVE").is_ok();
                 // Both Desktop and TUI clients authenticate through the running
                 // daemon. Keep request-time auth checks, but let the control plane
                 // start with an empty provider. Other CLI entry points retain their
                 // guard unless the interactive TUI explicitly opts in.
-                if allow_deferred_auth
-                    || jcode_env::var_os("JCODE_DEFERRED_AUTH_BOOTSTRAP").is_some()
+                if allow_deferred_auth || bigt_env::var_os("BIGT_DEFERRED_AUTH_BOOTSTRAP").is_some()
                 {
                     crate::logging::info(
                         "No credentials configured; booting deferred-auth MultiProvider for client onboarding",
                     );
                     let multi = provider::MultiProvider::from_auth_status(availability.auth_status);
-                    crate::env::set_var("JCODE_ACTIVE_PROVIDER", multi.name().to_lowercase());
+                    crate::env::set_var("BIGT_ACTIVE_PROVIDER", multi.name().to_lowercase());
                     Arc::new(multi)
                 } else if non_interactive || !allow_login_bootstrap {
                     anyhow::bail!(
-                        "No credentials configured for provider auto-detection. Run `jcode login` or use `/login` in Jcode to connect a model provider, then try again."
+                        "No credentials configured for provider auto-detection. Run `bigt login` or use `/login` in Bigt to connect a model provider, then try again."
                     );
                 } else {
                     let provider_desc = prompt_login_provider_selection(
@@ -1794,8 +1793,8 @@ async fn init_provider_with_model_policy(
         })?;
     }
 
-    if jcode_env::var_os("JCODE_PROVIDER_PROFILE_ACTIVE").is_none()
-        && jcode_env::var_os("JCODE_NAMED_PROVIDER_PROFILE").is_none()
+    if bigt_env::var_os("BIGT_PROVIDER_PROFILE_ACTIVE").is_none()
+        && bigt_env::var_os("BIGT_NAMED_PROVIDER_PROFILE").is_none()
         && model.is_none()
         && let Some(profile) = profile_for_choice(choice)
         && let Some(default_model) = resolved_profile_default_model(profile)

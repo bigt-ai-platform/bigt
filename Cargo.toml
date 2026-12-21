@@ -1,5 +1,5 @@
 [package]
-name = "jcode"
+name = "bigt"
 version = "1.11.8"
 description = "Possibly the greatest coding agent ever built — blazing-fast TUI, multi-model, swarm coordination, 30+ tools"
 edition = "2024"
@@ -8,111 +8,111 @@ autobins = false
 [workspace]
 members = [
     ".",
-    "crates/jcode-agent-runtime",
-    "crates/jcode-alloc-counter",
-    "crates/jcode-app-core",
-    "crates/jcode-sys",
-    "crates/jcode-docs-data",
-    "crates/jcode-base",
-    "crates/jcode-tui",
-    "crates/jcode-build-meta",
-    "crates/jcode-ambient-types",
-    "crates/jcode-auth-types",
-    "crates/jcode-embedding",
-    "crates/jcode-gateway-types",
-    "crates/jcode-import-core",
-    "crates/jcode-pdf",
-    "crates/jcode-logging",
-    "crates/jcode-background-types",
-    "crates/jcode-batch-types",
-    "crates/jcode-build-support",
-    "crates/jcode-compaction-core",
-    "crates/jcode-compose",
-    "crates/jcode-config-types",
-    "crates/jcode-command-risk",
-    "crates/jcode-core",
-    "crates/jcode-env",
-    "crates/jcode-fuzzy",
-    "crates/jcode-harness-api",
-    "crates/jcode-harness-api-server",
-    "crates/jcode-sdk",
-    "crates/jcode-memory-types",
-    "crates/jcode-message-types",
-    "crates/jcode-overnight-core",
-    "crates/jcode-plan",
-    "crates/jcode-productivity-core",
-    "crates/jcode-swarm-core",
-    "crates/jcode-protocol",
-    "crates/jcode-selfdev-types",
-    "crates/jcode-session-types",
-    "crates/jcode-setup-hints",
-    "crates/jcode-storage",
-    "crates/jcode-serverless",
-    "crates/jcode-serverless-tui",
-    "crates/jcode-side-panel-types",
-    "crates/jcode-applet-types",
-    "crates/jcode-azure-auth",
-    "crates/jcode-notify-email",
-    "crates/jcode-provider-metadata",
-    "crates/jcode-provider-env",
-    "crates/jcode-provider-core",
-    "crates/jcode-schema-dialect",
-    "crates/jcode-provider-bedrock",
-    "crates/jcode-provider-anthropic",
-    "crates/jcode-provider-antigravity",
-    "crates/jcode-provider-copilot",
-    "crates/jcode-provider-openrouter",
-    "crates/jcode-provider-openai",
-    "crates/jcode-provider-gemini",
-    "crates/jcode-provider-gemini-runtime",
-    "crates/jcode-provider-cursor-runtime",
-    "crates/jcode-provider-antigravity-runtime",
-    "crates/jcode-provider-copilot-runtime",
-    "crates/jcode-provider-openrouter-runtime",
-    "crates/jcode-provider-anthropic-runtime",
-    "crates/jcode-provider-openai-runtime",
-    "crates/jcode-provider-grok-build-runtime",
-    "crates/jcode-provider-doctor",
-    "crates/jcode-tui-markdown",
-    "crates/jcode-tui-messages",
-    "crates/jcode-usage-types",
-    "crates/jcode-tui-core",
-    "crates/jcode-tui-mermaid",
-    "crates/jcode-task-types",
-    "crates/jcode-todo-policy",
-    "crates/jcode-transport",
-    "crates/jcode-codemode",
-    "crates/jcode-tool-core",
-    "crates/jcode-tool-types",
-    "crates/jcode-tui-account-picker",
-    "crates/jcode-tui-anim",
-    "crates/jcode-tui-render",
-    "crates/jcode-tui-visual-debug",
-    "crates/jcode-tui-session-picker",
-    "crates/jcode-tui-style",
-    "crates/jcode-tui-permissions",
-    "crates/jcode-tui-tool-display",
-    "crates/jcode-tui-usage-overlay",
-    "crates/jcode-update-core",
-    "crates/jcode-terminal-launch",
-    "crates/jcode-terminal-image",
-    "crates/jcode-terminal-prompt",
-    "crates/jcode-voice",
-    "crates/jcode-desktop-open",
-    "crates/jcode-companion",
-    "crates/jcode-telemetry-core",
-    "crates/jcode-tui-workspace",
-    "crates/jcode-render-core",
-    "vendor/ratatui-jcode/ratatui-core",
-    "vendor/ratatui-jcode/ratatui-widgets",
+    "crates/bigt-agent-runtime",
+    "crates/bigt-alloc-counter",
+    "crates/bigt-app-core",
+    "crates/bigt-sys",
+    "crates/bigt-docs-data",
+    "crates/bigt-base",
+    "crates/bigt-tui",
+    "crates/bigt-build-meta",
+    "crates/bigt-ambient-types",
+    "crates/bigt-auth-types",
+    "crates/bigt-embedding",
+    "crates/bigt-gateway-types",
+    "crates/bigt-import-core",
+    "crates/bigt-pdf",
+    "crates/bigt-logging",
+    "crates/bigt-background-types",
+    "crates/bigt-batch-types",
+    "crates/bigt-build-support",
+    "crates/bigt-compaction-core",
+    "crates/bigt-compose",
+    "crates/bigt-config-types",
+    "crates/bigt-command-risk",
+    "crates/bigt-core",
+    "crates/bigt-env",
+    "crates/bigt-fuzzy",
+    "crates/bigt-harness-api",
+    "crates/bigt-harness-api-server",
+    "crates/bigt-sdk",
+    "crates/bigt-memory-types",
+    "crates/bigt-message-types",
+    "crates/bigt-overnight-core",
+    "crates/bigt-plan",
+    "crates/bigt-productivity-core",
+    "crates/bigt-swarm-core",
+    "crates/bigt-protocol",
+    "crates/bigt-selfdev-types",
+    "crates/bigt-session-types",
+    "crates/bigt-setup-hints",
+    "crates/bigt-storage",
+    "crates/bigt-serverless",
+    "crates/bigt-serverless-tui",
+    "crates/bigt-side-panel-types",
+    "crates/bigt-applet-types",
+    "crates/bigt-azure-auth",
+    "crates/bigt-notify-email",
+    "crates/bigt-provider-metadata",
+    "crates/bigt-provider-env",
+    "crates/bigt-provider-core",
+    "crates/bigt-schema-dialect",
+    "crates/bigt-provider-bedrock",
+    "crates/bigt-provider-anthropic",
+    "crates/bigt-provider-antigravity",
+    "crates/bigt-provider-copilot",
+    "crates/bigt-provider-openrouter",
+    "crates/bigt-provider-openai",
+    "crates/bigt-provider-gemini",
+    "crates/bigt-provider-gemini-runtime",
+    "crates/bigt-provider-cursor-runtime",
+    "crates/bigt-provider-antigravity-runtime",
+    "crates/bigt-provider-copilot-runtime",
+    "crates/bigt-provider-openrouter-runtime",
+    "crates/bigt-provider-anthropic-runtime",
+    "crates/bigt-provider-openai-runtime",
+    "crates/bigt-provider-grok-build-runtime",
+    "crates/bigt-provider-doctor",
+    "crates/bigt-tui-markdown",
+    "crates/bigt-tui-messages",
+    "crates/bigt-usage-types",
+    "crates/bigt-tui-core",
+    "crates/bigt-tui-mermaid",
+    "crates/bigt-task-types",
+    "crates/bigt-todo-policy",
+    "crates/bigt-transport",
+    "crates/bigt-codemode",
+    "crates/bigt-tool-core",
+    "crates/bigt-tool-types",
+    "crates/bigt-tui-account-picker",
+    "crates/bigt-tui-anim",
+    "crates/bigt-tui-render",
+    "crates/bigt-tui-visual-debug",
+    "crates/bigt-tui-session-picker",
+    "crates/bigt-tui-style",
+    "crates/bigt-tui-permissions",
+    "crates/bigt-tui-tool-display",
+    "crates/bigt-tui-usage-overlay",
+    "crates/bigt-update-core",
+    "crates/bigt-terminal-launch",
+    "crates/bigt-terminal-image",
+    "crates/bigt-terminal-prompt",
+    "crates/bigt-voice",
+    "crates/bigt-desktop-open",
+    "crates/bigt-companion",
+    "crates/bigt-telemetry-core",
+    "crates/bigt-tui-workspace",
+    "crates/bigt-render-core",
+    "vendor/ratatui-bigt/ratatui-core",
+    "vendor/ratatui-bigt/ratatui-widgets",
 ]
 
 [lib]
-name = "jcode"
+name = "bigt"
 path = "src/lib.rs"
 
 [[bin]]
-name = "jcode"
+name = "bigt"
 path = "src/main.rs"
 
 [[bin]]
@@ -120,7 +120,7 @@ name = "test_api"
 path = "src/bin/test_api.rs"
 
 [[bin]]
-name = "jcode-harness"
+name = "bigt-harness"
 path = "src/bin/harness.rs"
 
 [[bin]]
@@ -144,8 +144,8 @@ path = "src/bin/tui_bench.rs"
 required-features = ["dev-bins"]
 
 [dependencies]
-jcode-env = { path = "crates/jcode-env" }
-jcode-sys = { path = "crates/jcode-sys" }
+bigt-env = { path = "crates/bigt-env" }
+bigt-sys = { path = "crates/bigt-sys" }
 # Memory allocator (reduces fragmentation for long-running server)
 tikv-jemallocator = { version = "0.6", features = ["unprefixed_malloc_on_supported_platforms"], optional = true }
 
@@ -181,8 +181,8 @@ chrono = { version = "0.4", features = ["serde"] }
 sha2 = "0.10"
 hex = "0.4"
 open = "5"               # Open URLs in browser
-jcode-tui-style = { path = "crates/jcode-tui-style" }
-jcode-tui-session-picker = { path = "crates/jcode-tui-session-picker", features = ["serde"] }
+bigt-tui-style = { path = "crates/bigt-tui-style" }
+bigt-tui-session-picker = { path = "crates/bigt-tui-session-picker", features = ["serde"] }
 
 # Streaming
 tokio-stream = "0.1"
@@ -195,34 +195,34 @@ unicode-width = "0.2"
 # Markdown & syntax highlighting
 
 # PDF parsing (behind feature flag)
-jcode-build-meta = { path = "crates/jcode-build-meta" }
-jcode-docs-data = { path = "crates/jcode-docs-data" }
+bigt-build-meta = { path = "crates/bigt-build-meta" }
+bigt-docs-data = { path = "crates/bigt-docs-data" }
 # Tiny leaf helpers (console/env/fs/id) used directly by the cli layer.
 # Presentation layer: the terminal UI (`tui`) + offline replay (`video_export`),
 # compiled as a separate rustc unit. It re-exports the application core
-# (`jcode-app-core`, which re-exports `jcode-base`), so the root crate (cli +
-# bin) re-exports everything via `pub use jcode_tui::*`. default-features=false
+# (`bigt-app-core`, which re-exports `bigt-base`), so the root crate (cli +
+# bin) re-exports everything via `pub use bigt_tui::*`. default-features=false
 # so the root feature set fully controls the downstream features (see
 # [features]).
-jcode-tui = { path = "crates/jcode-tui", default-features = false }
-jcode-terminal-prompt = { path = "crates/jcode-terminal-prompt" }
-jcode-voice = { path = "crates/jcode-voice" }
-jcode-companion = { path = "crates/jcode-companion" }
-# `jcode provider-doctor` / provider diagnostics; sits downstream of jcode-base
+bigt-tui = { path = "crates/bigt-tui", default-features = false }
+bigt-terminal-prompt = { path = "crates/bigt-terminal-prompt" }
+bigt-voice = { path = "crates/bigt-voice" }
+bigt-companion = { path = "crates/bigt-companion" }
+# `bigt provider-doctor` / provider diagnostics; sits downstream of bigt-base
 # so doctor edits do not rebuild the base -> app-core -> tui spine.
-jcode-provider-doctor = { path = "crates/jcode-provider-doctor" }
-# Gemini provider runtime; sits downstream of jcode-base so gemini edits do
+bigt-provider-doctor = { path = "crates/bigt-provider-doctor" }
+# Gemini provider runtime; sits downstream of bigt-base so gemini edits do
 # not rebuild the base -> app-core -> tui spine. Registered with the external
 # provider registry at startup (src/cli/startup.rs).
-jcode-provider-gemini-runtime = { path = "crates/jcode-provider-gemini-runtime" }
-jcode-provider-cursor-runtime = { path = "crates/jcode-provider-cursor-runtime" }
-jcode-provider-antigravity-runtime = { path = "crates/jcode-provider-antigravity-runtime" }
-jcode-provider-copilot-runtime = { path = "crates/jcode-provider-copilot-runtime" }
-jcode-provider-openrouter-runtime = { path = "crates/jcode-provider-openrouter-runtime" }
-jcode-provider-anthropic-runtime = { path = "crates/jcode-provider-anthropic-runtime" }
-jcode-provider-openai-runtime = { path = "crates/jcode-provider-openai-runtime" }
-jcode-provider-grok-build-runtime = { path = "crates/jcode-provider-grok-build-runtime" }
-jcode-selfdev-types = { path = "crates/jcode-selfdev-types" }
+bigt-provider-gemini-runtime = { path = "crates/bigt-provider-gemini-runtime" }
+bigt-provider-cursor-runtime = { path = "crates/bigt-provider-cursor-runtime" }
+bigt-provider-antigravity-runtime = { path = "crates/bigt-provider-antigravity-runtime" }
+bigt-provider-copilot-runtime = { path = "crates/bigt-provider-copilot-runtime" }
+bigt-provider-openrouter-runtime = { path = "crates/bigt-provider-openrouter-runtime" }
+bigt-provider-anthropic-runtime = { path = "crates/bigt-provider-anthropic-runtime" }
+bigt-provider-openai-runtime = { path = "crates/bigt-provider-openai-runtime" }
+bigt-provider-grok-build-runtime = { path = "crates/bigt-provider-grok-build-runtime" }
+bigt-selfdev-types = { path = "crates/bigt-selfdev-types" }
 
 # Archive extraction (for auto-update)
 tempfile = "3"
@@ -231,36 +231,36 @@ tempfile = "3"
 # Memory recall uses Jev Decisions and needs no local inference stack.
 # Keep embeddings opt-in for historical benchmarks/debugging only.
 default = ["pdf", "bedrock"]
-dev-bins = ["jcode-tui/dev-bins"]
+dev-bins = ["bigt-tui/dev-bins"]
 jemalloc = [
     "dep:tikv-jemallocator",
     "tikv-jemallocator/stats",
-    "jcode-tui/jemalloc",
+    "bigt-tui/jemalloc",
 ]
 jemalloc-prof = [
     "jemalloc",
     "tikv-jemallocator/profiling",
-    "jcode-tui/jemalloc-prof",
+    "bigt-tui/jemalloc-prof",
 ]
-# Local embeddings and PDF extraction live in jcode-base / jcode-app-core;
+# Local embeddings and PDF extraction live in bigt-base / bigt-app-core;
 # these features just forward down the stack.
-embeddings = ["jcode-tui/embeddings"]
-# Live AWS Bedrock support (the AWS SDK stack) lives in jcode-provider-bedrock;
-# forwards down through jcode-tui -> jcode-app-core -> jcode-base.
-bedrock = ["jcode-tui/bedrock"]
+embeddings = ["bigt-tui/embeddings"]
+# Live AWS Bedrock support (the AWS SDK stack) lives in bigt-provider-bedrock;
+# forwards down through bigt-tui -> bigt-app-core -> bigt-base.
+bedrock = ["bigt-tui/bedrock"]
 # Internal release feature: build a supported OpenSSL inside the CentOS 7
 # compatibility image while preserving the glibc 2.17 runtime baseline.
-linux-compat-vendored-openssl = ["jcode-tui/linux-compat-vendored-openssl"]
-mmdr-size-api = ["jcode-tui/mmdr-size-api"]
-pdf = ["jcode-tui/pdf"]
+linux-compat-vendored-openssl = ["bigt-tui/linux-compat-vendored-openssl"]
+mmdr-size-api = ["bigt-tui/mmdr-size-api"]
+pdf = ["bigt-tui/pdf"]
 
-# The harness API bridge ships inside the released binary as `jcode api-bridge`.
+# The harness API bridge ships inside the released binary as `bigt api-bridge`.
 # SDK users must not need a Rust toolchain to reach the API: requiring
-# `cargo run -p jcode-harness-api-server` made the TypeScript SDK unusable for
-# anyone who installed jcode from a release artifact. Unix-only because the
+# `cargo run -p bigt-harness-api-server` made the TypeScript SDK unusable for
+# anyone who installed bigt from a release artifact. Unix-only because the
 # bridge listens on a Unix socket.
 [target.'cfg(unix)'.dependencies]
-jcode-harness-api-server = { path = "crates/jcode-harness-api-server" }
+bigt-harness-api-server = { path = "crates/bigt-harness-api-server" }
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_System_Threading"] }
@@ -314,7 +314,7 @@ opt-level = 0
 
 # The dashboard installer ships selfdev. Its per-second status decoder and
 # indexes are monomorphized here, not in serde_json or the terminal backend.
-[profile.selfdev.package."jcode-serverless-tui"]
+[profile.selfdev.package."bigt-serverless-tui"]
 opt-level = 2
 
 # Full LTO release for stable/distribution builds
@@ -338,13 +338,13 @@ opt-level = 0
 # dev/selfdev rebuilds, since it only recompiles when the animation code itself
 # changes. The "*" glob above sets the default for dependencies; these explicit
 # package entries take precedence for this one crate in each profile.
-[profile.dev.package."jcode-tui-anim"]
+[profile.dev.package."bigt-tui-anim"]
 opt-level = 3
 
-[profile.selfdev.package."jcode-tui-anim"]
+[profile.selfdev.package."bigt-tui-anim"]
 opt-level = 3
 
-[profile.test.package."jcode-tui-anim"]
+[profile.test.package."bigt-tui-anim"]
 opt-level = 3
 
 # The fuzzy matcher runs a char-level DP over every picker entry on every
@@ -352,13 +352,13 @@ opt-level = 3
 # kernels above, it is small, pure, dependency-free code that rarely changes,
 # so keeping it fully optimized in dev/selfdev builds costs one compile and
 # removes visible input lag in unoptimized builds.
-[profile.dev.package."jcode-fuzzy"]
+[profile.dev.package."bigt-fuzzy"]
 opt-level = 3
 
-[profile.selfdev.package."jcode-fuzzy"]
+[profile.selfdev.package."bigt-fuzzy"]
 opt-level = 3
 
-[profile.test.package."jcode-fuzzy"]
+[profile.test.package."bigt-fuzzy"]
 opt-level = 3
 
 # Session snapshots can be tens of MB, and every reload re-parses them on the
@@ -377,7 +377,7 @@ opt-level = 3
 [profile.selfdev.package.serde]
 opt-level = 3
 
-[profile.release.package."jcode-fuzzy"]
+[profile.release.package."bigt-fuzzy"]
 opt-level = 3
 
 # Keep the Unicode case-folding table in one codegen unit. Otherwise the
@@ -394,7 +394,7 @@ codegen-units = 1
 # full frame to ~12ms p50 / 21ms p95, which reads as input-line lag while
 # streaming saturates the redraw loop. These are stable third-party crates
 # that almost never recompile, so pinning them is a one-time compile cost
-# (same rationale as jcode-tui-anim above).
+# (same rationale as bigt-tui-anim above).
 [profile.dev.package.ratatui]
 opt-level = 3
 [profile.selfdev.package.ratatui]
@@ -471,9 +471,9 @@ opt-level = 3
 # reply): 0.219 ms at opt-level 0, 0.059 ms with these three at opt-level 3.
 [profile.selfdev.package.pulldown-cmark]
 opt-level = 3
-[profile.selfdev.package."jcode-tui-markdown"]
+[profile.selfdev.package."bigt-tui-markdown"]
 opt-level = 3
-[profile.selfdev.package."jcode-render-core"]
+[profile.selfdev.package."bigt-render-core"]
 opt-level = 3
 
 # Keep the text-shaping stack optimized even in dev/selfdev/test builds.
@@ -483,9 +483,9 @@ opt-level = 3
 # scrolling real (emoji/markdown-heavy) transcripts janky in dev/selfdev builds
 # even though the production release build was smooth. These are stable
 # third-party crates that almost never recompile, so pinning them to opt-level =
-# 3 costs a one-time compile and is then reused across every iterative jcode
-# rebuild (same rationale as jcode-tui-anim above). It does NOT slow down
-# recompiles of jcode's own crates.
+# 3 costs a one-time compile and is then reused across every iterative bigt
+# rebuild (same rationale as bigt-tui-anim above). It does NOT slow down
+# recompiles of bigt's own crates.
 [profile.dev.package.cosmic-text]
 opt-level = 3
 [profile.selfdev.package.cosmic-text]
@@ -533,7 +533,7 @@ opt-level = 3
 # Inline transcript images decode (png/zune-jpeg/fdeflate/miniz_oxide), resize
 # (image), and base64-encode (kitty transmit) at draw time; at opt-level 0 a
 # single screenshot costs 100-200ms per decode/resize, which reads as input
-# lag. These are pure pixel crates with no jcode logic, so optimizing them
+# lag. These are pure pixel crates with no bigt logic, so optimizing them
 # does not hurt rebuild times for our own code.
 [profile.dev.package.image]
 opt-level = 3
@@ -655,24 +655,24 @@ codegen-units = 256
 
 [dev-dependencies]
 async-stream = "0.3"
-jcode-harness-api = { path = "crates/jcode-harness-api" }
+bigt-harness-api = { path = "crates/bigt-harness-api" }
 # Used by tests/context_window_matrix.rs to assert the shared context-window
 # resolution invariants directly, without going through a live provider.
-jcode-provider-core = { path = "crates/jcode-provider-core" }
+bigt-provider-core = { path = "crates/bigt-provider-core" }
 # Enables the downstream test-support helpers (storage::lock_test_env,
 # auth::test_sandbox, bus::reset_models_updated_publish_state_for_tests, the
 # ExternalAuthReviewCandidate read accessors) for the root crate's own cli test
 # target. Feature unification applies this only to test/bench/example builds,
 # never to a normal `cargo build`/release binary.
-jcode-tui = { path = "crates/jcode-tui", default-features = false, features = ["test-support"] }
+bigt-tui = { path = "crates/bigt-tui", default-features = false, features = ["test-support"] }
 
 [build-dependencies]
 
-# ratatui-jcode: in-tree fork of ratatui-core / ratatui-widgets tuned for
-# jcode's per-frame hot paths. See vendor/ratatui-jcode/README.md.
+# ratatui-bigt: in-tree fork of ratatui-core / ratatui-widgets tuned for
+# bigt's per-frame hot paths. See vendor/ratatui-bigt/README.md.
 [patch.crates-io]
-ratatui-core = { path = "vendor/ratatui-jcode/ratatui-core" }
-ratatui-widgets = { path = "vendor/ratatui-jcode/ratatui-widgets" }
+ratatui-core = { path = "vendor/ratatui-bigt/ratatui-core" }
+ratatui-widgets = { path = "vendor/ratatui-bigt/ratatui-widgets" }
 
 [workspace.lints.rust]
 unsafe_op_in_unsafe_fn = "deny"

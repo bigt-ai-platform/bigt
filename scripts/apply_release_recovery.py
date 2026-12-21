@@ -8,7 +8,7 @@ from pathlib import Path
 import re
 import subprocess
 
-PATH = "crates/jcode-companion/src/server.rs"
+PATH = "crates/bigt-companion/src/server.rs"
 ORIGINAL_SHA256 = "e4215aa2a36fea7fadfb10235c47ecf34e91a37227e5657d8e909a44994cb2fe"
 REPAIRED_SHA256 = "40ccfc4c74f15d013f7fc41b16f7509aa808c0b7f7576f038c53f8568954a1e6"
 FIX_COMMIT = "d4f4c8c8d25c9f8e062773683adcc0c19cf26144"

@@ -38,39 +38,39 @@ WATCH_KEYS = (
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--binary",
-                    default=str(REPO_ROOT / "target" / "selfdev" / "jcode"))
+                    default=str(REPO_ROOT / "target" / "selfdev" / "bigt"))
     ap.add_argument("--samples", type=int, default=14)
     ap.add_argument("--interval-s", type=float, default=1.0)
     args = ap.parse_args()
 
     binary = str(Path(args.binary).resolve())
-    scratch = Path(os.environ.get("JCODE_SCRATCH_DIR") or tempfile.gettempdir())
-    root = Path(tempfile.mkdtemp(prefix="jcode-pinstate-", dir=str(scratch)))
+    scratch = Path(os.environ.get("BIGT_SCRATCH_DIR") or tempfile.gettempdir())
+    root = Path(tempfile.mkdtemp(prefix="bigt-pinstate-", dir=str(scratch)))
     home, run = root / "home", root / "run"
     home.mkdir(parents=True)
     run.mkdir(parents=True)
 
     env = os.environ.copy()
     env.update({
-        "JCODE_HOME": str(home), "JCODE_RUNTIME_DIR": str(run),
-        "JCODE_SOCKET": str(run / "jcode.sock"), "JCODE_NO_TELEMETRY": "1",
-        "JCODE_DEBUG_CONTROL": "1", "JCODE_TEMP_SERVER": "1",
-        "JCODE_SERVER_OWNER_PID": str(os.getpid()), "JCODE_PERF_TIER": "full",
-        "JCODE_THEME": "dark",
+        "BIGT_HOME": str(home), "BIGT_RUNTIME_DIR": str(run),
+        "BIGT_SOCKET": str(run / "bigt.sock"), "BIGT_NO_TELEMETRY": "1",
+        "BIGT_DEBUG_CONTROL": "1", "BIGT_TEMP_SERVER": "1",
+        "BIGT_SERVER_OWNER_PID": str(os.getpid()), "BIGT_PERF_TIER": "full",
+        "BIGT_THEME": "dark",
     })
     env.setdefault("ANTHROPIC_API_KEY", "sk-ant-pinstate")
-    debug_sock = run / "jcode-debug.sock"
+    debug_sock = run / "bigt-debug.sock"
     cmd_path, resp_path = run / "client_cmd", run / "client_resp"
 
     log_fh = (root / "server.log").open("wb")
     server = subprocess.Popen(
-        [binary, "serve", "--socket", env["JCODE_SOCKET"], "--debug-socket",
+        [binary, "serve", "--socket", env["BIGT_SOCKET"], "--debug-socket",
          "--no-update", "--no-selfdev"],
         env=env, stdout=log_fh, stderr=subprocess.STDOUT, preexec_fn=os.setsid)
 
     client: Client | None = None
     try:
-        wait_for_socket(Path(env["JCODE_SOCKET"]))
+        wait_for_socket(Path(env["BIGT_SOCKET"]))
         wait_for_socket(debug_sock)
         sid = dbg(debug_sock, f"create_session:{REPO_ROOT}").strip()
         if sid.startswith("{"):

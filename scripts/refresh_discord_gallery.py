@@ -10,12 +10,12 @@ import post_discord_release as posts
 
 def refresh_one(release, version, embeds, webhook_url):
     body = release['body']
-    delivery = gallery.read_receipt(body, 'jcode', version)
+    delivery = gallery.read_receipt(body, 'bigt', version)
     message_id, digest = delivery
     if (body.splitlines().count(posts.announcement_marker(version)) != 1
             or posts.delivery_records(body, version) != [(digest, '1', f'sent:{message_id}')]):
         raise ValueError('Expected one acknowledged Discord delivery')
-    heading = re.compile(r'^(?:# jcode |## )' + re.escape(version) + r'(?=$|[\s:])')
+    heading = re.compile(r'^(?:# bigt |## )' + re.escape(version) + r'(?=$|[\s:])')
     link = f"<{release['html_url']}>"
     return gallery.refresh_message(webhook_url=webhook_url, delivery=delivery, embeds=embeds,
                                    matches=lambda text: heading.match(text) or link in text)
@@ -42,7 +42,7 @@ def refresh(*, repository, token, webhook_url, tag=''):
             continue
         if gallery.RECEIPT not in (release.get('body') or ''):
             continue
-        embeds = posts.release_embeds('jcode', version)
+        embeds = posts.release_embeds('bigt', version)
         if not embeds:
             continue
         try:

@@ -12,10 +12,10 @@ use crate::provider_catalog::{
 use super::provider_init::{ProviderChoice, login_provider_for_choice};
 use crate::provider_catalog::save_named_api_key;
 
+mod bigt_device;
 mod device_login;
 mod existing_key_notice;
 mod google;
-mod jcode_device;
 mod next_step;
 mod scriptable;
 use google::*;
@@ -240,7 +240,7 @@ pub async fn run_login(
         ProviderChoice::Auto => {
             if options.uses_scriptable_flow()? {
                 anyhow::bail!(
-                    "Scriptable login flags require an explicit provider. Use `jcode login --provider <provider> ...`."
+                    "Scriptable login flags require an explicit provider. Use `bigt login --provider <provider> ...`."
                 );
             }
             if options.supplies_api_key() {
@@ -250,7 +250,7 @@ pub async fn run_login(
             let providers = crate::provider_catalog::cli_login_providers();
             if !io::stdin().is_terminal() {
                 anyhow::bail!(
-                    "`jcode login --provider auto` requires an interactive terminal. Use `jcode login --provider <provider>` in non-interactive mode."
+                    "`bigt login --provider auto` requires an interactive terminal. Use `bigt login --provider <provider>` in non-interactive mode."
                 );
             }
             if let Some(imported) =
@@ -378,7 +378,7 @@ pub async fn run_login_provider(
                 eprintln!("Imported {} existing auth source(s).", imported);
                 Ok(LoginFlowOutcome::Completed)
             }
-            LoginProviderTarget::Jcode => login_jcode_flow(options.no_browser)
+            LoginProviderTarget::Bigt => login_bigt_flow(options.no_browser)
                 .await
                 .map(|_| LoginFlowOutcome::Completed),
             LoginProviderTarget::Claude => login_claude_flow(account_label, options.no_browser)
@@ -619,7 +619,7 @@ fn maybe_persist_default_provider_after_login(
     }
 }
 
-/// Best-effort: tell a running jcode server that on-disk auth has changed so it
+/// Best-effort: tell a running bigt server that on-disk auth has changed so it
 /// can hot-initialize any newly-configured providers. No-op if no server is running.
 async fn notify_running_server_auth_changed_best_effort(provider: Option<&str>) {
     let Ok(mut client) = crate::server::Client::connect().await else {
@@ -643,14 +643,14 @@ async fn notify_running_server_auth_changed_best_effort(provider: Option<&str>) 
     }
 }
 
-async fn login_jcode_flow(no_browser: bool) -> Result<()> {
-    eprintln!("Starting jcode subscription sign-in...");
-    let _ = jcode_device::login_jcode_device_flow(no_browser).await?;
+async fn login_bigt_flow(no_browser: bool) -> Result<()> {
+    eprintln!("Starting bigt subscription sign-in...");
+    let _ = bigt_device::login_bigt_device_flow(no_browser).await?;
     Ok(())
 }
 
-pub(crate) async fn run_jcode_account_login(no_browser: bool) -> Result<()> {
-    login_jcode_flow(no_browser).await
+pub(crate) async fn run_bigt_account_login(no_browser: bool) -> Result<()> {
+    login_bigt_flow(no_browser).await
 }
 
 #[path = "login_key_flows.rs"]
@@ -676,7 +676,7 @@ async fn login_claude_flow(requested_label: Option<&str>, no_browser: bool) -> R
     eprintln!(
         "Account '{}' stored at {}",
         auth::account_store::masked_account_name(profile_email.as_deref()),
-        auth::claude::jcode_path()?.display()
+        auth::claude::bigt_path()?.display()
     );
     crate::telemetry::record_auth_success("claude", "oauth");
     Ok(())
@@ -690,7 +690,7 @@ async fn login_openai_flow(requested_label: Option<&str>, no_browser: bool) -> R
     eprintln!(
         "Successfully logged in to OpenAI! Account '{}' saved to {}",
         auth::account_store::provider_account_name("openai", &label),
-        crate::storage::jcode_dir()?
+        crate::storage::bigt_dir()?
             .join("openai-auth.json")
             .display()
     );
@@ -703,7 +703,7 @@ fn login_azure_flow(options: &LoginOptions) -> Result<()> {
 
     eprintln!("Setting up Azure OpenAI...");
     eprintln!(
-        "Reference: OpenCode supports Azure OpenAI with Entra credentials. jcode uses Azure OpenAI's newer `/openai/v1` API with either Microsoft Entra ID or an API key.\n"
+        "Reference: OpenCode supports Azure OpenAI with Entra credentials. bigt uses Azure OpenAI's newer `/openai/v1` API with either Microsoft Entra ID or an API key.\n"
     );
 
     let has_key_input = options.openai_compatible_api_key.is_some()
@@ -768,7 +768,7 @@ fn login_azure_flow(options: &LoginOptions) -> Result<()> {
         eprintln!();
         eprintln!("Using Microsoft Entra ID via Azure's DefaultAzureCredential chain.");
         eprintln!(
-            "That means jcode can authenticate via `az login`, managed identity, or Azure environment credentials."
+            "That means bigt can authenticate via `az login`, managed identity, or Azure environment credentials."
         );
     } else {
         let key = obtain_api_key(options, "Azure OpenAI")?;
@@ -836,7 +836,7 @@ fn login_openai_compatible_flow(
                     )
                 })?;
             crate::provider_catalog::save_env_value_to_env_file(
-                "JCODE_OPENAI_COMPAT_API_BASE",
+                "BIGT_OPENAI_COMPAT_API_BASE",
                 crate::provider_catalog::OPENAI_COMPAT_PROFILE.env_file,
                 Some(&normalized),
             )?;
@@ -853,7 +853,7 @@ fn login_openai_compatible_flow(
                 anyhow::bail!("Invalid API key environment variable name: {}", api_key_env);
             }
             crate::provider_catalog::save_env_value_to_env_file(
-                "JCODE_OPENAI_COMPAT_API_KEY_NAME",
+                "BIGT_OPENAI_COMPAT_API_KEY_NAME",
                 crate::provider_catalog::OPENAI_COMPAT_PROFILE.env_file,
                 Some(api_key_env),
             )?;
@@ -867,7 +867,7 @@ fn login_openai_compatible_flow(
         };
         if !default_model_input.is_empty() {
             crate::provider_catalog::save_env_value_to_env_file(
-                "JCODE_OPENAI_COMPAT_DEFAULT_MODEL",
+                "BIGT_OPENAI_COMPAT_DEFAULT_MODEL",
                 crate::provider_catalog::OPENAI_COMPAT_PROFILE.env_file,
                 Some(&default_model_input),
             )?;
@@ -977,7 +977,7 @@ fn login_openai_compatible_flow(
     Ok(())
 }
 
-pub use jcode_terminal_prompt::read_secret_line;
+pub use bigt_terminal_prompt::read_secret_line;
 
 mod presenter;
 pub use presenter::install_terminal_login_presenter;
@@ -1028,7 +1028,7 @@ fn login_cursor_flow(options: &LoginOptions) -> Result<()> {
             .join("cursor.env")
             .display()
     );
-    eprintln!("jcode will use the native Cursor HTTPS transport.");
+    eprintln!("bigt will use the native Cursor HTTPS transport.");
     crate::telemetry::record_auth_success("cursor", "api_key");
     emit_key_login_success(options, "cursor", "cursor.env")
 }
@@ -1071,13 +1071,13 @@ async fn login_gemini_flow(no_browser: bool) -> Result<()> {
 
     eprintln!("Starting native Gemini Code Assist login...");
     eprintln!(
-        "Note: Code Assist for individuals is retired. Personal accounts should use `jcode login --provider antigravity`."
+        "Note: Code Assist for individuals is retired. Personal accounts should use `bigt login --provider antigravity`."
     );
     eprintln!(
         "If your student/education plan is attached to your Google account, use that account in the browser flow."
     );
     eprintln!(
-        "If browser launch fails, or you pass `--no-browser`, jcode will prompt for the manual authorization code."
+        "If browser launch fails, or you pass `--no-browser`, bigt will prompt for the manual authorization code."
     );
     eprintln!(
         "Note: school / Workspace Google accounts may also require GOOGLE_CLOUD_PROJECT and GOOGLE_CLOUD_LOCATION for Code Assist entitlement checks."

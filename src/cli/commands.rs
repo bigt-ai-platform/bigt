@@ -243,7 +243,7 @@ fn run_cloud_sessions_helper_command(action: CloudSessionsSubcommand) -> Result<
 }
 
 fn cloud_sessions_config_path() -> Result<PathBuf> {
-    Ok(crate::storage::jcode_dir()?.join("cloud_sessions.json"))
+    Ok(crate::storage::bigt_dir()?.join("cloud_sessions.json"))
 }
 
 fn load_cloud_sessions_config() -> Result<Option<CloudSessionsConfig>> {
@@ -324,7 +324,7 @@ fn run_cloud_sessions_configure(
         config.api_token = Some(value);
     }
     if let Some(var) = non_empty(api_token_env) {
-        let value = jcode_env::var(&var)
+        let value = bigt_env::var(&var)
             .map_err(|err| anyhow::anyhow!("failed to read {var} for --api-token-env: {err}"))?;
         let value = non_empty(Some(value))
             .ok_or_else(|| anyhow::anyhow!("{var} for --api-token-env was empty"))?;
@@ -466,7 +466,7 @@ struct SyncCandidate {
 }
 
 fn cloud_sessions_sync_state_path() -> Result<PathBuf> {
-    Ok(crate::storage::jcode_dir()?.join("cloud_sessions_sync.json"))
+    Ok(crate::storage::bigt_dir()?.join("cloud_sessions_sync.json"))
 }
 
 fn load_cloud_sessions_sync_state() -> Result<CloudSessionsSyncState> {
@@ -509,17 +509,17 @@ fn resolve_sync_sessions_dir(override_path: Option<&str>) -> Result<PathBuf> {
     if let Some(path) = override_path.map(str::trim).filter(|path| !path.is_empty()) {
         return Ok(expand_home_path(path));
     }
-    Ok(crate::storage::jcode_dir()?.join("sessions"))
+    Ok(crate::storage::bigt_dir()?.join("sessions"))
 }
 
 fn expand_home_path(path: &str) -> PathBuf {
     if let Some(stripped) = path.strip_prefix("~/")
-        && let Some(home) = jcode_env::home_dir()
+        && let Some(home) = bigt_env::home_dir()
     {
         return home.join(stripped);
     }
     if path == "~"
-        && let Some(home) = jcode_env::home_dir()
+        && let Some(home) = bigt_env::home_dir()
     {
         return home;
     }
@@ -1353,7 +1353,7 @@ fn resolve_jade_sessions_helper(override_path: Option<&str>) -> Result<PathBuf> 
         return Ok(PathBuf::from(path));
     }
 
-    if let Some(path) = jcode_env::var_os("JCODE_JADE_SESSIONS_HELPER")
+    if let Some(path) = bigt_env::var_os("BIGT_JADE_SESSIONS_HELPER")
         .filter(|path| !path.is_empty())
         .map(PathBuf::from)
     {
@@ -1365,7 +1365,7 @@ fn resolve_jade_sessions_helper(override_path: Option<&str>) -> Result<PathBuf> 
         candidates.push(cwd.join("../jade/scripts/jade_sessions.py"));
         candidates.push(cwd.join("jade/scripts/jade_sessions.py"));
     }
-    if let Some(home) = jcode_env::home_dir() {
+    if let Some(home) = bigt_env::home_dir() {
         candidates.push(home.join("jade/scripts/jade_sessions.py"));
     }
 
@@ -1376,7 +1376,7 @@ fn resolve_jade_sessions_helper(override_path: Option<&str>) -> Result<PathBuf> 
     }
 
     anyhow::bail!(
-        "Could not find Jade session helper. Set --helper PATH or JCODE_JADE_SESSIONS_HELPER. Expected a private helper like ~/jade/scripts/jade_sessions.py"
+        "Could not find Jade session helper. Set --helper PATH or BIGT_JADE_SESSIONS_HELPER. Expected a private helper like ~/jade/scripts/jade_sessions.py"
     );
 }
 
@@ -1414,11 +1414,7 @@ pub async fn run_transcript_command(
 
     // Focused-window lookup needs the user's compositor, so it happens here in
     // the client rather than in the (possibly remote) server.
-    let session = session.or_else(|| {
-        jcode_voice::dictation::focused_jcode_session()
-            .ok()
-            .flatten()
-    });
+    let session = session.or_else(|| bigt_voice::dictation::focused_bigt_session().ok().flatten());
     let mut client = crate::server::Client::connect_debug().await?;
     let request_id = client.send_transcript(&text, mode, session).await?;
 
@@ -1434,7 +1430,7 @@ pub async fn run_transcript_command(
     }
 }
 
-/// `jcode companion --no-*` flags. Each turns a feature off on top of the
+/// `bigt companion --no-*` flags. Each turns a feature off on top of the
 /// `[companion]` config. A flag can never turn on something config disables.
 #[derive(Debug, Default, Clone, Copy)]
 pub struct CompanionFlags {
@@ -1450,7 +1446,7 @@ pub struct CompanionFlags {
 }
 
 impl CompanionFlags {
-    pub fn apply(self, options: &mut jcode_companion::CompanionOptions) {
+    pub fn apply(self, options: &mut bigt_companion::CompanionOptions) {
         options.voice &= !self.no_voice;
         options.voice_waveform &= !self.no_voice_waveform;
         options.voice_notifications &= !self.no_voice_notifications;
@@ -1479,16 +1475,16 @@ pub async fn run_companion_command(status: bool, flags: CompanionFlags) -> Resul
             Err(error) => anyhow::bail!("{error}"),
         }
     }
-    let mut options = jcode_companion::CompanionOptions::from_config();
+    let mut options = bigt_companion::CompanionOptions::from_config();
     flags.apply(&mut options);
-    jcode_companion::run(options).await
+    bigt_companion::run(options).await
 }
 
 pub async fn run_dictate_command(type_output: bool) -> Result<()> {
-    let run = jcode_voice::dictation::run_configured().await?;
+    let run = bigt_voice::dictation::run_configured().await?;
 
     if type_output {
-        jcode_voice::dictation::type_text(&run.text)
+        bigt_voice::dictation::type_text(&run.text)
     } else {
         run_transcript_command(Some(run.text), run.mode, None).await
     }
@@ -1612,23 +1608,23 @@ pub fn run_pair_command(list: bool, revoke: Option<String>) -> Result<()> {
     let gw_config = &crate::config::config().gateway;
 
     if !gw_config.enabled {
-        eprintln!("\x1b[33m⚠\x1b[0m  Gateway is disabled. Enable it in ~/.jcode/config.toml:\n");
+        eprintln!("\x1b[33m⚠\x1b[0m  Gateway is disabled. Enable it in ~/.bigt/config.toml:\n");
         eprintln!("    \x1b[2m[gateway]\x1b[0m");
         eprintln!("    \x1b[2menabled = true\x1b[0m");
         eprintln!("    \x1b[2mport = {}\x1b[0m\n", gw_config.port);
-        eprintln!("  Then restart the jcode server.\n");
+        eprintln!("  Then restart the bigt server.\n");
     }
 
     let code = registry.generate_pairing_code();
     let connect_host = resolve_connect_host(&gw_config.bind_addr);
     let pair_uri = format!(
-        "jcode://pair?host={}&port={}&code={}",
+        "bigt://pair?host={}&port={}&code={}",
         connect_host, gw_config.port, code
     );
 
     eprintln!();
-    eprintln!("  \x1b[1mScan with the jcode iOS app:\x1b[0m\n");
-    match jcode_terminal_prompt::qr::render_unicode_qr(&pair_uri) {
+    eprintln!("  \x1b[1mScan with the bigt iOS app:\x1b[0m\n");
+    match bigt_terminal_prompt::qr::render_unicode_qr(&pair_uri) {
         Ok(qr) => {
             for line in qr.lines() {
                 eprintln!("  {line}");
@@ -1651,7 +1647,7 @@ pub fn run_pair_command(list: bool, revoke: Option<String>) -> Result<()> {
 
     if connect_host == gateway::UNKNOWN_CONNECT_HOST {
         eprintln!(
-            "\n  \x1b[33mTip:\x1b[0m set JCODE_GATEWAY_HOST to your reachable Tailscale hostname."
+            "\n  \x1b[33mTip:\x1b[0m set BIGT_GATEWAY_HOST to your reachable Tailscale hostname."
         );
     }
 
@@ -1704,7 +1700,7 @@ pub async fn run_browser(action: &str, requested: Option<&str>) -> Result<()> {
             if let Some(saved) = browser::saved_browser_preference() {
                 println!("  configured by setup: {}", saved.id());
             }
-            println!("\nOverride with `jcode browser setup <browser>` or JCODE_BROWSER=<browser>.");
+            println!("\nOverride with `bigt browser setup <browser>` or BIGT_BROWSER=<browser>.");
         }
         "status" => {
             let target = browser::resolve_target_browser(requested)?;
@@ -1761,7 +1757,7 @@ pub async fn run_browser(action: &str, requested: Option<&str>) -> Result<()> {
                     .as_deref()
                     .unwrap_or("another browser");
                 println!(
-                    "\n{name} is not connected: the bridge that answered belongs to {answering}. Browser actions with browser={} will fail until {name} runs the Browser Agent Bridge extension. Run `jcode browser setup {}` to set it up.",
+                    "\n{name} is not connected: the bridge that answered belongs to {answering}. Browser actions with browser={} will fail until {name} runs the Browser Agent Bridge extension. Run `bigt browser setup {}` to set it up.",
                     target.kind.id(),
                     target.kind.id()
                 );
@@ -1774,7 +1770,7 @@ pub async fn run_browser(action: &str, requested: Option<&str>) -> Result<()> {
                 println!("\nBuilt-in browser tool is ready.");
             } else if status.responding && !status.compatible {
                 println!(
-                    "\nThe browser bridge is connected, but the installed extension is out of date for this jcode build. Run `jcode browser setup` to repair or update it."
+                    "\nThe browser bridge is connected, but the installed extension is out of date for this bigt build. Run `bigt browser setup` to repair or update it."
                 );
             } else if status.binary_installed && !browser::is_browser_running(target.kind) {
                 println!(
@@ -1783,7 +1779,7 @@ pub async fn run_browser(action: &str, requested: Option<&str>) -> Result<()> {
                 );
             } else if status.binary_installed {
                 println!(
-                    "\n{} is running, but the bridge is not responding. Check that the Browser Agent Bridge extension is enabled ({}). Run `jcode browser setup` only to repair the install.",
+                    "\n{} is running, but the bridge is not responding. Check that the Browser Agent Bridge extension is enabled ({}). Run `bigt browser setup` only to repair the install.",
                     name,
                     target.kind.extensions_page()
                 );
@@ -1791,7 +1787,7 @@ pub async fn run_browser(action: &str, requested: Option<&str>) -> Result<()> {
                     println!("{diagnosis}");
                 }
             } else {
-                println!("\nRun `jcode browser setup` to install or repair it.");
+                println!("\nRun `bigt browser setup` to install or repair it.");
             }
         }
         other => {
@@ -1909,13 +1905,13 @@ pub fn run_server_promote_command(version: Option<&str>, emit_json: bool) -> Res
     let promoted = previous.as_deref() != Some(version.as_str());
     let detail = if promoted {
         format!(
-            "shared-server channel {} -> {}. Run `jcode server reload` to apply it to the running daemon.",
+            "shared-server channel {} -> {}. Run `bigt server reload` to apply it to the running daemon.",
             previous.as_deref().unwrap_or("<unset>"),
             version
         )
     } else {
         format!(
-            "shared-server channel already points to {}. Run `jcode server reload` if the running daemon has not applied it.",
+            "shared-server channel already points to {}. Run `bigt server reload` if the running daemon has not applied it.",
             version
         )
     };
@@ -1953,7 +1949,7 @@ fn validate_server_reload_report(report: &ServerReloadReport) -> Result<()> {
     // returned Ok(()), and the distinction lived only inside the JSON body.
     //
     // Scope is deliberately narrow, because the comment below documents that
-    // an installer may call `jcode server reload` unconditionally. The two
+    // an installer may call `bigt server reload` unconditionally. The two
     // states that are arguably a success keep exit 0: there was nothing
     // running (`had_listener == false`), or the binary was already current
     // (`already_current`). Only the not-ready handoff, where the daemon is
@@ -1962,7 +1958,7 @@ fn validate_server_reload_report(report: &ServerReloadReport) -> Result<()> {
     // usable and the report must not claim a new binary is already serving.
     if report.reloaded && !report.handoff_ready {
         anyhow::bail!(
-            "jcode server reload was requested but the new server never became ready: {}",
+            "bigt server reload was requested but the new server never became ready: {}",
             report.detail
         );
     }
@@ -2014,15 +2010,15 @@ async fn run_server_reload_command_to(
     };
 
     // No server? Nothing to reload. This is a success so an installer can call
-    // `jcode server reload` unconditionally after swapping the binary.
+    // `bigt server reload` unconditionally after swapping the binary.
     if !crate::server::has_live_listener(&socket).await {
         // Reap a stale socket left by a crashed daemon so the next launch binds
         // cleanly instead of wedging in a connect-retry loop.
         let reaped = crate::server::reap_stale_socket_if_dead(&socket).await;
         let detail = if reaped {
-            "No running jcode server found; cleared a stale socket.".to_string()
+            "No running bigt server found; cleared a stale socket.".to_string()
         } else {
-            "No running jcode server found; nothing to reload.".to_string()
+            "No running bigt server found; nothing to reload.".to_string()
         };
         return emit(ServerReloadReport {
             socket: socket.display().to_string(),
@@ -2123,7 +2119,7 @@ async fn run_server_reload_command_to(
             reloaded: false,
             already_current: true,
             handoff_ready: true,
-            detail: "jcode server is already running the newest binary; no reload needed."
+            detail: "bigt server is already running the newest binary; no reload needed."
                 .to_string(),
         });
     }
@@ -2136,9 +2132,9 @@ async fn run_server_reload_command_to(
     );
 
     let detail = if handoff_ready {
-        "jcode server reloaded onto the newest binary.".to_string()
+        "bigt server reloaded onto the newest binary.".to_string()
     } else {
-        "jcode server reload requested; the new server is still coming up.".to_string()
+        "bigt server reload requested; the new server is still coming up.".to_string()
     };
 
     emit(ServerReloadReport {
@@ -2167,8 +2163,8 @@ pub async fn run_server_stop_command(force: bool, emit_json: bool) -> Result<()>
     use std::time::{Duration, Instant};
 
     if !force {
-        let msg = "`jcode server stop` terminates the daemon and drops any live headless/swarm sessions. \
-Prefer `jcode server reload` to pick up an upgrade gracefully. \
+        let msg = "`bigt server stop` terminates the daemon and drops any live headless/swarm sessions. \
+Prefer `bigt server reload` to pick up an upgrade gracefully. \
 Re-run with `--force` if you really want to stop the server.";
         if emit_json {
             println!(
@@ -2213,10 +2209,10 @@ Re-run with `--force` if you really want to stop the server.";
                 match crate::platform::signal_detached_process_group(pid, libc::SIGTERM) {
                     Ok(()) => {
                         signaled_pid = Some(pid);
-                        detail = format!("Sent SIGTERM to jcode server (pid {pid}).");
+                        detail = format!("Sent SIGTERM to bigt server (pid {pid}).");
                     }
                     Err(e) => {
-                        detail = format!("Failed to signal jcode server (pid {pid}): {e}");
+                        detail = format!("Failed to signal bigt server (pid {pid}): {e}");
                     }
                 }
             }
@@ -2225,15 +2221,15 @@ Re-run with `--force` if you really want to stop the server.";
                 match crate::platform::signal_detached_process_group(pid, 0) {
                     Ok(()) => {
                         signaled_pid = Some(pid);
-                        detail = format!("Terminated jcode server (pid {pid}).");
+                        detail = format!("Terminated bigt server (pid {pid}).");
                     }
                     Err(e) => {
-                        detail = format!("Failed to terminate jcode server (pid {pid}): {e}");
+                        detail = format!("Failed to terminate bigt server (pid {pid}): {e}");
                     }
                 }
             }
         } else {
-            detail = format!("Registered jcode server (pid {pid}) is not running.");
+            detail = format!("Registered bigt server (pid {pid}) is not running.");
         }
     } else if had_listener {
         // A listener answers but no registry entry maps to it. We deliberately
@@ -2242,7 +2238,7 @@ Re-run with `--force` if you really want to stop the server.";
         // registry entry.)
         detail = "Found a live server socket with no registry entry.".to_string();
     } else {
-        detail = "No running jcode server found.".to_string();
+        detail = "No running bigt server found.".to_string();
     }
 
     // Wait for the listener to disappear after signalling. Escalate to SIGKILL
@@ -2297,16 +2293,16 @@ Re-run with `--force` if you really want to stop the server.";
             println!("{detail}");
         }
         if stopped && signaled_pid.is_some() {
-            println!("jcode server stopped.");
+            println!("bigt server stopped.");
         } else if stopped && !had_listener && signaled_pid.is_none() {
             // Nothing was running; this is still a success for an installer.
         } else if !stopped {
             println!(
-                "jcode server did not exit cleanly; it may still be shutting down. Re-run if needed."
+                "bigt server did not exit cleanly; it may still be shutting down. Re-run if needed."
             );
         }
         if reaped {
-            println!("Cleared a stale jcode socket.");
+            println!("Cleared a stale bigt socket.");
         }
     }
 
@@ -2341,7 +2337,7 @@ pub async fn run_single_message_command(
         ));
     }
     let registry = crate::tool::Registry::new(provider.clone()).await;
-    // Load MCP servers from ~/.jcode/mcp.json so headless `jcode run` has the
+    // Load MCP servers from ~/.bigt/mcp.json so headless `bigt run` has the
     // same `mcp__*` tools as interactive/server sessions. This is non-blocking:
     // `register_mcp_tools` advertises cached tool schemas synchronously (so the
     // first locked tool snapshot already contains MCP tools, for zero
@@ -2352,9 +2348,9 @@ pub async fn run_single_message_command(
         registry.register_mcp_tools(None, None, None).await;
         // Cold-cache gap: when a configured MCP server has no cached schema yet
         // (first ever use, or reconfigured), advertise-early registers nothing
-        // for it, and a single-turn `jcode run` locks its tool snapshot before
+        // for it, and a single-turn `bigt run` locks its tool snapshot before
         // the background connection finishes, so the model would never see those
-        // tools. Long-lived sessions recover on a later turn, but `jcode run`
+        // tools. Long-lived sessions recover on a later turn, but `bigt run`
         // has no later turn. So, only when the cache is cold for some configured
         // server, briefly wait for the first connection to register tools before
         // the agent runs. Warm runs skip this entirely and stay instant. (#390)
@@ -2376,7 +2372,7 @@ pub async fn run_single_message_command(
     run_single_message_with_agent(&mut agent, provider, prompt.into(), emit_json, emit_ndjson).await
 }
 
-/// Provider id for `jcode run --json`/`--ndjson` output.
+/// Provider id for `bigt run --json`/`--ndjson` output.
 ///
 /// Every direct OpenAI-compatible profile (Ollama, LM Studio, DeepSeek, custom
 /// endpoints, ...) runs on the OpenRouter transport, whose `name()` is the
@@ -2437,7 +2433,7 @@ async fn run_single_message_with_agent(
     .await;
 
     // `Agent::new` and session restore both register this process as the active
-    // owner. Unlike the interactive lifecycle, `jcode run` has no later quit
+    // owner. Unlike the interactive lifecycle, `bigt run` has no later quit
     // path to close the session. Finalize after output has been emitted, while
     // returning the original command result unchanged. This prevents a normal
     // one-shot exit from looking like a stale-PID crash on the next startup
@@ -2446,11 +2442,11 @@ async fn run_single_message_with_agent(
     result
 }
 
-/// Whether headless `jcode run` should load MCP servers from `~/.jcode/mcp.json`.
-/// Enabled by default; set `JCODE_RUN_MCP=0` (or `false`/`off`/`no`) to skip MCP
+/// Whether headless `bigt run` should load MCP servers from `~/.bigt/mcp.json`.
+/// Enabled by default; set `BIGT_RUN_MCP=0` (or `false`/`off`/`no`) to skip MCP
 /// registration for latency-sensitive scripting. (#390)
 fn run_command_mcp_enabled() -> bool {
-    jcode_env::var("JCODE_RUN_MCP")
+    bigt_env::var("BIGT_RUN_MCP")
         .ok()
         .map(|value| {
             let value = value.trim().to_ascii_lowercase();
@@ -2459,11 +2455,11 @@ fn run_command_mcp_enabled() -> bool {
         .unwrap_or(true)
 }
 
-/// Max time `jcode run` waits for cold-cache MCP servers to register their
-/// tools before running the single turn. Override with `JCODE_RUN_MCP_WAIT_MS`
+/// Max time `bigt run` waits for cold-cache MCP servers to register their
+/// tools before running the single turn. Override with `BIGT_RUN_MCP_WAIT_MS`
 /// (0 disables the wait).
 fn run_command_mcp_cold_wait() -> std::time::Duration {
-    let ms = jcode_env::var("JCODE_RUN_MCP_WAIT_MS")
+    let ms = bigt_env::var("BIGT_RUN_MCP_WAIT_MS")
         .ok()
         .and_then(|value| value.trim().parse::<u64>().ok())
         .unwrap_or(5000);
@@ -2496,7 +2492,7 @@ fn uncached_enabled_mcp_servers(
 #[path = "mcp_startup_tests.rs"]
 mod mcp_startup_tests;
 
-/// Bridge the cold-cache gap for `jcode run`: if any configured MCP server has
+/// Bridge the cold-cache gap for `bigt run`: if any configured MCP server has
 /// no cached schema, briefly poll the registry until its `mcp__*` tools appear
 /// (or the budget elapses) so the single turn's locked tool snapshot includes
 /// them. Warm caches return immediately because `cold_cache_mcp_servers` is
@@ -2511,7 +2507,7 @@ async fn wait_for_cold_cache_mcp_tools(registry: &crate::tool::Registry) {
         return;
     }
     crate::logging::info(&format!(
-        "jcode run: waiting up to {}ms for cold-cache MCP server(s) to register tools: {}",
+        "bigt run: waiting up to {}ms for cold-cache MCP server(s) to register tools: {}",
         budget.as_millis(),
         cold_servers.join(", ")
     ));
@@ -2521,14 +2517,12 @@ async fn wait_for_cold_cache_mcp_tools(registry: &crate::tool::Registry) {
             .iter()
             .all(|server| registry.has_mcp_tools_for_server(server));
         if covered {
-            crate::logging::info(
-                "jcode run: cold-cache MCP server(s) registered tools; proceeding",
-            );
+            crate::logging::info("bigt run: cold-cache MCP server(s) registered tools; proceeding");
             return;
         }
         if std::time::Instant::now() >= deadline {
             crate::logging::warn(
-                "jcode run: timed out waiting for cold-cache MCP server(s); \
+                "bigt run: timed out waiting for cold-cache MCP server(s); \
                  their tools may be missing from this run",
             );
             return;
@@ -2638,7 +2632,7 @@ async fn run_single_message_command_plain_with_auto_poke(
                 gate_digest_delivered = true;
                 next_message = message;
                 eprintln!(
-                    "We asked the agent to double-check this turn's weak points. Set JCODE_RUN_AUTO_POKE=0 to disable."
+                    "We asked the agent to double-check this turn's weak points. Set BIGT_RUN_AUTO_POKE=0 to disable."
                 );
                 continue;
             }
@@ -2658,7 +2652,7 @@ async fn run_single_message_command_plain_with_auto_poke(
                 confidence_spike_challenged |= confidence_spike_challenge;
                 next_message = message;
                 eprintln!(
-                    "Todos are done. Asking the agent for a final confidence check. Set JCODE_RUN_AUTO_POKE=0 to disable."
+                    "Todos are done. Asking the agent for a final confidence check. Set BIGT_RUN_AUTO_POKE=0 to disable."
                 );
                 continue;
             }
@@ -2779,7 +2773,7 @@ async fn run_single_message_command_capture_with_auto_poke(
                 gate_digest_delivered = true;
                 next_message = message;
                 eprintln!(
-                    "We asked the agent to double-check this turn's weak points. Set JCODE_RUN_AUTO_POKE=0 to disable."
+                    "We asked the agent to double-check this turn's weak points. Set BIGT_RUN_AUTO_POKE=0 to disable."
                 );
                 continue;
             }
@@ -3009,7 +3003,7 @@ async fn run_single_message_command_ndjson(
                 gate_digest_delivered = true;
                 next_message = message;
                 eprintln!(
-                    "We asked the agent to double-check this turn's weak points. Set JCODE_RUN_AUTO_POKE=0 to disable."
+                    "We asked the agent to double-check this turn's weak points. Set BIGT_RUN_AUTO_POKE=0 to disable."
                 );
                 continue;
             }

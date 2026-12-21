@@ -16,23 +16,23 @@ def main():
     parser.add_argument('--binary', required=True, type=Path)
     args = parser.parse_args()
     binary = args.binary.resolve()
-    scratch = Path(os.environ['JCODE_SCRATCH_DIR'])
+    scratch = Path(os.environ['BIGT_SCRATCH_DIR'])
     with tempfile.TemporaryDirectory(prefix='cloud-detached-', dir=scratch) as tmp:
         root = Path(tmp)
         home = root / 'home'
-        jcode = home / '.jcode'
+        bigt = home / '.bigt'
         runtime = root / 'runtime'
         gates = root / 'gates'
-        for directory in (jcode, runtime, gates):
+        for directory in (bigt, runtime, gates):
             directory.mkdir(parents=True, exist_ok=True)
             directory.chmod(0o700)
         env = {
             'PATH': '/usr/local/bin:/usr/bin:/bin', 'LANG': 'C.UTF-8',
-            'HOME': str(home), 'JCODE_HOME': str(jcode),
-            'XDG_RUNTIME_DIR': str(runtime), 'JCODE_RUNTIME_DIR': str(runtime),
-            'TMPDIR': str(root), 'JCODE_NO_TELEMETRY': '1',
-            'JCODE_TEST_WORKSPACE': str(root),
-            'JCODE_NO_AUTO_UPDATE': '1', 'JCODE_NON_INTERACTIVE': '1',
+            'HOME': str(home), 'BIGT_HOME': str(bigt),
+            'XDG_RUNTIME_DIR': str(runtime), 'BIGT_RUNTIME_DIR': str(runtime),
+            'TMPDIR': str(root), 'BIGT_NO_TELEMETRY': '1',
+            'BIGT_TEST_WORKSPACE': str(root),
+            'BIGT_NO_AUTO_UPDATE': '1', 'BIGT_NON_INTERACTIVE': '1',
             'FAKE_LOG': str(root / 'requests.jsonl'), 'FAKE_LABEL': 'detached',
             'FAKE_PORT_FILE': str(root / 'port'), 'FAKE_CONTROL_DIR': str(gates),
         }
@@ -48,11 +48,11 @@ def main():
                     time.sleep(0.05)
                 port = (root / 'port').read_text().strip()
                 env.update({
-                    'JCODE_OPENAI_COMPAT_API_BASE': f'http://127.0.0.1:{port}/v1',
+                    'BIGT_OPENAI_COMPAT_API_BASE': f'http://127.0.0.1:{port}/v1',
                     'OPENAI_COMPAT_API_KEY': 'isolated-fixture',
-                    'JCODE_OPENAI_COMPAT_DEFAULT_MODEL': 'fake-model',
+                    'BIGT_OPENAI_COMPAT_DEFAULT_MODEL': 'fake-model',
                 })
-                (jcode / 'config.toml').write_text('[provider]\ndefault_provider = "openai-compatible"\n[server]\nmobile_push = false\n')
+                (bigt / 'config.toml').write_text('[provider]\ndefault_provider = "openai-compatible"\n[server]\nmobile_push = false\n')
 
                 def run(*arguments, expected=0):
                     result = subprocess.run([str(binary), '--no-update', '--no-selfdev', *arguments], env=env, cwd=root, capture_output=True, text=True, timeout=60)
@@ -88,14 +88,14 @@ def main():
                 assert '[detached] ack' in report['log'], report
                 assert 'must not run concurrently' not in (root / 'requests.jsonl').read_text()
                 if os.name == 'posix':
-                    log = jcode / 'cloud_runs' / session / 'run.log'
+                    log = bigt / 'cloud_runs' / session / 'run.log'
                     assert log.stat().st_mode & 0o077 == 0
                 print('PASS: real detached turn, busy rejection, supervisor completion, private logs, session inspection')
             finally:
                 (gates / 'detached.release').write_text('release\n')
                 if supervisor_pid is not None:
                     try:
-                        marker = ('JCODE_TEST_WORKSPACE=' + str(root)).encode()
+                        marker = ('BIGT_TEST_WORKSPACE=' + str(root)).encode()
                         owned = marker in Path(f'/proc/{supervisor_pid}/environ').read_bytes().split(b'\0')
                         if owned:
                             os.killpg(supervisor_pid, signal.SIGTERM)

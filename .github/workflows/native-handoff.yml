@@ -18,8 +18,8 @@ permissions:
   contents: read
 
 env:
-  JCODE_CI: '1'
-  JCODE_CI_BUILD: '1'
+  BIGT_CI: '1'
+  BIGT_CI_BUILD: '1'
   CARGO_BUILD_RUSTC_WRAPPER: ''
   CARGO_INCREMENTAL: '0'
   CARGO_PROFILE_RELEASE_OPT_LEVEL: '3'
@@ -30,7 +30,7 @@ env:
 
 jobs:
   producer:
-    if: github.repository == '1jehuang/jcode' && github.ref == 'refs/heads/master'
+    if: github.repository == 'bigt-ai-platform/bigt' && github.ref == 'refs/heads/master'
     runs-on: ${{ inputs.lane == 'linux-arm64' && 'ubuntu-24.04' || 'macos-15' }}
     timeout-minutes: 120
     outputs:
@@ -82,24 +82,24 @@ jobs:
           LANE: ${{ inputs.lane }}
           # Only the trusted hosted producer receives an account key. No signing
           # credentials or elevated GitHub token are available to this job.
-          JCODE_API_KEY: ${{ inputs.lane == 'linux-arm64' && secrets.JUSTRUST_API_KEY || '' }}
+          BIGT_API_KEY: ${{ inputs.lane == 'linux-arm64' && secrets.JUSTRUST_API_KEY || '' }}
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           git diff --exit-code
           if [[ "$LANE" == linux-arm64 ]]; then
-            test -n "$JCODE_API_KEY" || { echo 'JUSTRUST_API_KEY is required for hosted ARM builds' >&2; exit 1; }
+            test -n "$BIGT_API_KEY" || { echo 'JUSTRUST_API_KEY is required for hosted ARM builds' >&2; exit 1; }
             export CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_RUSTFLAGS='-Ztls-model=emulated'
-            justrust build --remote --locked --release --bin jcode --target aarch64-unknown-linux-gnu -Zbuild-std=std,panic_abort --features linux-compat-vendored-openssl
+            justrust build --remote --locked --release --bin bigt --target aarch64-unknown-linux-gnu -Zbuild-std=std,panic_abort --features linux-compat-vendored-openssl
             target=aarch64-unknown-linux-gnu
           else
             # Uses Apple's installed SDK only on the native GitHub macOS runner.
-            justrust build --local --locked --release --bin jcode --target aarch64-apple-darwin
+            justrust build --local --locked --release --bin bigt --target aarch64-apple-darwin
             target=aarch64-apple-darwin
           fi
           git diff --exit-code
           mkdir handoff
-          cp "target/$target/release/jcode" handoff/jcode
+          cp "target/$target/release/bigt" handoff/bigt
           justrust show > handoff/build-report.txt
           justrust show --json > handoff/build-report.json
       - name: Seal artifact provenance
@@ -143,7 +143,7 @@ jobs:
 
   sign-macos:
     needs: [producer, native-verify]
-    if: inputs.sign_macos && inputs.lane == 'macos-arm64' && github.repository == '1jehuang/jcode' && github.ref == 'refs/heads/master'
+    if: inputs.sign_macos && inputs.lane == 'macos-arm64' && github.repository == 'bigt-ai-platform/bigt' && github.ref == 'refs/heads/master'
     runs-on: macos-15
     # Configure required reviewers AND deployment branch restriction to master.
     environment: native-handoff-signing

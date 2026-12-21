@@ -1,7 +1,7 @@
 name: Publish TypeScript SDK
 
 env:
-  JCODE_CI: "1"
+  BIGT_CI: "1"
   # CI builds without the local parallel-frontend rustc wrapper from
   # .cargo/config.toml (a POSIX shell script; see scripts/rustc-parallel-frontend).
   CARGO_BUILD_RUSTC_WRAPPER: ""
@@ -9,13 +9,13 @@ env:
 on:
   workflow_call:
     inputs:
-      jcode_release_tag:
+      bigt_release_tag:
         type: string
         required: true
   workflow_dispatch:
     inputs:
-      jcode_release_tag:
-        description: Released jcode tag whose binaries should be bundled
+      bigt_release_tag:
+        description: Released bigt tag whose binaries should be bundled
         required: true
 
 permissions:
@@ -23,7 +23,7 @@ permissions:
 
 jobs:
   publish:
-    name: Publish @1jehuang/jcode-sdk
+    name: Publish @1jehuang/bigt-sdk
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -48,7 +48,7 @@ jobs:
 
       - name: Enforce Rust and TypeScript SDK surface parity
         working-directory: ${{ github.workspace }}
-        run: cargo test -p jcode-sdk parity -- --nocapture
+        run: cargo test -p bigt-sdk parity -- --nocapture
 
       - name: Install dependencies
         run: npm ci
@@ -64,22 +64,22 @@ jobs:
         id: channel
         working-directory: ${{ github.workspace }}
         env:
-          JCODE_RELEASE_TAG: ${{ inputs.jcode_release_tag }}
-        run: node scripts/version_sdk_release.mjs "$JCODE_RELEASE_TAG" >> "$GITHUB_OUTPUT"
+          BIGT_RELEASE_TAG: ${{ inputs.bigt_release_tag }}
+        run: node scripts/version_sdk_release.mjs "$BIGT_RELEASE_TAG" >> "$GITHUB_OUTPUT"
 
-      - name: Download released jcode runtimes
+      - name: Download released bigt runtimes
         working-directory: ${{ github.workspace }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p sdk-runtime-assets
-          gh release download "${{ inputs.jcode_release_tag }}" --dir sdk-runtime-assets \
-            --pattern 'jcode-linux-x86_64.tar.gz' \
-            --pattern 'jcode-linux-aarch64.tar.gz' \
-            --pattern 'jcode-macos-x86_64.tar.gz' \
-            --pattern 'jcode-macos-aarch64.tar.gz' \
-            --pattern 'jcode-windows-x86_64.tar.gz' \
-            --pattern 'jcode-windows-aarch64.tar.gz'
+          gh release download "${{ inputs.bigt_release_tag }}" --dir sdk-runtime-assets \
+            --pattern 'bigt-linux-x86_64.tar.gz' \
+            --pattern 'bigt-linux-aarch64.tar.gz' \
+            --pattern 'bigt-macos-x86_64.tar.gz' \
+            --pattern 'bigt-macos-aarch64.tar.gz' \
+            --pattern 'bigt-windows-x86_64.tar.gz' \
+            --pattern 'bigt-windows-aarch64.tar.gz'
 
       - name: Prepare platform packages
         working-directory: ${{ github.workspace }}

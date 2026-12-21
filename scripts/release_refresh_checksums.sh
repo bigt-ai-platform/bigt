@@ -12,7 +12,7 @@
 set -euo pipefail
 
 tag="${1:?usage: $0 <tag>}"
-repo="${GH_REPO:-${GITHUB_REPOSITORY:-1jehuang/jcode}}"
+repo="${GH_REPO:-${GITHUB_REPOSITORY:-bigt-ai-platform/bigt}}"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 

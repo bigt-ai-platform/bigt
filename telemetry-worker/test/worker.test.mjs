@@ -1203,7 +1203,7 @@ test("web_vital validates, caps, stores, and appends firehose fields", async () 
       metric_value: 999_999,
       rating: "poor",
       message: "must not persist",
-      url: "https://jcode.sh/private?token=secret",
+      url: "https://bigt.ai/private?token=secret",
     })),
     { DB: db, FIREHOSE_WEB: webFirehose },
     makeCtx(),
@@ -1383,16 +1383,16 @@ test("account_linked joins telemetry_id and account_id", async () => {
 // CORS for the website beacon
 // ---------------------------------------------------------------------------
 
-test("OPTIONS preflight from jcode.sh echoes the origin", async () => {
+test("OPTIONS preflight from bigt.ai echoes the origin", async () => {
   const response = await worker.fetch(
     new Request(EVENT_URL, {
       method: "OPTIONS",
-      headers: { Origin: "https://jcode.sh" },
+      headers: { Origin: "https://bigt.ai" },
     }),
     { DB: makeDb() },
     makeCtx(),
   );
-  assert.equal(response.headers.get("Access-Control-Allow-Origin"), "https://jcode.sh");
+  assert.equal(response.headers.get("Access-Control-Allow-Origin"), "https://bigt.ai");
   assert.equal(response.headers.get("Vary"), "Origin");
   assert.ok(/POST/.test(response.headers.get("Access-Control-Allow-Methods")));
 });
@@ -1440,13 +1440,13 @@ test("POST responses from the beacon origin carry CORS headers", async () => {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      Origin: "https://jcode.sh",
+      Origin: "https://bigt.ai",
     },
     body: JSON.stringify(makeWebBody()),
   });
   const response = await worker.fetch(request, { DB: db }, makeCtx());
   assert.equal(response.status, 200);
-  assert.equal(response.headers.get("Access-Control-Allow-Origin"), "https://jcode.sh");
+  assert.equal(response.headers.get("Access-Control-Allow-Origin"), "https://bigt.ai");
 });
 
 // ---------------------------------------------------------------------------

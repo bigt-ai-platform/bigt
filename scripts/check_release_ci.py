@@ -51,7 +51,7 @@ RELEASE_ADVISORY_STEPS = PREVIEW_ADVISORY_STEPS | {
     "Run clippy with warnings denied",
     "Warning budget gate contract tests",
     "Enforce panic-prone usage ratchet",
-    "Enforce unsafe-outside-jcode-sys ratchet",
+    "Enforce unsafe-outside-bigt-sys ratchet",
     "Enforce swallowed-error usage ratchet",
     "Enforce crate dependency boundaries",
 }

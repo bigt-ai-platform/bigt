@@ -1,4 +1,4 @@
-//! `jcode telemetry` and `jcode mobile` subcommands.
+//! `bigt telemetry` and `bigt mobile` subcommands.
 
 use clap::Subcommand;
 
@@ -24,7 +24,7 @@ pub(crate) enum MobileMessagesState {
 
 #[derive(Subcommand, Debug)]
 pub(crate) enum MobileCommand {
-    /// Turn on transcript sync to your Jcode account (requires a subscription)
+    /// Turn on transcript sync to your Bigt account (requires a subscription)
     Enable,
     /// Turn off sync and delete transcripts stored for mobile
     Disable,
@@ -39,7 +39,7 @@ pub(crate) enum MobileCommand {
         state: MobileMessagesState,
     },
     /// Run sessions started or continued from the phone on this machine
-    /// (Jcode Cloud machines do this automatically)
+    /// (Bigt Cloud machines do this automatically)
     Runner {
         /// Handle queued commands, then exit instead of polling forever
         #[arg(long)]

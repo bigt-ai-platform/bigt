@@ -25,7 +25,7 @@ def metadata():
 
 class PublicReleaseTests(unittest.TestCase):
     def setUp(self):
-        self.temp = tempfile.TemporaryDirectory(dir=os.environ.get("JCODE_SCRATCH_DIR"))
+        self.temp = tempfile.TemporaryDirectory(dir=os.environ.get("BIGT_SCRATCH_DIR"))
         self.addCleanup(self.temp.cleanup)
         self.directory = Path(self.temp.name)
         self.names = verifier.verify_metadata(metadata(), TAG)
@@ -127,27 +127,27 @@ class PublicReleaseTests(unittest.TestCase):
 
     def test_async_platform_may_be_pending_but_core_may_not(self):
         data = metadata()
-        data["assets"] = [a for a in data["assets"] if a["name"] != "jcode-freebsd-x86_64.tar.gz"]
+        data["assets"] = [a for a in data["assets"] if a["name"] != "bigt-freebsd-x86_64.tar.gz"]
         with self.assertRaisesRegex(ValueError, "Missing required"):
             verifier.verify_metadata(data, TAG)
         verifier.verify_metadata(data, TAG, allow_missing=["freebsd-x86_64"])
-        data["assets"] = [a for a in data["assets"] if a["name"] != "jcode-linux-x86_64.tar.gz"]
+        data["assets"] = [a for a in data["assets"] if a["name"] != "bigt-linux-x86_64.tar.gz"]
         with self.assertRaisesRegex(ValueError, "Missing required"):
             verifier.verify_metadata(data, TAG, allow_missing=["freebsd-x86_64"])
         with self.assertRaises(ValueError):
             verifier.required_assets(["bogus"])
 
     def test_late_async_asset_without_checksum_is_tolerated_only_when_pending(self):
-        late = "jcode-freebsd-x86_64.tar.gz"
+        late = "bigt-freebsd-x86_64.tar.gz"
         self.names = self.names - {late}
         self.write_checksums()
         self.names = self.names | {late}
         with self.assertRaisesRegex(ValueError, "exactly"):
             self.verify()
         verifier.verify_downloads(self.directory, self.names, TAG, SHA, ["freebsd-x86_64"])
-        self.names = self.names - {"jcode-linux-x86_64.tar.gz"}
+        self.names = self.names - {"bigt-linux-x86_64.tar.gz"}
         self.write_checksums()
-        self.names = self.names | {"jcode-linux-x86_64.tar.gz"}
+        self.names = self.names | {"bigt-linux-x86_64.tar.gz"}
         with self.assertRaisesRegex(ValueError, "exactly"):
             verifier.verify_downloads(self.directory, self.names, TAG, SHA, ["freebsd-x86_64"])
 
@@ -188,9 +188,9 @@ class PublicReleaseTests(unittest.TestCase):
         self.assertIn('git show "$WORKFLOW_SHA:scripts/verify_public_release.py"', step)
         self.assertIn("Smoke test public Linux installer in an isolated home", step)
         self.assertIn('HOME="$install_home"', step)
-        self.assertIn('JCODE_VERSION="$RELEASE_TAG"', step)
-        self.assertIn("JCODE_SKIP_SERVER_RELOAD=1 JCODE_NO_TELEMETRY=1", step)
-        self.assertIn('"$install_home/.local/bin/jcode" --version', step)
+        self.assertIn('BIGT_VERSION="$RELEASE_TAG"', step)
+        self.assertIn("BIGT_SKIP_SERVER_RELOAD=1 BIGT_NO_TELEMETRY=1", step)
+        self.assertIn('"$install_home/.local/bin/bigt" --version', step)
 
     def test_incomplete_metadata_rejected(self):
         for field, value in (("draft", True), ("prerelease", True), ("tag_name", "v0.98.0")):
@@ -218,7 +218,7 @@ class PublicReleaseTests(unittest.TestCase):
             verifier.verify_metadata(data, TAG)
 
     def test_corrupted_asset_rejected(self):
-        (self.directory / "jcode-linux-x86_64.tar.gz").write_bytes(b"corrupted")
+        (self.directory / "bigt-linux-x86_64.tar.gz").write_bytes(b"corrupted")
         with self.assertRaisesRegex(ValueError, "Checksum mismatch"):
             self.verify()
 
@@ -234,11 +234,11 @@ class PublicReleaseTests(unittest.TestCase):
                     self.verify()
 
     def test_missing_and_symlinked_download_rejected(self):
-        path = self.directory / "jcode-linux-x86_64.tar.gz"
+        path = self.directory / "bigt-linux-x86_64.tar.gz"
         path.unlink()
         with self.assertRaisesRegex(ValueError, "Missing or unsafe"):
             self.verify()
-        path.symlink_to(self.directory / "jcode-linux-aarch64.tar.gz")
+        path.symlink_to(self.directory / "bigt-linux-aarch64.tar.gz")
         with self.assertRaisesRegex(ValueError, "Missing or unsafe"):
             self.verify()
 

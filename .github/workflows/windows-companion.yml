@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  JCODE_CI: '1'
+  BIGT_CI: '1'
   CARGO_BUILD_RUSTC_WRAPPER: ''
   JUSTRUST_TOOLCHAIN: system
   JUSTRUST_SLOTS: '0'
@@ -51,5 +51,5 @@ jobs:
       - name: Check companion and Windows acceptance loop
         shell: pwsh
         run: |
-          & justrust check --local --locked -p jcode-companion --target ${{ matrix.target }}
+          & justrust check --local --locked -p bigt-companion --target ${{ matrix.target }}
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

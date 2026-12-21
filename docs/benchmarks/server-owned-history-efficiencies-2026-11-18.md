@@ -11,7 +11,7 @@ See `server-allocator-attribution-2026-11-18.md` and commit `dd8e007bf`. Reverse
 Commit `7e8ca3a2f` skips construction of unused display summaries when looking up native tool input. Frozen legacy parity covers malformed provider/type/status/ID data and duplicate order. The optimized repository release profile was independently rerun with:
 
 ```bash
-justrust test --release -p jcode-message-types --test provider_native_lookup_probe -- --include-ignored --nocapture --test-threads=1
+justrust test --release -p bigt-message-types --test provider_native_lookup_probe -- --include-ignored --nocapture --test-threads=1
 ```
 
 Receipt: `20261118-044907108-2471946`. Actual calling-thread CPU new/old ratios were 1.000 for empty lookup, 0.611 for tiny calls, 0.186 for tiny result hits, 0.065 for tiny misses, and approximately 0.015 for large result histories. Allocation requests never increased. Across 100 large no-hit operations, 630,000 allocation calls requesting 45,208,000 bytes became zero. These are cumulative allocation requests, not resident bytes.
@@ -40,7 +40,7 @@ Commit `b516c4b30` serializes a shallow sorted view of the fresh WebSocket envel
 
 A hosted profiler build passed in `20261118-045934750-2508733`, after a transient hosted connection failure. The pinned executable SHA-256 is `3d312fee01b1ada46dab7863a26f16a042600068b4ecf7132a6652f881b605b1`. Its embedded version is unknown because this hosted build did not embed Git metadata. The build used production sources containing `b516c4b30`; subsequent `171675d8a` changes only the renderer evidence report. Identify the artifact by receipt and digest, not its embedded version.
 
-Artifacts: `~/.jcode/scratch/ram-fork/owned-history-profile-20261118/`, with private home/socket, `JCODE_TEST_SESSION=1`, local fixture responses and no paid inference. Sixteen sessions each send eight exact 128 KiB tool outputs, with output bytes, call identities and order asserted. Fresh sampled application heap was **62.5 MiB active**, **24.5 MiB completed**, and **418.3 MiB cumulative allocations**. The earlier broader pass sampled about 62.1/24.4/445.5 MiB. These are sampled, not a controlled end-to-end memory reduction estimate. Background catalog refreshes and thread populations vary. Parent/child cumulative stack entries overlap and cannot be summed.
+Artifacts: `~/.bigt/scratch/ram-fork/owned-history-profile-20261118/`, with private home/socket, `BIGT_TEST_SESSION=1`, local fixture responses and no paid inference. Sixteen sessions each send eight exact 128 KiB tool outputs, with output bytes, call identities and order asserted. Fresh sampled application heap was **62.5 MiB active**, **24.5 MiB completed**, and **418.3 MiB cumulative allocations**. The earlier broader pass sampled about 62.1/24.4/445.5 MiB. These are sampled, not a controlled end-to-end memory reduction estimate. Background catalog refreshes and thread populations vary. Parent/child cumulative stack entries overlap and cannot be summed.
 
 Residual owners reviewed:
 

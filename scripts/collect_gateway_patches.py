@@ -14,8 +14,8 @@ import tempfile
 
 EPOCH_US = re.compile(r"[1-9][0-9]{15}")
 SUCCESS = re.compile(
-    r"New connections: jcode-serverless-genroll([0-9a-f]{7,40}) on ([1-9][0-9]{0,4})\. "
-    r"(?:Cooperative|Natural) drain: jcode-serverless-gen(roll[0-9a-f]{7,40}|[0-9][a-z0-9]{0,63}) "
+    r"New connections: bigt-serverless-genroll([0-9a-f]{7,40}) on ([1-9][0-9]{0,4})\. "
+    r"(?:Cooperative|Natural) drain: bigt-serverless-gen(roll[0-9a-f]{7,40}|[0-9][a-z0-9]{0,63}) "
     r"on ([1-9][0-9]{0,4})\."
 )
 
@@ -46,7 +46,7 @@ def journal_page(state):
     # SSM only returns the first 24,000 characters. Page oldest first, with a
     # required trailer so transport truncation cannot masquerade as end of journal.
     command = (
-        "journalctl -u jcode-serverless-roll.service --no-pager --quiet -o json "
+        "journalctl -u bigt-serverless-roll.service --no-pager --quiet -o json "
         f"--output-fields=MESSAGE {shlex.quote(start)} | "
         "LC_ALL=C awk '{n += length($0)+1; if (n <= 22000) print} "
         "END {print (n > 22000 ? \"MORE\" : \"DONE\")}'"

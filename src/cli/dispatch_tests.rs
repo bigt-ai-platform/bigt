@@ -4,8 +4,8 @@ use crate::transport::Listener;
 #[test]
 fn optional_configuration_env_distinguishes_absence_and_values() {
     let _lock = crate::storage::lock_test_env();
-    const KEY: &str = "JCODE_TEST_OPTIONAL_RELEASE_CONFIGURATION";
-    let previous = jcode_env::var_os(KEY);
+    const KEY: &str = "BIGT_TEST_OPTIONAL_RELEASE_CONFIGURATION";
+    let previous = bigt_env::var_os(KEY);
     crate::env::remove_var(KEY);
     let absent = optional_env(KEY);
     crate::env::set_var(KEY, "configured");
@@ -27,8 +27,8 @@ fn optional_configuration_env_distinguishes_absence_and_values() {
 fn optional_configuration_env_rejects_invalid_unicode() {
     use std::os::unix::ffi::OsStringExt;
     let _lock = crate::storage::lock_test_env();
-    const KEY: &str = "JCODE_TEST_OPTIONAL_RELEASE_UNICODE";
-    let previous = jcode_env::var_os(KEY);
+    const KEY: &str = "BIGT_TEST_OPTIONAL_RELEASE_UNICODE";
+    let previous = bigt_env::var_os(KEY);
     crate::env::set_var(KEY, std::ffi::OsString::from_vec(vec![0xff]));
     let invalid = optional_env(KEY);
     if let Some(previous) = previous {
@@ -42,17 +42,17 @@ fn optional_configuration_env_rejects_invalid_unicode() {
 #[test]
 fn only_file_controlled_debug_clients_need_parent_lifetime_binding() {
     let _lock = crate::storage::lock_test_env();
-    let previous = jcode_env::var_os("JCODE_DEBUG_CMD_PATH");
-    crate::env::remove_var("JCODE_DEBUG_CMD_PATH");
+    let previous = bigt_env::var_os("BIGT_DEBUG_CMD_PATH");
+    crate::env::remove_var("BIGT_DEBUG_CMD_PATH");
     assert!(!is_file_controlled_debug_client());
 
-    crate::env::set_var("JCODE_DEBUG_CMD_PATH", "/tmp/jcode-test-debug-command");
+    crate::env::set_var("BIGT_DEBUG_CMD_PATH", "/tmp/bigt-test-debug-command");
     assert!(is_file_controlled_debug_client());
 
     if let Some(previous) = previous {
-        crate::env::set_var("JCODE_DEBUG_CMD_PATH", previous);
+        crate::env::set_var("BIGT_DEBUG_CMD_PATH", previous);
     } else {
-        crate::env::remove_var("JCODE_DEBUG_CMD_PATH");
+        crate::env::remove_var("BIGT_DEBUG_CMD_PATH");
     }
 }
 
@@ -62,7 +62,7 @@ fn init_and_systemd_are_recognized_as_orphan_adopters() {
     assert!(is_orphan_adopter_name("init\n"));
     assert!(is_orphan_adopter_name("systemd\n"));
     assert!(!is_orphan_adopter_name("bash\n"));
-    assert!(!is_orphan_adopter_name("jcode\n"));
+    assert!(!is_orphan_adopter_name("bigt\n"));
 }
 
 #[test]
@@ -115,7 +115,7 @@ fn auth_doctor_positional_provider_wins_over_global_provider() {
     assert_eq!(
         auth_doctor_provider_arg(Some("openai"), &ProviderChoice::Cerebras),
         Some("openai"),
-        "`jcode --provider cerebras auth doctor openai` should diagnose the explicit positional provider"
+        "`bigt --provider cerebras auth doctor openai` should diagnose the explicit positional provider"
     );
 }
 
@@ -144,11 +144,11 @@ struct ReloadTestEnv {
 impl ReloadTestEnv {
     fn new() -> Self {
         let temp = tempfile::tempdir().expect("tempdir");
-        let socket_path = temp.path().join("jcode.sock");
-        let prev_socket = jcode_env::var_os("JCODE_SOCKET");
-        let prev_runtime = jcode_env::var_os("JCODE_RUNTIME_DIR");
+        let socket_path = temp.path().join("bigt.sock");
+        let prev_socket = bigt_env::var_os("BIGT_SOCKET");
+        let prev_runtime = bigt_env::var_os("BIGT_RUNTIME_DIR");
         crate::server::set_socket_path(socket_path.to_str().expect("utf8 socket path"));
-        crate::env::set_var("JCODE_RUNTIME_DIR", temp.path());
+        crate::env::set_var("BIGT_RUNTIME_DIR", temp.path());
         // Keep tempdir alive for the duration of the test helper.
         let _ = temp.keep();
         Self {
@@ -164,14 +164,14 @@ impl Drop for ReloadTestEnv {
         crate::server::clear_reload_marker();
         let _ = std::fs::remove_file(&self.socket_path);
         if let Some(prev_socket) = &self.prev_socket {
-            crate::env::set_var("JCODE_SOCKET", prev_socket);
+            crate::env::set_var("BIGT_SOCKET", prev_socket);
         } else {
-            crate::env::remove_var("JCODE_SOCKET");
+            crate::env::remove_var("BIGT_SOCKET");
         }
         if let Some(prev_runtime) = &self.prev_runtime {
-            crate::env::set_var("JCODE_RUNTIME_DIR", prev_runtime);
+            crate::env::set_var("BIGT_RUNTIME_DIR", prev_runtime);
         } else {
-            crate::env::remove_var("JCODE_RUNTIME_DIR");
+            crate::env::remove_var("BIGT_RUNTIME_DIR");
         }
     }
 }
@@ -179,11 +179,11 @@ impl Drop for ReloadTestEnv {
 #[test]
 fn per_run_replacement_keeps_ownership_after_local_fallback() {
     let _guard = crate::storage::lock_test_env();
-    let _owner = jcode_env::EnvVarGuard::capture("JCODE_PER_RUN_SERVER_OWNER_PID");
-    let _socket = jcode_env::EnvVarGuard::capture("JCODE_SOCKET");
-    let _runtime = jcode_env::EnvVarGuard::remove("JCODE_SERVERLESS_RUNTIME");
+    let _owner = bigt_env::EnvVarGuard::capture("BIGT_PER_RUN_SERVER_OWNER_PID");
+    let _socket = bigt_env::EnvVarGuard::capture("BIGT_SOCKET");
+    let _runtime = bigt_env::EnvVarGuard::remove("BIGT_SERVERLESS_RUNTIME");
     let temp = tempfile::tempdir().unwrap();
-    let _runtime_dir = jcode_env::EnvVarGuard::set("JCODE_RUNTIME_DIR", temp.path());
+    let _runtime_dir = bigt_env::EnvVarGuard::set("BIGT_RUNTIME_DIR", temp.path());
     let private = server::use_per_run_socket();
     let replacement = ServerLifetime::Shared.on_socket(&server::socket_path());
     assert_eq!(replacement, ServerLifetime::OwnedBy(std::process::id()));
@@ -216,7 +216,7 @@ fn per_run_replacement_keeps_ownership_after_local_fallback() {
 
 #[test]
 fn serverless_pool_replacements_are_never_owned_by_one_client() {
-    let path = std::path::Path::new("/tmp/jcode-sl-abcdef0123456789abcdef0123456789.sock");
+    let path = std::path::Path::new("/tmp/bigt-sl-abcdef0123456789abcdef0123456789.sock");
     for caller in [ServerLifetime::Shared, ServerLifetime::OwnedBy(42)] {
         assert_eq!(caller.on_socket(path), ServerLifetime::ServerlessPool);
         assert_eq!(
@@ -226,7 +226,7 @@ fn serverless_pool_replacements_are_never_owned_by_one_client() {
     }
     assert!(daemon_pool::launch_provider(path).is_err());
     assert!(!daemon_pool::is_pool_path(std::path::Path::new(
-        "jcode-sl-custom.sock"
+        "bigt-sl-custom.sock"
     )));
 }
 
@@ -250,7 +250,7 @@ fn owned_server_argv_requests_the_temporary_lifecycle() {
     );
 
     // The argv must parse back into the flags `serve` actually reads.
-    let argv = std::iter::once("jcode".to_string())
+    let argv = std::iter::once("bigt".to_string())
         .chain(serve_subcommand_args(ServerLifetime::OwnedBy(4321)))
         .collect::<Vec<_>>();
     // As in the other full-CLI parsing tests, clap's debug parser needs a
@@ -278,7 +278,7 @@ fn owned_server_argv_requests_the_temporary_lifecycle() {
 #[test]
 fn spawn_lock_serializes_shared_server_bootstrap() {
     let temp = tempfile::tempdir().expect("tempdir");
-    let socket_path = temp.path().join("jcode.sock");
+    let socket_path = temp.path().join("bigt.sock");
     let lock_path = spawn_lock_path(&socket_path);
 
     let first = try_acquire_spawn_lock(&lock_path)
@@ -307,7 +307,7 @@ fn spawn_lock_serializes_shared_server_bootstrap() {
 fn resolve_resume_id_imports_raw_codex_session_ids() {
     let _guard = crate::storage::lock_test_env();
     let temp = tempfile::tempdir().expect("tempdir");
-    crate::env::set_var("JCODE_HOME", temp.path());
+    crate::env::set_var("BIGT_HOME", temp.path());
 
     let codex_dir = temp.path().join("external/.codex/sessions/2026/04/16");
     std::fs::create_dir_all(&codex_dir).expect("create codex dir");
@@ -328,16 +328,16 @@ fn resolve_resume_id_imports_raw_codex_session_ids() {
     let session = crate::session::Session::load(&resolved).expect("load imported session");
     assert_eq!(session.messages.len(), 2);
 
-    crate::env::remove_var("JCODE_HOME");
+    crate::env::remove_var("BIGT_HOME");
 }
 
 #[test]
 fn resume_failure_defers_to_server_during_reload_handoff() {
     // Issue #328: when `--resume <id>` cannot be resolved locally but a reload/
-    // update/restart handoff is in progress (JCODE_RESUMING set), we must defer
+    // update/restart handoff is in progress (BIGT_RESUMING set), we must defer
     // to the server instead of exiting with "No session found matching ...".
     let with_resuming = |key: &str| {
-        if key == "JCODE_RESUMING" {
+        if key == "BIGT_RESUMING" {
             Some(std::ffi::OsString::from("1"))
         } else {
             None
@@ -473,7 +473,7 @@ async fn wait_for_reloading_server_returns_true_for_live_listener() {
 #[tokio::test]
 async fn server_is_running_at_treats_live_listener_as_running_without_pong() {
     let temp = tempfile::tempdir().expect("tempdir");
-    let socket_path = temp.path().join("jcode.sock");
+    let socket_path = temp.path().join("bigt.sock");
 
     let _listener = Listener::bind(&socket_path).expect("bind listener");
 
@@ -487,7 +487,7 @@ async fn server_is_running_at_treats_live_listener_as_running_without_pong() {
 #[test]
 fn spawn_lock_creates_missing_runtime_directory() {
     let root = tempfile::tempdir().expect("tempdir");
-    let path = root.path().join("missing/nested/jcode.sock.spawning");
+    let path = root.path().join("missing/nested/bigt.sock.spawning");
     assert!(!path.parent().unwrap().exists());
 
     let guard = try_acquire_spawn_lock(&path)
@@ -700,7 +700,7 @@ fn parse_serverless_mobile_guard(argv: &[&str]) -> Result<(bool, bool, bool), cl
 fn serverless_mobile_guard_accepts_exact_production_launcher() {
     for command in ["api", "api-bridge"] {
         let parsed = parse_serverless_mobile_guard(&[
-            "jcode",
+            "bigt",
             "--no-update",
             "--serverless",
             command,
@@ -717,7 +717,7 @@ fn serverless_mobile_guard_accepts_exact_production_launcher() {
 #[test]
 fn serverless_mobile_guard_rejects_local_api_launch() {
     let (serverless, _, required) =
-        parse_serverless_mobile_guard(&["jcode", "api", "--stdio", "--require-serverless-context"])
+        parse_serverless_mobile_guard(&["bigt", "api", "--stdio", "--require-serverless-context"])
             .unwrap();
     let error = validate_serverless_context_guard(required, serverless).unwrap_err();
     assert!(error.to_string().contains("--serverless"));
@@ -728,7 +728,7 @@ fn serverless_mobile_guard_rejects_local_api_launch() {
 #[test]
 fn serverless_mobile_guard_is_discoverable_without_starting_runtime() {
     let help =
-        parse_serverless_mobile_guard(&["jcode", "--no-update", "--serverless", "api", "--help"])
+        parse_serverless_mobile_guard(&["bigt", "--no-update", "--serverless", "api", "--help"])
             .unwrap_err();
     assert_eq!(help.kind(), clap::error::ErrorKind::DisplayHelp);
     assert!(help.to_string().contains("--require-serverless-context"));

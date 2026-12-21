@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Accept safe runtime replacement against the real package binary, never the live daemon.
 
-Usage: python3 scripts/runtime_upgrade_acceptance.py --binary target/selfdev/jcode
+Usage: python3 scripts/runtime_upgrade_acceptance.py --binary target/selfdev/bigt
 Requires Linux unshare user/network namespaces. Every daemon has private HOME,
-JCODE_HOME, runtime/config/cache/state directories and a credential-free environment.
+BIGT_HOME, runtime/config/cache/state directories and a credential-free environment.
 No model turn is requested. Context-only messages exercise actual persistence.
-Artifacts and JSON wire evidence remain under JCODE_SCRATCH_DIR (or --artifacts).
+Artifacts and JSON wire evidence remain under BIGT_SCRATCH_DIR (or --artifacts).
 """
 import argparse
 import hashlib
@@ -72,19 +72,19 @@ class PrivateDaemon:
         for name in ("home", "data", "runtime", "config", "cache", "state", "work", "install"):
             (root / name).mkdir(mode=0o700)
         (root / "data" / "no_telemetry").touch()
-        self.path = root / "runtime" / "jcode.sock"
-        self.debug = root / "runtime" / "jcode-debug.sock"
+        self.path = root / "runtime" / "bigt.sock"
+        self.debug = root / "runtime" / "bigt-debug.sock"
         self.env = {
             "PATH": "/usr/bin:/bin", "LANG": "C.UTF-8", "SHELL": "/bin/bash",
-            "HOME": str(root / "home"), "JCODE_HOME": str(root / "data"),
-            "JCODE_RUNTIME_DIR": str(root / "runtime"), "JCODE_SOCKET": str(self.path),
+            "HOME": str(root / "home"), "BIGT_HOME": str(root / "data"),
+            "BIGT_RUNTIME_DIR": str(root / "runtime"), "BIGT_SOCKET": str(self.path),
             "XDG_RUNTIME_DIR": str(root / "runtime"), "XDG_CONFIG_HOME": str(root / "config"),
             "XDG_CACHE_HOME": str(root / "cache"), "XDG_STATE_HOME": str(root / "state"),
-            "XDG_DATA_HOME": str(root / "data"), "JCODE_INSTALL_DIR": str(root / "install"),
-            "JCODE_NO_AUTO_UPDATE": "1", "JCODE_DEBUG_CONTROL": "1",
-            "JCODE_MEMORY_ENABLED": "0", "JCODE_MEMORY_SIDECAR_ENABLED": "0",
-            "JCODE_RUNTIME_RELEASE_SEMVER": version,
-            "JCODE_NON_INTERACTIVE": "1",
+            "XDG_DATA_HOME": str(root / "data"), "BIGT_INSTALL_DIR": str(root / "install"),
+            "BIGT_NO_AUTO_UPDATE": "1", "BIGT_DEBUG_CONTROL": "1",
+            "BIGT_MEMORY_ENABLED": "0", "BIGT_MEMORY_SIDECAR_ENABLED": "0",
+            "BIGT_RUNTIME_RELEASE_SEMVER": version,
+            "BIGT_NON_INTERACTIVE": "1",
         }
         self.log = (root / "daemon.log").open("wb")
         self.process = subprocess.Popen(
@@ -171,16 +171,16 @@ def run(binary, artifacts):
         invalid = artifacts / "not-a-native-binary"
         invalid.write_text("#!/bin/sh\nexit 0\n")
         invalid.chmod(0o700)
-        native_nonjcode = artifacts / "native-nonjcode"
-        shutil.copyfile("/usr/bin/true", native_nonjcode)
-        native_nonjcode.chmod(0o700)
+        native_nonbigt = artifacts / "native-nonbigt"
+        shutil.copyfile("/usr/bin/true", native_nonbigt)
+        native_nonbigt.chmod(0o700)
         invalid_results = []
-        for candidate in (Path("relative-candidate"), artifacts / "missing-binary", invalid, native_nonjcode):
+        for candidate in (Path("relative-candidate"), artifacts / "missing-binary", invalid, native_nonbigt):
             result = daemon.upgrade(candidate)
             assert result["step"] == "invalid", result
             assert daemon.info()["id"] == before["id"], "invalid candidate replaced daemon"
             invalid_results.append(result)
-        assert "not a jcode version report" in invalid_results[-1]["message"], invalid_results[-1]
+        assert "not a bigt version report" in invalid_results[-1]["message"], invalid_results[-1]
         evidence["invalid_refusals"] = invalid_results
         marker = daemon.root / "shell-started"
         client.send("input_shell", 7, command=f"printf started > '{marker}'; sleep 3; printf uninterrupted-shell-ok")
@@ -228,7 +228,7 @@ def run(binary, artifacts):
         newer.close()
     (artifacts / "acceptance.json").write_text(json.dumps(evidence, indent=2) + "\n")
     print(json.dumps({"result": "passed", "artifacts": str(artifacts), "session": evidence["session_id"],
-                      "checks": ["private network namespace", "credential-free environment", "invalid/native-nonjcode refusal",
+                      "checks": ["private network namespace", "credential-free environment", "invalid/native-nonbigt refusal",
                                  "busy refusal", "uninterrupted shell", "real exec/reconnect", "history exact preservation",
                                  "same-version refusal", "downgrade refusal"]}, indent=2))
 
@@ -242,10 +242,10 @@ def main():
         artifacts = args.artifacts.resolve()
         artifacts.mkdir(mode=0o700, parents=True, exist_ok=False)
     else:
-        scratch = Path(os.environ.get("JCODE_SCRATCH_DIR", Path.home() / ".jcode" / "scratch"))
+        scratch = Path(os.environ.get("BIGT_SCRATCH_DIR", Path.home() / ".bigt" / "scratch"))
         scratch.mkdir(parents=True, exist_ok=True)
         artifacts = Path(tempfile.mkdtemp(prefix="upg-", dir=scratch))
-    assert len(str(artifacts / "downgrade" / "runtime" / "jcode-debug.sock").encode()) < 104, "artifact root too long for Unix socket"
+    assert len(str(artifacts / "downgrade" / "runtime" / "bigt-debug.sock").encode()) < 104, "artifact root too long for Unix socket"
     run(args.binary, artifacts)
 
 

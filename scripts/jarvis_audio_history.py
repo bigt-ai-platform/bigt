@@ -16,7 +16,7 @@ def main():
     args = parser.parse_args()
     if args.index and args.command != 'replay':
         parser.error('only replay accepts a clip index')
-    root = Path(os.environ['XDG_RUNTIME_DIR']) / 'jcode-jarvis'
+    root = Path(os.environ['XDG_RUNTIME_DIR']) / 'bigt-jarvis'
     active = []
     for path in root.glob('*.json'):
         try:

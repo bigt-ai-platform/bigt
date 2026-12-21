@@ -2,7 +2,7 @@
 # no persistent environment writes, and a disposable profile.
 $ErrorActionPreference = 'Stop'
 $root = Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString('N'))
-$settings = @{ LOCALAPPDATA = $root; TEMP = $root; JCODE_HOME = "$root/home"; JCODE_INSTALL_PS1_IMPORT_ONLY = '1'; JCODE_SKIP_SERVER_RELOAD = '1'; JCODE_INSTALL_SKIP_BINARY_VALIDATION = '0' }
+$settings = @{ LOCALAPPDATA = $root; TEMP = $root; BIGT_HOME = "$root/home"; BIGT_INSTALL_PS1_IMPORT_ONLY = '1'; BIGT_SKIP_SERVER_RELOAD = '1'; BIGT_INSTALL_SKIP_BINARY_VALIDATION = '0' }
 $original = @{}
 try {
     foreach ($key in $settings.Keys) {
@@ -12,34 +12,34 @@ try {
     New-Item -ItemType Directory -Path $root | Out-Null
     $fixture = Join-Path $root 'local [fixture].exe'
     . (Join-Path $PSScriptRoot 'install.ps1') -Version 'v1.2.3' -ArtifactExePath $fixture
-    function Get-JcodeReleaseDownloadBases { throw 'Local artifact attempted network lookup' }
-    function Get-JcodeVersionFromBinary($BinaryPath) {
+    function Get-BigtReleaseDownloadBases { throw 'Local artifact attempted network lookup' }
+    function Get-BigtVersionFromBinary($BinaryPath) {
         if (Test-Path -LiteralPath $BinaryPath) { Get-Content -LiteralPath $BinaryPath -Raw }
     }
     function Test-AlacrittyInstalled { return $false }
-    function Set-JcodeUserPath($InstallDir) { Resolve-JcodePathUpdate $InstallDir '' }
-    function Set-JcodeProcessPath($InstallDir) {}
+    function Set-BigtUserPath($InstallDir) { Resolve-BigtPathUpdate $InstallDir '' }
+    function Set-BigtProcessPath($InstallDir) {}
 
     $unrelated = "${InstallDir}-extras"
-    $pathUpdate = Resolve-JcodePathUpdate $InstallDir $unrelated
+    $pathUpdate = Resolve-BigtPathUpdate $InstallDir $unrelated
     if ($pathUpdate.Path -ne "$InstallDir;$unrelated") { throw 'Unexpected PATH entry removal' }
     $parentEntry = Split-Path -Parent $InstallDir
-    if ((Resolve-JcodePathUpdate $InstallDir $parentEntry).Path -ne "$InstallDir;$parentEntry") { throw 'Installer removed parent directory from PATH' }
+    if ((Resolve-BigtPathUpdate $InstallDir $parentEntry).Path -ne "$InstallDir;$parentEntry") { throw 'Installer removed parent directory from PATH' }
 
     Set-Content -LiteralPath $fixture -Value $Version -NoNewline
-    Invoke-JcodeInstall
-    $cache = Join-Path $root 'jcode/builds/versions/1.2.3/jcode.exe'
+    Invoke-BigtInstall
+    $cache = Join-Path $root 'bigt/builds/versions/1.2.3/bigt.exe'
     Set-Content -LiteralPath $fixture -Value 'v9.9.9' -NoNewline
-    try { Invoke-JcodeInstall; throw 'Wrong-version reinstall unexpectedly succeeded' }
+    try { Invoke-BigtInstall; throw 'Wrong-version reinstall unexpectedly succeeded' }
     catch { if ($_.Exception.Message -notlike '*installer requested v1.2.3*') { throw } }
-    foreach ($file in @($cache, (Join-Path $InstallDir 'jcode.exe'))) {
+    foreach ($file in @($cache, (Join-Path $InstallDir 'bigt.exe'))) {
         if ((Get-Content -LiteralPath $file -Raw) -ne $Version) { throw "Failed reinstall damaged $file" }
     }
     $Version = 'v1.2.4'
     Set-Content -LiteralPath $fixture -Value $Version -NoNewline
-    Invoke-JcodeInstall
-    foreach ($file in @('bin/jcode.exe', 'builds/current/jcode.exe', 'builds/stable/jcode.exe', 'builds/versions/1.2.4/jcode.exe')) {
-        if ((Get-Content -LiteralPath (Join-Path $root "jcode/$file") -Raw) -ne $Version) { throw "Upgrade missed $file" }
+    Invoke-BigtInstall
+    foreach ($file in @('bin/bigt.exe', 'builds/current/bigt.exe', 'builds/stable/bigt.exe', 'builds/versions/1.2.4/bigt.exe')) {
+        if ((Get-Content -LiteralPath (Join-Path $root "bigt/$file") -Raw) -ne $Version) { throw "Upgrade missed $file" }
     }
 } finally {
     foreach ($key in $original.Keys) { [Environment]::SetEnvironmentVariable($key, $original[$key]) }

@@ -1,0 +1,38 @@
+[package]
+name = "bigt-serverless"
+version = "0.1.0"
+edition = "2024"
+description = "Unified local-first & multi-tenant serverless primitives for bigt (TenantContext, TenantStore, CredentialTransport, AuthProxy)"
+
+[dependencies]
+base64 = "0.22"
+bigt-harness-api = { path = "../bigt-harness-api" }
+bigt-message-types = { path = "../bigt-message-types" }
+uuid = { version = "1", features = ["v4"] }
+semver = "1"
+chrono = { version = "0.4", default-features = false, features = ["serde"] }
+unicode-general-category = "1"
+bigt-provider-core = { path = "../bigt-provider-core" }
+bigt-provider-metadata = { path = "../bigt-provider-metadata" }
+bigt-tool-types = { path = "../bigt-tool-types" }
+bigt-protocol = { path = "../bigt-protocol" }
+bigt-build-meta = { path = "../bigt-build-meta" }
+bigt-env = { path = "../bigt-env" }
+zeroize = "1"
+tempfile = "3"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "rustls-tls-native-roots"] }
+anyhow = "1"
+hex = "0.4"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+tokio = { version = "1", features = ["io-util", "macros", "net", "rt-multi-thread", "signal", "sync", "time"] }
+
+[dev-dependencies]
+tokio = { version = "1", features = ["test-util"] }
+
+[lints]
+workspace = true
+
+[target.'cfg(unix)'.dependencies]
+rustix = { version = "1", features = ["fs", "time"] }

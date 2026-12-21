@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { setTimeout as delay } from "node:timers/promises";
-import { JcodeClient, type SdkTool } from "../dist/index.js";
+import { BigtClient, type SdkTool } from "../dist/index.js";
 import { startMockHarness } from "./mock-harness.ts";
 
 const schema = { type: "object", properties: { value: { type: "string" } }, required: ["value"], additionalProperties: false };
@@ -21,7 +21,7 @@ async function fixture(t: any, extra?: (req: any, send: (frame: any) => void) =>
       else send({ v: 1, reply_to: req.id, ev: "ok" });
     },
   });
-  const client = await JcodeClient.connect({ socketPath: server.socketPath });
+  const client = await BigtClient.connect({ socketPath: server.socketPath });
   t.after(async () => { await client.close(); await server.close(); });
   const result = async (id = "c1") => {
     for (let i = 0; i < 100; i++) {
@@ -158,7 +158,7 @@ test("invalid tool schemas, duplicate names and deadlines are rejected before a 
 test("older runtimes fail before creating an unrestricted session", async (t) => {
   const requests: any[] = [];
   const server = await startMockHarness({ onRequest: (req) => requests.push(req) });
-  const client = await JcodeClient.connect({ socketPath: server.socketPath });
+  const client = await BigtClient.connect({ socketPath: server.socketPath });
   t.after(async () => { await client.close(); await server.close(); });
   await assert.rejects(client.createSession({ tools: { enabled: [] } }), /session_tools/);
   await assert.rejects(client.createSession({ toolAllowlist: [] }), /session_tool_policy/);
@@ -186,7 +186,7 @@ test("concurrent configuration is rejected without changing the callback table",
 
 test("ambiguous configuration timeout closes the connection instead of dispatching stale callbacks", async (t) => {
   const server = await startMockHarness({ capabilities: ["session_tools"] });
-  const client = await JcodeClient.connect({ socketPath: server.socketPath, requestTimeoutMs: 30 });
+  const client = await BigtClient.connect({ socketPath: server.socketPath, requestTimeoutMs: 30 });
   t.after(async () => { await client.close(); await server.close(); });
   let closed = false;
   client.on("close", () => { closed = true; });

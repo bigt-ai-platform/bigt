@@ -3,10 +3,10 @@
 Status: active guardrail
 Updated: 2026-11-16
 
-This document defines the current memory regression budget for jcode.
+This document defines the current memory regression budget for bigt.
 
 For live server triage and cause-specific remediation, see
-[Jcode Server Memory Incident Runbook](./MEMORY_INCIDENT_RUNBOOK.md).
+[Bigt Server Memory Incident Runbook](./MEMORY_INCIDENT_RUNBOOK.md).
 
 For idle-session cache reclamation, its configuration, measured RAM indicator,
 and retained-state boundaries, see [Session Hibernation](./SESSION_HIBERNATION.md).
@@ -222,7 +222,7 @@ while eliminating the temporary deep copy. This measures the in-memory operation
 not end-to-end disk latency, production CPU, peak memory, or RSS. Five hosted
 catalog ownership/persistence tests passed with the optional CPU probe ignored;
 the explicitly requested release probe passed separately. Reproduce with
-`justrust test --release --locked -p jcode-base --lib scoped_writer_release_cpu_comparison -- --ignored --nocapture --test-threads=1`.
+`justrust test --release --locked -p bigt-base --lib scoped_writer_release_cpu_comparison -- --ignored --nocapture --test-threads=1`.
 
 Debug job summaries/status no longer explicitly clone strings and optional
 output/error fields before JSON serialization makes its required owned result.
@@ -393,7 +393,7 @@ savings or changes to history, retry, cache, or delivery policies.
 
 Two private jemalloc-prof workloads were run after activating the ownership
 fixes. This instrumented allocator was never installed in production. Each
-workload used a private home/socket, `JCODE_TEST_SESSION=1`, fake credentials,
+workload used a private home/socket, `BIGT_TEST_SESSION=1`, fake credentials,
 and a route-asserted localhost Responses server with sixteen 1 MiB transcripts.
 The first zero-session heap-dump attempt failed because allocator commands
 require a session. It was discarded and both corrected runs completed.
@@ -415,7 +415,7 @@ including allocation identity, byte-identical disk JSON, lookup/reload, and
 failed-write publication. Retention, refresh frequency, and pricing are
 unchanged. This avoids a transient copy, not two permanently retained caches.
 
-Artifacts and reproduction notes are in `~/.jcode/scratch/ram-fork/HEAP_STACKS.md`,
+Artifacts and reproduction notes are in `~/.bigt/scratch/ram-fork/HEAP_STACKS.md`,
 `heap-stack-probe.py`, and `heap-stacks-2` / `heap-stacks-3`. Both private daemons
 and fixture sockets were cleaned up. The production allocator, history, and
 API bridge were unchanged. This synthetic workload does not explain the entire
@@ -436,7 +436,7 @@ These are retained allocator measurements for this fixture, not production RSS.
 Single-run elapsed times were 176,158/166,226 microseconds for safe exports and
 693,024/687,604 for changed exports. They do not establish a general speedup.
 Reproduce serially with
-`justrust test -p jcode-base --lib export_sharing_cpu_allocator_probe -- --ignored --nocapture --test-threads=1`.
+`justrust test -p bigt-base --lib export_sharing_cpu_allocator_probe -- --ignored --nocapture --test-threads=1`.
 
 Separately, regex no-match replacements now reuse the existing string instead
 of converting a borrowed `Cow` into another full copy. A 1,107,000-byte helper
@@ -482,7 +482,7 @@ solely to detect unchanged state. An optional probe of 128 comparisons with a
 9 MiB payload took 67,228 microseconds for export-and-compare and 21,172 for the
 borrowed comparison in one hosted test run. This measures that operation, not
 application-wide latency or retained RSS. Run the focused probe with
-`justrust test -p jcode-base --lib persisted_state_comparison_probe -- --ignored --nocapture`.
+`justrust test -p bigt-base --lib persisted_state_comparison_probe -- --ignored --nocapture`.
 
 The follow-up owner pass found about 0.57 MiB combined AGENTS/skill snapshot
 string capacity across 41 ready live sessions. A local completed-turn fixture
@@ -680,9 +680,9 @@ These are Rust allocation counts, not RSS or real upload-completion measurements
 Native codec allocations, malloc overhead and realloc transient overlap are
 excluded. Buffer compaction is a candidate, not an accepted latency-free gain.
 
-Reproduction artifacts are under `~/.jcode/scratch/ram-fork/` (production
+Reproduction artifacts are under `~/.bigt/scratch/ram-fork/` (production
 `deep-measure`, isolated `allocator-lifecycle-3` and `allocator-lifecycle-4`)
-and `~/.jcode/scratch/request-buffer-lifetimes/` (README, full measurements,
+and `~/.bigt/scratch/request-buffer-lifetimes/` (README, full measurements,
 validation and locked scratch build). Serialized content lengths still do not
 explain all production live heap. Capacity accounting must deduplicate shared
 payload backing and explicitly exclude unmeasured map-node/allocator overhead.

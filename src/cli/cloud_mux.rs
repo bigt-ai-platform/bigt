@@ -1,7 +1,7 @@
 //! One shared, authenticated SSH connection to the managed cloud machine.
 //!
 //! A new SSH connection costs a control-plane authorization plus a full key
-//! exchange through `jcode cloud proxy`: several seconds, and far longer when
+//! exchange through `bigt cloud proxy`: several seconds, and far longer when
 //! many clients do it at once, because the API slows down and sshd starts
 //! dropping unauthenticated connections (`MaxStartups`). A session opened on
 //! an existing master takes a few hundred milliseconds and touches neither.
@@ -28,7 +28,7 @@ const KEEPALIVE: [&str; 4] = [
 ];
 
 fn base(config: &[String]) -> Command {
-    let mut command = jcode_env::command("ssh");
+    let mut command = bigt_env::command("ssh");
     command
         .args(config)
         .args(["-o", "BatchMode=yes"])
@@ -135,7 +135,7 @@ fn spawn_master(config: &[String], dir: &std::path::Path, deadline: Duration) ->
         }
         if Instant::now() >= until {
             // SAFETY: signals only the process group created above.
-            if let Err(error) = jcode_sys::kill(-(child.id() as i32), libc::SIGKILL)
+            if let Err(error) = bigt_sys::kill(-(child.id() as i32), libc::SIGKILL)
                 && error.raw_os_error() != Some(libc::ESRCH)
             {
                 crate::logging::warn(&format!("Cannot terminate cloud SSH master group: {error}"));

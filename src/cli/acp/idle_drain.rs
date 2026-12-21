@@ -168,7 +168,7 @@ impl AcpRuntime {
         event: ServerEvent,
     ) -> Result<()> {
         if self.profile.is_extended() {
-            self.write_jcode_extension_event(&session.session_id, &event)
+            self.write_bigt_extension_event(&session.session_id, &event)
                 .await?;
         }
         let updates = mapper.map_event_routed(event);

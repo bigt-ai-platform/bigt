@@ -29,7 +29,7 @@ fn read_private_stdin() -> Result<Vec<u8>, &'static str> {
         if remaining.is_zero() {
             return Err("Credential import input timed out");
         }
-        match jcode_sys::poll_readable(&stdin, remaining.as_millis().min(30_000) as i32) {
+        match bigt_sys::poll_readable(&stdin, remaining.as_millis().min(30_000) as i32) {
             Ok(true) => {}
             Ok(false) => return Err("Credential import input timed out"),
             Err(error) if error.kind() == std::io::ErrorKind::Interrupted => continue,
@@ -38,7 +38,7 @@ fn read_private_stdin() -> Result<Vec<u8>, &'static str> {
         let mut buffer = [0u8; 4096];
         // Use a raw read rather than StdinLock, which can buffer bytes that a
         // subsequent poll would not see.
-        let count = match jcode_sys::read(&stdin, &mut buffer) {
+        let count = match bigt_sys::read(&stdin, &mut buffer) {
             Ok(count) => count,
             Err(error) if error.kind() == std::io::ErrorKind::Interrupted => continue,
             Err(_) => return Err("Could not read credential import input"),

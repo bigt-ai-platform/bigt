@@ -1,10 +1,10 @@
 //! Each environment-dependent case runs in its own test process. Never mutate
-//! PATH, HOME, or JCODE_HOME in the shared test runner.
+//! PATH, HOME, or BIGT_HOME in the shared test runner.
 use super::*;
 use std::os::unix::fs::PermissionsExt;
 
-const CHILD_MODE: &str = "JCODE_CLOUD_LATENCY_TEST_MODE";
-const CHILD_ROOT: &str = "JCODE_CLOUD_LATENCY_TEST_ROOT";
+const CHILD_MODE: &str = "BIGT_CLOUD_LATENCY_TEST_MODE";
+const CHILD_ROOT: &str = "BIGT_CLOUD_LATENCY_TEST_ROOT";
 
 fn bundle_fixture(root: &Path, stage: &Path) -> (RepoManifest, String) {
     git(root, &["init", "--quiet"]).unwrap();
@@ -105,19 +105,19 @@ fn isolated_preflight_and_parallel_preparation_regressions() {
         // Fake SSH accepts the same final shell-command argument as real SSH.
         executable(
             &bin.join("ssh"),
-            "#!/bin/sh\nprintf 'ssh\\n' >> \"$JCODE_CLOUD_LATENCY_TEST_ROOT/calls\"\ncase \"$JCODE_CLOUD_LATENCY_TEST_MODE\" in history*) cat \"$JCODE_CLOUD_LATENCY_TEST_ROOT/remote-history\"; exit 0;; esac\nfor arg do command=$arg; done\nexec /bin/sh -c \"$command\"\n",
+            "#!/bin/sh\nprintf 'ssh\\n' >> \"$BIGT_CLOUD_LATENCY_TEST_ROOT/calls\"\ncase \"$BIGT_CLOUD_LATENCY_TEST_MODE\" in history*) cat \"$BIGT_CLOUD_LATENCY_TEST_ROOT/remote-history\"; exit 0;; esac\nfor arg do command=$arg; done\nexec /bin/sh -c \"$command\"\n",
         );
         executable(
             &root.path().join("transport"),
-            "#!/bin/sh\nprintf 'transport\\n' >> \"$JCODE_CLOUD_LATENCY_TEST_ROOT/calls\"\nexec /bin/sh -c \"$1\"\n",
+            "#!/bin/sh\nprintf 'transport\\n' >> \"$BIGT_CLOUD_LATENCY_TEST_ROOT/calls\"\nexec /bin/sh -c \"$1\"\n",
         );
         // The remote binary path deliberately contains spaces and a quote.
         executable(
             &root.path().join("remote ' binary"),
             r#"#!/bin/sh
-if [ "$3" = --version ]; then echo 'jcode v0.0.0-test'; exit 0; fi
-printf '%s\n' "$*" >> "$JCODE_CLOUD_LATENCY_TEST_ROOT/probes"
-case "$JCODE_CLOUD_LATENCY_TEST_MODE" in
+if [ "$3" = --version ]; then echo 'bigt v0.0.0-test'; exit 0; fi
+printf '%s\n' "$*" >> "$BIGT_CLOUD_LATENCY_TEST_ROOT/probes"
+case "$BIGT_CLOUD_LATENCY_TEST_MODE" in
   *failure)
     if [ "$4" = credentials ]; then
       echo 'unrecognized subcommand credentials' >&2
@@ -126,18 +126,18 @@ case "$JCODE_CLOUD_LATENCY_TEST_MODE" in
     ;;
   overlap)
     n=0
-    while [ ! -f "$JCODE_CLOUD_LATENCY_TEST_ROOT/local-started" ]; do
+    while [ ! -f "$BIGT_CLOUD_LATENCY_TEST_ROOT/local-started" ]; do
       n=$((n + 1))
       if [ "$n" -ge 100 ]; then echo 'local preparation did not overlap' >&2; exit 9; fi
       sleep 0.02
     done
-    touch "$JCODE_CLOUD_LATENCY_TEST_ROOT/overlapped"
+    touch "$BIGT_CLOUD_LATENCY_TEST_ROOT/overlapped"
     echo 'intentional preflight stop' >&2
     exit 9
     ;;
   join-error)
     sleep 0.1
-    touch "$JCODE_CLOUD_LATENCY_TEST_ROOT/preflight-finished"
+    touch "$BIGT_CLOUD_LATENCY_TEST_ROOT/preflight-finished"
     echo 'intentional preflight stop' >&2
     exit 9
     ;;
@@ -148,27 +148,27 @@ esac
         // can proceed while the remote protocol probe is still waiting.
         executable(
             &bin.join("git"),
-            "#!/bin/sh\ncase \"$JCODE_CLOUD_LATENCY_TEST_MODE\" in history*) exec \"$JCODE_CLOUD_REAL_GIT\" \"$@\";; esac\ntouch \"$JCODE_CLOUD_LATENCY_TEST_ROOT/local-started\"\nexit 1\n",
+            "#!/bin/sh\ncase \"$BIGT_CLOUD_LATENCY_TEST_MODE\" in history*) exec \"$BIGT_CLOUD_REAL_GIT\" \"$@\";; esac\ntouch \"$BIGT_CLOUD_LATENCY_TEST_ROOT/local-started\"\nexit 1\n",
         );
         let path = std::env::join_paths(std::iter::once(bin).chain(std::env::split_paths(
-            &jcode_env::var_os("PATH").unwrap_or_default(),
+            &bigt_env::var_os("PATH").unwrap_or_default(),
         )))
         .unwrap();
-        let real_git = std::env::split_paths(&jcode_env::var_os("PATH").unwrap_or_default())
+        let real_git = std::env::split_paths(&bigt_env::var_os("PATH").unwrap_or_default())
             .map(|directory| directory.join("git"))
             .find(|candidate| candidate.is_file())
             .expect("git available for tests");
-        let output = jcode_env::command(std::env::current_exe().unwrap())
+        let output = bigt_env::command(std::env::current_exe().unwrap())
             .args([
                 "--exact",
                 "cli::cloud_move::latency_tests::isolated_latency_child",
                 "--nocapture",
             ])
             .env(CHILD_MODE, mode)
-            .env("JCODE_CLOUD_REAL_GIT", real_git)
+            .env("BIGT_CLOUD_REAL_GIT", real_git)
             .env(CHILD_ROOT, root.path())
-            .env("JCODE_HOME", root.path().join("home"))
-            .env("JCODE_SESSION_ID", "latency-session")
+            .env("BIGT_HOME", root.path().join("home"))
+            .env("BIGT_SESSION_ID", "latency-session")
             .env("PATH", path)
             .output()
             .unwrap();
@@ -187,10 +187,10 @@ esac
 
 #[test]
 fn isolated_latency_child() {
-    let Ok(mode) = jcode_env::var(CHILD_MODE) else {
+    let Ok(mode) = bigt_env::var(CHILD_MODE) else {
         return;
     };
-    let root = PathBuf::from(jcode_env::var_os(CHILD_ROOT).unwrap());
+    let root = PathBuf::from(bigt_env::var_os(CHILD_ROOT).unwrap());
     std::fs::write(root.join("child-ran"), "").unwrap();
     if mode == "fork-todos" {
         let stage = tempfile::tempdir().unwrap();

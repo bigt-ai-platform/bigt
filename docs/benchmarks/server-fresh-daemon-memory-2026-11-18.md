@@ -4,7 +4,7 @@
 
 Measure a fresh daemon with no connected sessions separately from transcript-heavy workloads. Preserve history, provider discovery, concurrency, image fidelity, first-request readiness and transport behavior. A smaller heap obtained by postponing useful work is not accepted as a pure efficiency. Neither a 20 MiB nor a 50 MiB target is assumed achievable.
 
-Measurements use a dedicated empty `JCODE_HOME`, `JCODE_TEST_SESSION=1`, unique runtime/socket paths, fake OpenAI credentials and a loopback-only provider endpoint. No prompts or inference requests are sent. The normal executable is pinned at `/home/jeremy/.jcode/scratch/ram-fork/runtime-20261118-owned-after` (d103e8a62 production sources). Scratch harness: `fresh-daemon-probe.py` in that directory. Samples are taken after readiness, three seconds later, and another twelve seconds later. Readiness uses a 200 ms polling interval, so it is not a precise startup latency benchmark.
+Measurements use a dedicated empty `BIGT_HOME`, `BIGT_TEST_SESSION=1`, unique runtime/socket paths, fake OpenAI credentials and a loopback-only provider endpoint. No prompts or inference requests are sent. The normal executable is pinned at `/home/jeremy/.bigt/scratch/ram-fork/runtime-20261118-owned-after` (d103e8a62 production sources). Scratch harness: `fresh-daemon-probe.py` in that directory. Samples are taken after readiness, three seconds later, and another twelve seconds later. Readiness uses a 200 ms polling interval, so it is not a precise startup latency benchmark.
 
 ## Initial attribution, before new startup changes
 

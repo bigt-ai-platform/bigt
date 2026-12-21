@@ -2,7 +2,7 @@
 # Isolated hosted release comparison with a frozen age for exact byte parity.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-d=$(mktemp -d "${JCODE_SCRATCH_DIR:-${TMPDIR:-/tmp}}/event-query.XXXXXX")
+d=$(mktemp -d "${BIGT_SCRATCH_DIR:-${TMPDIR:-/tmp}}/event-query.XXXXXX")
 trap 'rm -rf "$d"' EXIT
 mkdir "$d/src"
 cat > "$d/Cargo.toml" <<'TOML'
@@ -17,7 +17,7 @@ libc="0.2"
 [features]
 count=[]
 TOML
-src=crates/jcode-app-core/src/server
+src=crates/bigt-app-core/src/server
 {
   echo 'use serde::{Serialize,Deserialize}; use std::{time::{Instant,SystemTime},collections::VecDeque,hint::black_box};'
   sed -n '/^\/\/\/ Event types for real-time event subscription/,/^\/\/\/ Ring buffer for recent swarm events/{ /^\/\/\/ Ring buffer for recent swarm events/!p; }' "$src/state.rs"

@@ -1,15 +1,15 @@
 use anyhow::Result;
+use bigt::id::new_id;
+use bigt::message::{Message, ToolDefinition};
+use bigt::provider::{EventStream, Provider};
+use bigt::tool::{Registry, ToolContext, ToolExecutionMode};
 use clap::Parser;
-use jcode::id::new_id;
-use jcode::message::{Message, ToolDefinition};
-use jcode::provider::{EventStream, Provider};
-use jcode::tool::{Registry, ToolContext, ToolExecutionMode};
 use serde_json::json;
 use std::path::PathBuf;
 use std::sync::Arc;
 
 #[derive(Parser)]
-#[command(name = "jcode-harness")]
+#[command(name = "bigt-harness")]
 #[command(about = "Run a deterministic tool harness smoke test")]
 struct Args {
     /// Use an explicit working directory (defaults to a temp folder).
@@ -196,6 +196,6 @@ async fn main() -> Result<()> {
 
 fn create_temp_workspace() -> Result<PathBuf> {
     let mut path = std::env::temp_dir();
-    path.push(format!("jcode-harness-{}", new_id("run")));
+    path.push(format!("bigt-harness-{}", new_id("run")));
     Ok(path)
 }

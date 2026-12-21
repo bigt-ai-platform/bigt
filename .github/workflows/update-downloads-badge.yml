@@ -1,7 +1,7 @@
 name: Update downloads badge
 
 env:
-  JCODE_CI: "1"
+  BIGT_CI: "1"
 
 on:
   schedule:
@@ -19,7 +19,7 @@ concurrency:
 
 jobs:
   update:
-    if: github.repository == '1jehuang/jcode'
+    if: github.repository == 'bigt-ai-platform/bigt'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

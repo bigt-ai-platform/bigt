@@ -1,4 +1,4 @@
-//! Start `jcode companion` in the background when a local TUI client launches
+//! Start `bigt companion` in the background when a local TUI client launches
 //! and none is running, so global voice, opening and terminal spawns work
 //! without a manual service. Controlled by `[companion] autostart`.
 
@@ -27,21 +27,21 @@ fn should_autostart(
 /// refuses to start when another one already answers on the socket.
 pub fn spawn_if_needed(native_ssh: bool) {
     let enabled = crate::config::config().companion.autostart;
-    let env_off = jcode_env::var("JCODE_COMPANION_AUTOSTART").as_deref() == Ok("0");
+    let env_off = bigt_env::var("BIGT_COMPANION_AUTOSTART").as_deref() == Ok("0");
     if !should_autostart(
         enabled,
         native_ssh,
         crate::auth::running_in_test_harness()
-            || jcode_env::var("JCODE_TEST_SESSION")
+            || bigt_env::var("BIGT_TEST_SESSION")
                 .as_deref()
                 .is_ok_and(test_session),
         env_off,
-        jcode_env::var_os("JCODE_COMPANION").is_some(),
+        bigt_env::var_os("BIGT_COMPANION").is_some(),
     ) {
         return;
     }
     if let Err(error) = std::thread::Builder::new()
-        .name("jcode-companion-autostart".into())
+        .name("bigt-companion-autostart".into())
         .spawn(|| {
             if crate::companion_client::is_running() {
                 return;
@@ -49,7 +49,7 @@ pub fn spawn_if_needed(native_ssh: bool) {
             if let Err(error) = spawn_detached() {
                 crate::logging::warn(&format!("companion autostart failed: {error:#}"));
             } else {
-                crate::logging::info("companion autostart: launched jcode companion");
+                crate::logging::info("companion autostart: launched bigt companion");
                 // Give it a moment, so the first open/spawn request finds it.
                 std::thread::sleep(Duration::from_millis(200));
             }
@@ -64,7 +64,7 @@ pub fn spawn_if_needed(native_ssh: bool) {
 fn spawn_detached() -> anyhow::Result<()> {
     use std::process::Stdio;
     let exe = std::env::current_exe()?;
-    let mut command = jcode_env::command(exe);
+    let mut command = bigt_env::command(exe);
     command
         .arg("companion")
         .stdin(Stdio::null())

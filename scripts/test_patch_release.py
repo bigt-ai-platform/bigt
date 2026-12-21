@@ -22,7 +22,7 @@ git = worker.git
 
 class PatchTests(unittest.TestCase):
     def setUp(self):
-        self.base = Path(self.enterContext(tempfile.TemporaryDirectory(dir=os.getenv('JCODE_SCRATCH_DIR'))))
+        self.base = Path(self.enterContext(tempfile.TemporaryDirectory(dir=os.getenv('BIGT_SCRATCH_DIR'))))
         self.root = self.base / 'queue'
         self.events = self.root / 'events'
         self.events.mkdir(parents=True)
@@ -36,8 +36,8 @@ class PatchTests(unittest.TestCase):
         git(self.base, 'init', '--quiet', '--bare', '-b', 'master', self.origin)
         git(self.base, 'init', '--quiet', '-b', 'master', self.local)
         git(self.local, 'remote', 'add', 'origin', self.origin)
-        (self.local / 'Cargo.toml').write_text('[package]\nname = "jcode"\nversion = "1.2.2"\n')
-        (self.local / 'Cargo.lock').write_text('version = 4\n[[package]]\nname = "jcode"\nversion = "1.2.2"\n'
+        (self.local / 'Cargo.toml').write_text('[package]\nname = "bigt"\nversion = "1.2.2"\n')
+        (self.local / 'Cargo.lock').write_text('version = 4\n[[package]]\nname = "bigt"\nversion = "1.2.2"\n'
                                               '[[package]]\nname = "another"\nversion = "1.2.2"\n')
         (self.local / 'changelog').mkdir()
         (self.local / 'changelog/index.json').write_text('{"entries": [{"version": "1.2.2"}]}')
@@ -46,7 +46,7 @@ class PatchTests(unittest.TestCase):
         for name in ('remote_release.py', 'quick-release.sh', 'check_release_ci.py', 'watch_release_run.sh'):
             shutil.copy2(Path(__file__).with_name(name), scripts / name)
         (scripts / 'verify_public_release.py').write_text(
-            'import sys,os,pathlib\nassert sys.argv[1:] == ["v1.2.3", "--repo", "1jehuang/jcode", "--sha", os.environ["EXPECTED_SHA"]]\n'
+            'import sys,os,pathlib\nassert sys.argv[1:] == ["v1.2.3", "--repo", "bigt-ai-platform/bigt", "--sha", os.environ["EXPECTED_SHA"]]\n'
             'pathlib.Path(os.environ["DOWNLOADED"]).touch()\n')
         git(self.local, 'add', '.')
         git(self.local, 'commit', '-qm', 'Baseline')

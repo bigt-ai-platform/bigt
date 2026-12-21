@@ -11,7 +11,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "scripts/apply_release_recovery.py"
-SOURCE = "crates/jcode-companion/src/server.rs"
+SOURCE = "crates/bigt-companion/src/server.rs"
 FIX = "d4f4c8c8d25c9f8e062773683adcc0c19cf26144"
 
 
@@ -74,7 +74,7 @@ class WorkflowGraphTests(unittest.TestCase):
             "linux-arm-runtime": ["create-release", "build-linux-hosted"],
             "release": ["create-release", "ci-gate", "build-linux-hosted", "build-linux-macos", "publish-windows"],
         })
-        self.assertIn("github.repository == '1jehuang/jcode'", self.conditions["create-release"])
+        self.assertIn("github.repository == 'bigt-ai-platform/bigt'", self.conditions["create-release"])
         self.assertEqual(self.conditions["recovery-preflight"],
                          "github.event_name == 'workflow_dispatch' && inputs.recovery == 'windows-listener'")
 
@@ -157,7 +157,7 @@ class WorkflowGraphTests(unittest.TestCase):
 
 class RecoveryTests(unittest.TestCase):
     def setUp(self):
-        self.temp = tempfile.TemporaryDirectory(dir=os.environ.get("JCODE_SCRATCH_DIR"))
+        self.temp = tempfile.TemporaryDirectory(dir=os.environ.get("BIGT_SCRATCH_DIR"))
         self.addCleanup(self.temp.cleanup)
         self.repo = Path(self.temp.name) / "repo"
         subprocess.run(["git", "clone", "--quiet", "--shared", "--no-checkout", str(ROOT), str(self.repo)], check=True)
@@ -327,7 +327,7 @@ class RecoveryTests(unittest.TestCase):
         self.assertIn('@("build", "--local", "--locked", "--release"', windows)
         companion = (ROOT / ".github/workflows/windows-companion.yml").read_text()
         self.assertIn('JUSTRUST_DISABLE: "1"', companion)
-        self.assertIn("justrust check --local --locked -p jcode-companion", companion)
+        self.assertIn("justrust check --local --locked -p bigt-companion", companion)
         self.assertIn("Validate complete platform asset set", workflow)
         self.assertIn("Keeping the release as a draft until every core platform succeeds", workflow)
         self.assertIn("if: github.event_name != 'workflow_dispatch'", workflow)

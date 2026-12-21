@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Deterministic OpenAI-compatible provider for isolated acceptance tests.
 
-Only the model is substituted: tests still use Jcode's HTTP client, tools,
+Only the model is substituted: tests still use Bigt's HTTP client, tools,
 transcripts, daemons, SSH transport and TUI. Optional file gates let a test
 hold a real streamed turn while submitting /cloud, without timing sleeps.
 """
@@ -60,7 +60,7 @@ class H(BaseHTTPRequestHandler):
                     "todos": [{"id": "acceptance-open", "content": "Continue on cloud",
                                "status": "in_progress", "priority": "high", "confidence": "plausible"}],
                 })}}]
-        elif (CONTROL and "[jcode cloud]" in prompt and "acceptance-open" in flat
+        elif (CONTROL and "[bigt cloud]" in prompt and "acceptance-open" in flat
               and not has_tool_result):
             # A real model resumes the open task after reading the migration
             # notice. Finishing it stops the unchanged-todo auto-poke loop, whose

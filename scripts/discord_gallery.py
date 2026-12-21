@@ -1,4 +1,4 @@
-"""Read reviewed jcode.sh comparison cards. Shared by the three release bots.
+"""Read reviewed bigt.ai comparison cards. Shared by the three release bots.
 
 Only the public index is fetched, never a URL from the index or release notes.
 One short-lived release command (or watcher tick) shares a single read.
@@ -10,10 +10,10 @@ import re
 import sys
 
 
-HOST = 'jcode.sh'
+HOST = 'bigt.ai'
 INDEX = '/release-visuals/discord.json'
 INDEX_LIMIT = 2 * 1024 * 1024
-PAGES = {'jcode': '/releases', 'desktop': '/desktop/updates', 'mobile': '/mobile/updates'}
+PAGES = {'bigt': '/releases', 'desktop': '/desktop/updates', 'mobile': '/mobile/updates'}
 
 
 @lru_cache(maxsize=1)
@@ -21,7 +21,7 @@ def catalog():
     """Public images can arrive late. An unavailable gallery must not block a release."""
     conn = http.client.HTTPSConnection(HOST, timeout=5)
     try:
-        conn.request('GET', INDEX, headers={'Accept': 'application/json', 'User-Agent': 'jcode-release-bot'})
+        conn.request('GET', INDEX, headers={'Accept': 'application/json', 'User-Agent': 'bigt-release-bot'})
         response = conn.getresponse()
         if response.status != 200:
             raise ValueError('Unavailable index')
@@ -73,7 +73,7 @@ def release_embeds(product, release):
     except ValueError:
         print('Invalid comparison metadata. Skipping gallery images this run.', file=sys.stderr)
         return []
-    prefix = '' if product == 'jcode' else product + '-'
+    prefix = '' if product == 'bigt' else product + '-'
     root = f'https://{HOST}/release-visuals/discord/{product}/{release}'
     return [{
         'title': card['title'], 'description': card['description'],

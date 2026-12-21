@@ -78,18 +78,18 @@ class WorkflowGuardTests(unittest.TestCase):
         self.assertIn('actions: write', publish)
         self.assertIn('gh workflow run publish-typescript-sdk.yml', publish)
         self.assertIn('--ref master', publish)
-        self.assertIn('jcode_release_tag=$JCODE_BUILD_SEMVER', publish)
+        self.assertIn('bigt_release_tag=$BIGT_BUILD_SEMVER', publish)
         self.assertNotIn('uses: ./.github/workflows/publish-typescript-sdk.yml', publish)
 
     def test_hosted_justrust_step_conditions_use_a_boolean_env_flag(self):
         workflow = (ROOT / '.github/workflows/ci.yml').read_text()
         self.assertNotRegex(workflow, r'(?m)^\s+if: .*secrets\.')
-        self.assertIn("JCODE_CI_HAS_JUSTRUST: ${{ secrets.JUSTRUST_API_KEY != '' }}", workflow)
-        self.assertEqual(workflow.count("if: ${{ env.JCODE_CI_HAS_JUSTRUST == 'true' }}"), 1)
+        self.assertIn("BIGT_CI_HAS_JUSTRUST: ${{ secrets.JUSTRUST_API_KEY != '' }}", workflow)
+        self.assertEqual(workflow.count("if: ${{ env.BIGT_CI_HAS_JUSTRUST == 'true' }}"), 1)
         linux = workflow.split('\n  linux-release:\n', 1)[1].split('\n  build:\n', 1)[0]
         self.assertIn('runs-on: ubuntu-latest', linux)
-        self.assertIn("if: ${{ env.JCODE_CI_HAS_JUSTRUST == 'true' }}", linux)
-        self.assertIn("if: ${{ env.JCODE_CI_HAS_JUSTRUST != 'true' }}", linux)
+        self.assertIn("if: ${{ env.BIGT_CI_HAS_JUSTRUST == 'true' }}", linux)
+        self.assertIn("if: ${{ env.BIGT_CI_HAS_JUSTRUST != 'true' }}", linux)
         self.assertIn('bash scripts/justrust_ci_run.sh build --locked --release --target x86_64-unknown-linux-gnu', linux)
         self.assertNotIn('continue-on-error:', linux)
         self.assertNotIn('needs:', linux)
@@ -163,7 +163,7 @@ class WorkflowGuardTests(unittest.TestCase):
         self.assertIn('targets: aarch64-pc-windows-msvc', arm64)
         self.assertIn('JUSTRUST_TOOLCHAIN: system', arm64)
         self.assertIn('JUSTRUST_DISABLE: "1"', arm64)
-        self.assertIn('& justrust check --local --locked -p jcode --bins '
+        self.assertIn('& justrust check --local --locked -p bigt --bins '
                       '--target aarch64-pc-windows-msvc '
                       '--no-default-features --features pdf', arm64)
         self.assertIn('if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }', arm64)

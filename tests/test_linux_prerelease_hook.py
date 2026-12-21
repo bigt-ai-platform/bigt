@@ -5,7 +5,7 @@ import subprocess
 import tempfile
 import unittest
 
-HOOK = Path(__file__).resolve().parents[1] / 'crates/jcode-build-support/src/linux_prerelease.sh'
+HOOK = Path(__file__).resolve().parents[1] / 'crates/bigt-build-support/src/linux_prerelease.sh'
 
 
 class LinuxPrereleaseHook(unittest.TestCase):
@@ -44,8 +44,8 @@ fi
                 return calls.read_text().strip() if calls.exists() else None
 
             self.assertIsNone(run())
-            git('config', 'jcode.linuxPrerelease', 'true')
-            self.assertEqual(run(), f'workflow run selfdev-snapshot.yml --repo 1jehuang/jcode --ref master -f sha={sha}')
+            git('config', 'bigt.linuxPrerelease', 'true')
+            self.assertEqual(run(), f'workflow run selfdev-snapshot.yml --repo bigt-ai-platform/bigt --ref master -f sha={sha}')
             self.assertIsNone(run(REMOTE='0' * 40))
             self.assertIsNone(run(FAIL_API='1'))
             expected = run()

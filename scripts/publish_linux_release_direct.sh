@@ -9,7 +9,7 @@ release_notes=${2-}
 repo_root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 cd "$repo_root"
 
-log_dir="${JCODE_HOME:-$HOME/.jcode}/logs"
+log_dir="${BIGT_HOME:-$HOME/.bigt}/logs"
 mkdir -p "$log_dir"
 log_file="$log_dir/linux-release.log"
 status_file="$log_dir/linux-release-status.json"
@@ -92,14 +92,14 @@ trap on_exit EXIT
 
 write_status
 
-lock_dir="${JCODE_SCRATCH_DIR:-${TMPDIR:-/tmp}}"
+lock_dir="${BIGT_SCRATCH_DIR:-${TMPDIR:-/tmp}}"
 mkdir -p "$lock_dir"
-exec 9>"$lock_dir/jcode-linux-release.lock"
+exec 9>"$lock_dir/bigt-linux-release.lock"
 flock 9
 
 current_step="check_eligibility"
 eligible() {
-  [ "$(git config --bool jcode.linuxPrerelease || echo false)" = true ] &&
+  [ "$(git config --bool bigt.linuxPrerelease || echo false)" = true ] &&
   [ "$(git symbolic-ref -q HEAD)" = refs/heads/master ] &&
   [ "$(git rev-parse HEAD)" = "$sha" ] &&
   [ -z "$(git status --porcelain=v1 --untracked-files=all --ignore-submodules=none)" ]
@@ -116,8 +116,8 @@ fi
 
 export GH_HOST=github.com
 export GH_PROMPT_DISABLED=1
-repo="1jehuang/jcode"
-archive="jcode-linux-x86_64.tar.gz"
+repo="bigt-ai-platform/bigt"
+archive="bigt-linux-x86_64.tar.gz"
 
 current_step="check_remote_master"
 remote_sha=$(gh api --hostname github.com "repos/$repo/git/ref/heads/master" --jq .object.sha)
@@ -154,7 +154,7 @@ fi
 echo "Resolved tag=$tag for sha=$sha"
 write_status
 
-work=$(mktemp -d "${JCODE_SCRATCH_DIR:-${TMPDIR:-/tmp}}/jcode-linux-release.XXXXXX")
+work=$(mktemp -d "${BIGT_SCRATCH_DIR:-${TMPDIR:-/tmp}}/bigt-linux-release.XXXXXX")
 
 current_step="check_existing_release"
 existing=false
@@ -183,10 +183,10 @@ fi
 # Build portable glibc 2.17 Linux binary on our hosted justrust service.
 current_step="build_hosted_binary"
 write_status
-run_with_mirror_retry env JCODE_BUILD_SEMVER="$tag" bash scripts/build_preview_linux_hosted.sh x86_64-unknown-linux-gnu
+run_with_mirror_retry env BIGT_BUILD_SEMVER="$tag" bash scripts/build_preview_linux_hosted.sh x86_64-unknown-linux-gnu
 
 current_step="verify_binary"
-binary="$repo_root/target/x86_64-unknown-linux-gnu/release/jcode"
+binary="$repo_root/target/x86_64-unknown-linux-gnu/release/bigt"
 [ -x "$binary" ] || { echo "Missing hosted binary: $binary"; exit 1; }
 
 # Verify binary version matches tag + short sha.
@@ -200,16 +200,16 @@ if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
   docker run --rm --read-only --network none --cap-drop ALL \
     --security-opt no-new-privileges --user 65534:65534 \
     --tmpfs /tmp:rw,nosuid,nodev,size=64m \
-    --mount "type=bind,src=$binary,dst=/input/jcode,readonly" \
+    --mount "type=bind,src=$binary,dst=/input/bigt,readonly" \
     --entrypoint /bin/bash "$image" -c '
       set -euo pipefail
-      /input/jcode --no-update --no-selfdev --version
+      /input/bigt --no-update --no-selfdev --version
     '
 fi
 
 # Package into temp dir so we never dirty the repo working tree.
 current_step="package_archive"
-artifact=jcode-linux-x86_64
+artifact=bigt-linux-x86_64
 stage="$work/stage"
 mkdir -p "$stage"
 cp "$binary" "$stage/$artifact.bin"
@@ -233,7 +233,7 @@ if [ -n "${LD_LIBRARY_PATH:-}" ]; then
 else
   export LD_LIBRARY_PATH="$self_dir"
 fi
-exec "$self_dir/jcode-linux-x86_64.bin" "$@"
+exec "$self_dir/bigt-linux-x86_64.bin" "$@"
 WRAPPER
 chmod 755 "$stage/$artifact"
 tar czf "$work/$archive" -C "$stage" "$artifact" "$artifact.bin"
@@ -242,10 +242,10 @@ upload_assets=("$work/$archive")
 # Build and package Linux ARM64 on hosted justrust when enabled (default: on).
 current_step="build_hosted_linux_arm64"
 write_status
-arm64_archive="jcode-linux-aarch64.tar.gz"
-if [ "${JCODE_SKIP_LINUX_ARM64_RELEASE:-0}" != "1" ]; then
-  if run_with_mirror_retry env JCODE_BUILD_SEMVER="$tag" bash scripts/build_preview_linux_hosted.sh aarch64-unknown-linux-gnu; then
-    arm64_binary="$repo_root/target/aarch64-unknown-linux-gnu/release/jcode"
+arm64_archive="bigt-linux-aarch64.tar.gz"
+if [ "${BIGT_SKIP_LINUX_ARM64_RELEASE:-0}" != "1" ]; then
+  if run_with_mirror_retry env BIGT_BUILD_SEMVER="$tag" bash scripts/build_preview_linux_hosted.sh aarch64-unknown-linux-gnu; then
+    arm64_binary="$repo_root/target/aarch64-unknown-linux-gnu/release/bigt"
     if [ -f "$arm64_binary" ] && python3 - "$arm64_binary" <<'PY'
 import pathlib, struct, sys
 data = pathlib.Path(sys.argv[1]).read_bytes()[:20]
@@ -255,9 +255,9 @@ PY
     then
       arm64_stage="$work/stage-arm64"
       mkdir -p "$arm64_stage"
-      cp "$arm64_binary" "$arm64_stage/jcode-linux-aarch64"
-      chmod 755 "$arm64_stage/jcode-linux-aarch64"
-      tar czf "$work/$arm64_archive" -C "$arm64_stage" "jcode-linux-aarch64"
+      cp "$arm64_binary" "$arm64_stage/bigt-linux-aarch64"
+      chmod 755 "$arm64_stage/bigt-linux-aarch64"
+      tar czf "$work/$arm64_archive" -C "$arm64_stage" "bigt-linux-aarch64"
       upload_assets+=("$work/$arm64_archive")
       linux_arm64_status="built"
     else
@@ -276,7 +276,7 @@ write_status
 (cd "$work" && sha256sum "${upload_assets[@]##*/}" > SHA256SUMS && sha256sum --check SHA256SUMS)
 
 current_step="generate_notes"
-title="jcode $tag · Linux"
+title="bigt $tag · Linux"
 notes="$work/highlights.md"
 tags="$work/releases.txt"
 if [ "$existing" = true ]; then
@@ -305,12 +305,12 @@ fi
 # Build and upload macOS arm64 asset on hosted justrust when enabled (default: on).
 current_step="build_hosted_macos"
 write_status
-if [ "${JCODE_SKIP_MACOS_RELEASE:-0}" != "1" ] && [ -x scripts/publish_macos_release_direct.sh ]; then
+if [ "${BIGT_SKIP_MACOS_RELEASE:-0}" != "1" ] && [ -x scripts/publish_macos_release_direct.sh ]; then
   if run_with_mirror_retry bash scripts/publish_macos_release_direct.sh "$sha" "$tag" \
     && gh release view "$tag" --repo "$repo" --json assets \
-      | jq -e '([.assets[] | select(.size > 0) | .name] | index("jcode-macos-aarch64.tar.gz") != null)' >/dev/null; then
+      | jq -e '([.assets[] | select(.size > 0) | .name] | index("bigt-macos-aarch64.tar.gz") != null)' >/dev/null; then
     macos_status="staged"
-    title="jcode $tag · Linux + macOS"
+    title="bigt $tag · Linux + macOS"
   else
     echo "Warning: hosted macOS arm64 release build failed for $tag; continuing with Linux release"
     macos_status="failed"

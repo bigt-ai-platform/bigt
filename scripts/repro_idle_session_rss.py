@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Measure server RSS growth from opening and closing idle sessions.
 
-Starts an isolated `jcode serve`, then repeatedly opens N client connections
+Starts an isolated `bigt serve`, then repeatedly opens N client connections
 that only Subscribe (no messages), closes them, waits past the idle reconnect
 grace, and samples server RSS/anon. RSS that keeps climbing round over round
 after sessions are gone indicates retained per-session state.
@@ -92,31 +92,31 @@ def debug(sock_path: str, cmd: str) -> str:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--binary", default=os.path.realpath(os.path.expanduser("~/.jcode/builds/shared-server/jcode")))
+    ap.add_argument("--binary", default=os.path.realpath(os.path.expanduser("~/.bigt/builds/shared-server/bigt")))
     ap.add_argument("--sessions", type=int, default=20)
     ap.add_argument("--rounds", type=int, default=4)
     ap.add_argument("--abrupt", action="store_true", help="close before subscribe completes")
     ap.add_argument("--settle", type=float, default=40.0, help="seconds to wait after close (grace is 30s)")
     args = ap.parse_args()
 
-    root = tempfile.mkdtemp(prefix="jcode-idle-rss-")
+    root = tempfile.mkdtemp(prefix="bigt-idle-rss-")
     home = Path(root) / "home"
     run = Path(root) / "run"
     work = Path(root) / "work"
     for d in (home, run, work):
         d.mkdir()
-    real = Path.home() / ".jcode"
+    real = Path.home() / ".bigt"
     for name in ("auth.json", "anthropic-auth.json", "openai-auth.json", "config.toml", "models"):
         if (real / name).exists():
             (home / name).symlink_to(real / name)
     env = os.environ.copy()
     env.update({
-        "JCODE_HOME": str(home),
-        "JCODE_RUNTIME_DIR": str(run),
-        "JCODE_TEMP_SERVER": "1",
-        "JCODE_SERVER_OWNER_PID": str(os.getpid()),
-        "JCODE_NO_TELEMETRY": "1",
-        "JCODE_DEBUG_CONTROL": "1",
+        "BIGT_HOME": str(home),
+        "BIGT_RUNTIME_DIR": str(run),
+        "BIGT_TEMP_SERVER": "1",
+        "BIGT_SERVER_OWNER_PID": str(os.getpid()),
+        "BIGT_NO_TELEMETRY": "1",
+        "BIGT_DEBUG_CONTROL": "1",
     })
     sock = str(run / "t.sock")
     dbg = str(run / "t-debug.sock")

@@ -15,7 +15,7 @@ python3 verification/model_routing/check.py --runner rustc
 The default requires Python 3 and authenticated hosted `justrust test`. The runner temporarily
 stages small dependency-free Rust crates under `verification/model_routing/.staging`
 so hosted mirroring can find their sources, runs their tests with `justrust`, then
-moves all artifacts into `JCODE_SCRATCH_DIR` (or the system temporary directory).
+moves all artifacts into `BIGT_SCRATCH_DIR` (or the system temporary directory).
 It retains generated source, complete logs and a JSON summary including SHA-256
 hashes. `--artifacts /absolute/path` chooses the retained artifact directory.
 No daemon, model API or user session is involved. Ignoring `.staging` in Git would
@@ -54,7 +54,7 @@ an authenticated justrust installation in standalone mode.
 ## What is actually executed
 
 The runner extracts the **current production Rust bodies** from
-`crates/jcode-base/src/auth/lifecycle.rs`: `ranked_flagship_for_provider` and the
+`crates/bigt-base/src/auth/lifecycle.rs`: `ranked_flagship_for_provider` and the
 contiguous policy items from `ALL_BEDROCK_MODELS` through
 `newest_frontier_release`. It also embeds the real provider-core model-id module
 and the current `ALL_OPENAI_MODELS` / `ALL_CLAUDE_MODELS` arrays with their default

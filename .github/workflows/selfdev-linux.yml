@@ -21,11 +21,11 @@ concurrency:
 
 env:
   SHA: ${{ inputs.sha }}
-  ARCHIVE: jcode-linux-x86_64.tar.gz
+  ARCHIVE: bigt-linux-x86_64.tar.gz
 
 jobs:
   verify:
-    if: github.repository == '1jehuang/jcode' && github.ref == 'refs/heads/master'
+    if: github.repository == 'bigt-ai-platform/bigt' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     outputs:
       build: ${{ steps.release.outputs.build }}
@@ -106,27 +106,27 @@ jobs:
       - run: bash scripts/install_justrust_hosted_ci.sh
       - name: Build portable Linux binary on hosted justrust
         env:
-          JCODE_API_KEY: ${{ secrets.JUSTRUST_API_KEY }}
+          BIGT_API_KEY: ${{ secrets.JUSTRUST_API_KEY }}
           TAG: ${{ needs.verify.outputs.tag }}
         run: |
           set -euo pipefail
-          [[ $(git rev-parse HEAD) == "$SHA" && -n $JCODE_API_KEY ]]
-          JCODE_BUILD_SEMVER="$TAG"
-          export JCODE_BUILD_SEMVER
+          [[ $(git rev-parse HEAD) == "$SHA" && -n $BIGT_API_KEY ]]
+          BIGT_BUILD_SEMVER="$TAG"
+          export BIGT_BUILD_SEMVER
           bash scripts/build_preview_linux_hosted.sh x86_64-unknown-linux-gnu
-          echo "JCODE_BUILD_SEMVER=$JCODE_BUILD_SEMVER" >> "$GITHUB_ENV"
+          echo "BIGT_BUILD_SEMVER=$BIGT_BUILD_SEMVER" >> "$GITHUB_ENV"
       - name: Smoke test and checksum portable archive
         run: |
           set -euo pipefail
           bash scripts/package_preview_linux_hosted.sh
           cd dist
-          ./jcode-linux-x86_64 --no-update --no-selfdev --version | grep -F -- "$JCODE_BUILD_SEMVER ($(git rev-parse --short HEAD))"
+          ./bigt-linux-x86_64 --no-update --no-selfdev --version | grep -F -- "$BIGT_BUILD_SEMVER ($(git rev-parse --short HEAD))"
           sha256sum "$ARCHIVE" > SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
           name: portable
           path: |
-            dist/jcode-linux-x86_64.tar.gz
+            dist/bigt-linux-x86_64.tar.gz
             dist/SHA256SUMS
           if-no-files-found: error
 
@@ -155,7 +155,7 @@ jobs:
           cd dist
           sha256sum --check SHA256SUMS
           tag="$TAG"
-          title="jcode $tag · Linux"
+          title="bigt $tag · Linux"
           notes="$RUNNER_TEMP/highlights.md"
           tags="$RUNNER_TEMP/releases.txt"
           existing=false

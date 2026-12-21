@@ -2,7 +2,7 @@
 """Profile one isolated headless server (Linux, standard library only).
 
 Example:
-  python3 scripts/profile_server_memory.py --binary ./target/selfdev/jcode \
+  python3 scripts/profile_server_memory.py --binary ./target/selfdev/bigt \
       --cwd . --turns 5 --output /tmp/server-memory-run
 
 Only the server PID is measured, never its process tree. Credentials are copied
@@ -37,11 +37,11 @@ HEAP_MALLOC_CONF = "prof:true,prof_active:true,prof_accum:true,lg_prof_sample:16
 
 
 def isolated_env(root: Path, inherited: dict[str, str], heap_profile: bool = False) -> dict[str, str]:
-    env = {k: v for k, v in inherited.items() if not k.startswith("JCODE_")}
-    env.update(JCODE_HOME=str(root / "home"), JCODE_RUNTIME_DIR=str(root / "run"),
-               JCODE_TEST_SESSION="1", JCODE_TEMP_SERVER="1",
-               JCODE_SERVER_OWNER_PID=str(os.getpid()), JCODE_NO_TELEMETRY="1",
-               JCODE_DEBUG_CONTROL="1", TMPDIR=str(root / "tmp"),
+    env = {k: v for k, v in inherited.items() if not k.startswith("BIGT_")}
+    env.update(BIGT_HOME=str(root / "home"), BIGT_RUNTIME_DIR=str(root / "run"),
+               BIGT_TEST_SESSION="1", BIGT_TEMP_SERVER="1",
+               BIGT_SERVER_OWNER_PID=str(os.getpid()), BIGT_NO_TELEMETRY="1",
+               BIGT_DEBUG_CONTROL="1", TMPDIR=str(root / "tmp"),
                TMP=str(root / "tmp"), TEMP=str(root / "tmp"))
     if heap_profile:
         # Replace inherited settings so sampling starts at process exec.
@@ -280,7 +280,7 @@ def main() -> int:
     parser.add_argument("--cwd", type=Path, required=True)
     parser.add_argument("--turns", type=int, required=True, help="real model turns, zero for idle-only")
     parser.add_argument("--output", type=Path, required=True, help="new artifact directory, must not exist")
-    parser.add_argument("--auth-from", type=Path, default=Path.home() / ".jcode",
+    parser.add_argument("--auth-from", type=Path, default=Path.home() / ".bigt",
                         help="copy known auth files from this directory, never config")
     parser.add_argument("--model", help="explicit provider/model selector")
     parser.add_argument("--prompt", default="Reply with exactly the word: done. Do not use tools.")

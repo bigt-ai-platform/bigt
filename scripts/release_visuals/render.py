@@ -19,11 +19,11 @@ else:
     from releases import published
 
 HERE = Path(__file__).resolve().parent
-CACHE = Path(os.environ.get('XDG_CACHE_HOME', Path.home() / '.cache')) / 'jcode'
+CACHE = Path(os.environ.get('XDG_CACHE_HOME', Path.home() / '.cache')) / 'bigt'
 SIDES = ('before', 'after')
 PUBLIC = ('before', 'after', 'title', 'caption', 'alt_before', 'alt_after')
 # Reject rather than edit text in a screenshot. Raw frames never enter the public tree.
-PRIVATE = re.compile(r'/(?:home|Users|tmp|root|run/user|var/tmp)/|\.jcode/|[\w.+-]+@[\w.-]+\.[a-z]{2,}|'
+PRIVATE = re.compile(r'/(?:home|Users|tmp|root|run/user|var/tmp)/|\.bigt/|[\w.+-]+@[\w.-]+\.[a-z]{2,}|'
                      r'\b(?:sk-|gh[pousr]_|github_pat_|Bearer |offline-visual-fixture)|\b[\w-]{40,}\b', re.I)
 
 
@@ -81,7 +81,7 @@ def crop(frame, lines, cell, scene, side):
 
 
 def snapshot(scene, side, binary, root):
-    with tempfile.TemporaryDirectory(prefix='jv-', dir=os.environ.get('JCODE_SCRATCH_DIR')) as work:
+    with tempfile.TemporaryDirectory(prefix='jv-', dir=os.environ.get('BIGT_SCRATCH_DIR')) as work:
         png = Path(work) / 'frame.png'
         env = {'PATH': os.defpath, 'HOME': work, 'LANG': 'C.UTF-8', 'LIBGL_ALWAYS_SOFTWARE': '1',
                'LP_NUM_THREADS': '2', 'TZ': 'UTC'}
@@ -186,7 +186,7 @@ def render(args, path):
     binaries = []
     for side in SIDES:
         version = scene[side]
-        exe = (args.bin_dir / version[1:] / 'jcode' if args.bin_dir else
+        exe = (args.bin_dir / version[1:] / 'bigt' if args.bin_dir else
                published(version, CACHE / 'visual-releases'))
         binaries.append(exe.resolve(strict=True))
     root = args.kitty.resolve(strict=True)
@@ -213,11 +213,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('scenes', type=Path, nargs='+', help='One or more scene JSON files')
     parser.add_argument('--kitty', type=Path, default=CACHE / 'kitty-render', help='Patched Kitty tree')
-    parser.add_argument('--bin-dir', type=Path, help='Use local VERSION/jcode executables instead of gh releases')
+    parser.add_argument('--bin-dir', type=Path, help='Use local VERSION/bigt executables instead of gh releases')
     parser.add_argument('--output', type=Path, required=True, help='Output root for versioned scene folders')
     parser.add_argument('--check', action='store_true', help='Verify existing website output without changing it')
     parser.add_argument('--discord-dir', type=Path, help='Also write the single-image Discord diffs')
-    parser.add_argument('--composer', type=Path, default=HERE.parents[1] / 'target/debug/jcode-compose')
+    parser.add_argument('--composer', type=Path, default=HERE.parents[1] / 'target/debug/bigt-compose')
     args = parser.parse_args()
     if args.check and args.discord_dir:
         parser.error('--check cannot write Discord assets')

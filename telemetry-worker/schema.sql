@@ -1,4 +1,4 @@
--- Schema for jcode telemetry D1 database
+-- Schema for bigt telemetry D1 database
 
 -- Identifiable provider OAuth email telemetry, separate from event analytics.
 CREATE TABLE IF NOT EXISTS oauth_accounts (
@@ -569,7 +569,7 @@ SELECT * FROM concurrency_event_quality
 WHERE event = 'session_concurrency' AND quality = 'trusted'
   AND is_ci = 0 AND runtime_is_ci = 0;
 
--- Jcode Desktop self-update outcomes (desktop_update events). Added in
+-- Bigt Desktop self-update outcomes (desktop_update events). Added in
 -- migration 0029. Separate table because events is at D1's column cap.
 CREATE TABLE IF NOT EXISTS desktop_update_details (
     event_id TEXT PRIMARY KEY,

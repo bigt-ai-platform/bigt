@@ -32,13 +32,13 @@ struct EnvVarGuard {
 #[cfg(unix)]
 impl EnvVarGuard {
     fn set_path(key: &'static str, value: &Path) -> Self {
-        let prev = jcode_env::var_os(key);
+        let prev = bigt_env::var_os(key);
         crate::env::set_var(key, value);
         Self { key, prev }
     }
 
     fn set_value(key: &'static str, value: &str) -> Self {
-        let prev = jcode_env::var_os(key);
+        let prev = bigt_env::var_os(key);
         crate::env::set_var(key, value);
         Self { key, prev }
     }
@@ -95,12 +95,12 @@ fn spawn_resume_in_new_terminal_uses_handterm_exec_mode() {
     let path = format!(
         "{}:{}",
         temp.path().display(),
-        jcode_env::var("PATH").unwrap_or_default()
+        bigt_env::var("PATH").unwrap_or_default()
     );
     let _path_guard = EnvVarGuard::set_value("PATH", &path);
-    let _term_guard = EnvVarGuard::set_value("JCODE_TERMINAL", "handterm");
+    let _term_guard = EnvVarGuard::set_value("BIGT_TERMINAL", "handterm");
 
-    let exe = temp.path().join("jcode-bin");
+    let exe = temp.path().join("bigt-bin");
     let cwd = temp.path().join("cwd");
     fs::create_dir_all(&cwd).expect("create cwd");
 
@@ -131,9 +131,9 @@ fn resumed_window_title_includes_server_name_when_registry_matches_socket() {
     let _guard = crate::storage::lock_test_env();
     let temp_home = tempfile::tempdir().expect("temp home");
     let temp_runtime = tempfile::tempdir().expect("temp runtime");
-    let socket_path = temp_runtime.path().join("jcode.sock");
-    let _home_guard = EnvVarGuard::set_path("JCODE_HOME", temp_home.path());
-    let _socket_guard = EnvVarGuard::set_path("JCODE_SOCKET", &socket_path);
+    let socket_path = temp_runtime.path().join("bigt.sock");
+    let _home_guard = EnvVarGuard::set_path("BIGT_HOME", temp_home.path());
+    let _socket_guard = EnvVarGuard::set_path("BIGT_SOCKET", &socket_path);
 
     let mut registry = crate::registry::ServerRegistry::default();
     registry.register(crate::registry::ServerInfo {
@@ -141,7 +141,7 @@ fn resumed_window_title_includes_server_name_when_registry_matches_socket() {
         name: "blazing".to_string(),
         icon: "🔥".to_string(),
         socket: socket_path,
-        debug_socket: temp_runtime.path().join("jcode-debug.sock"),
+        debug_socket: temp_runtime.path().join("bigt-debug.sock"),
         git_hash: "abc1234".to_string(),
         version: "v0.1.0".to_string(),
         pid: std::process::id(),
@@ -157,7 +157,7 @@ fn resumed_window_title_includes_server_name_when_registry_matches_socket() {
 
     assert_eq!(
         resumed_window_title("session_parrot_123"),
-        "🦜 jcode/blazing Parrot"
+        "🦜 bigt/blazing Parrot"
     );
 }
 
@@ -171,12 +171,12 @@ fn spawn_selfdev_in_new_terminal_uses_handterm_exec_mode() {
     let path = format!(
         "{}:{}",
         temp.path().display(),
-        jcode_env::var("PATH").unwrap_or_default()
+        bigt_env::var("PATH").unwrap_or_default()
     );
     let _path_guard = EnvVarGuard::set_value("PATH", &path);
-    let _term_guard = EnvVarGuard::set_value("JCODE_TERMINAL", "handterm");
+    let _term_guard = EnvVarGuard::set_value("BIGT_TERMINAL", "handterm");
 
-    let exe = temp.path().join("jcode-bin");
+    let exe = temp.path().join("bigt-bin");
     let cwd = temp.path().join("cwd");
     fs::create_dir_all(&cwd).expect("create cwd");
 
@@ -207,8 +207,8 @@ fn spawn_selfdev_in_new_terminal_uses_handterm_exec_mode() {
 async fn suppresses_stale_server_spawning_phase_when_listener_is_already_live() {
     let _guard = crate::storage::lock_test_env();
     let temp = tempfile::tempdir().expect("temp dir");
-    let socket_path = temp.path().join("jcode.sock");
-    let _socket_guard = EnvVarGuard::set_path("JCODE_SOCKET", &socket_path);
+    let socket_path = temp.path().join("bigt.sock");
+    let _socket_guard = EnvVarGuard::set_path("BIGT_SOCKET", &socket_path);
     let _listener = Listener::bind(&socket_path).expect("bind listener");
 
     assert!(
@@ -222,8 +222,8 @@ async fn suppresses_stale_server_spawning_phase_when_listener_is_already_live() 
 async fn keeps_server_spawning_phase_while_listener_is_not_live() {
     let _guard = crate::storage::lock_test_env();
     let temp = tempfile::tempdir().expect("temp dir");
-    let socket_path = temp.path().join("jcode.sock");
-    let _socket_guard = EnvVarGuard::set_path("JCODE_SOCKET", &socket_path);
+    let socket_path = temp.path().join("bigt.sock");
+    let _socket_guard = EnvVarGuard::set_path("BIGT_SOCKET", &socket_path);
 
     assert!(
         should_show_server_spawning(true).await,

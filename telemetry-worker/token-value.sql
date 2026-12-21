@@ -1,4 +1,4 @@
--- Token value dashboard: list-price dollar value of the token flow through jcode.
+-- Token value dashboard: list-price dollar value of the token flow through bigt.
 --
 -- Usage:
 --   npm run token-value             (wrangler d1 execute ... --file=token-value.sql)
@@ -17,7 +17,7 @@
 --    and Bedrock report disjoint buckets. The same label can use either
 --    convention. A model's price row cannot tell us which transport was used.
 --
--- 3. These are list/rack rates. Most jcode users are on subscriptions
+-- 3. These are list/rack rates. Most bigt users are on subscriptions
 --    (Claude Max, ChatGPT Pro, Copilot) or free routes, so read the result as
 --    "list-price equivalent value of tokens served", not revenue or COGS.
 --
@@ -38,7 +38,7 @@ WITH sessions AS (
             WHEN lower(trim(e.provider_end)) IN ('anthropic', 'claude', 'bedrock', 'aws-bedrock', 'aws bedrock', 'claude-api', 'anthropic-api') THEN 0
             WHEN lower(trim(e.provider_end)) LIKE 'openai-compatible:%' THEN 1
             WHEN lower(trim(e.provider_end)) IN (
-                'openai-api', 'azure-openai', 'codex', 'chatgpt', 'opencode-go', 'jcode',
+                'openai-api', 'azure-openai', 'codex', 'chatgpt', 'opencode-go', 'bigt',
                 'openai', 'openrouter', 'copilot', 'gemini', 'google', 'antigravity',
                 'xai', 'groq', 'cerebras', 'deepseek', 'moonshot', 'zai', 'minimax',
                 'mistral', 'ollama', 'openai-compatible'

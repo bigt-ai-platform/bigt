@@ -6,7 +6,7 @@ import urllib.parse
 import urllib.request
 
 
-RECEIPT = '<!-- jcode-discord-gallery:'
+RECEIPT = '<!-- bigt-discord-gallery:'
 SNOWFLAKE = r'[1-9][0-9]{16,19}'
 
 
@@ -55,7 +55,7 @@ def refresh_message(*, webhook_url, delivery, embeds, matches, before_edit=None)
     def request(payload=None):
         req = urllib.request.Request(endpoint, method='GET' if payload is None else 'PATCH',
                                      data=None if payload is None else json.dumps(payload).encode(),
-                                     headers={'Content-Type': 'application/json', 'User-Agent': 'jcode-release-bot'})
+                                     headers={'Content-Type': 'application/json', 'User-Agent': 'bigt-release-bot'})
         with urllib.request.urlopen(req, timeout=30) as response:
             message = json.load(response)
         content = message.get('content')

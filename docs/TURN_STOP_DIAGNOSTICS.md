@@ -1,6 +1,6 @@
 # Investigating unexpected AI stops
 
-Logs are stored under `~/.jcode/logs/` (or the configured Jcode home).
+Logs are stored under `~/.bigt/logs/` (or the configured Bigt home).
 
 ## Start at the turn boundary
 
@@ -19,7 +19,7 @@ classification, `reason`, `abnormal`, and `needs_investigation`:
 | `failure` | `true` | Turn returned an error |
 | `crash` | `true` | A caught turn panic |
 | `limit` | `true` | Output or execution limit stopped the turn |
-| `guardrail` | `true` | Provider policy stop; not necessarily a Jcode bug |
+| `guardrail` | `true` | Provider policy stop; not necessarily a Bigt bug |
 | `unknown` | `true` | Missing or unrecognized completion evidence |
 
 A successful `Done` without provider completion evidence is **unknown**, not
@@ -29,7 +29,7 @@ Retries clear stale completion evidence before determining the final outcome.
 With the default text event format, find investigation candidates:
 
 ```bash
-rg 'event=TURN_STOP .*needs_investigation=true' ~/.jcode/logs/
+rg 'event=TURN_STOP .*needs_investigation=true' ~/.bigt/logs/
 ```
 
 Keep the normal records available. `normal` means the provider ended normally,
@@ -68,7 +68,7 @@ alongside the server's `Suppressing delivered reload recovery replay` message.
 A delivery acknowledgement is not proof that AI execution happened.
 
 ```bash
-rg 'TURN_(START|STOP)|RECOVERY_|Suppressing delivered reload recovery replay' ~/.jcode/logs/
+rg 'TURN_(START|STOP)|RECOVERY_|Suppressing delivered reload recovery replay' ~/.bigt/logs/
 ```
 
 Recovery snapshots include IDs, retry attempts/deadlines, queue sizes, pending

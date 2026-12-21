@@ -1,0 +1,31 @@
+[package]
+name = "bigt-provider-antigravity-runtime"
+version = "0.1.0"
+edition = "2024"
+description = "Official Antigravity CLI ACP agent runtime for bigt"
+
+[lib]
+name = "bigt_provider_antigravity_runtime"
+path = "src/lib.rs"
+
+[dependencies]
+bigt-env = { path = "../bigt-env" }
+anyhow = "1"
+async-trait = "0.1"
+# default-features = false: the top-level binary decides heavy optional base
+# features (embeddings/bedrock). Runtime crates must not re-enable them via
+# feature unification, or --no-default-features release targets (e.g. Windows
+# ARM64, which cannot build tract-linalg asm) break.
+bigt-base = { path = "../bigt-base", default-features = false }
+bigt-message-types = { path = "../bigt-message-types" }
+bigt-provider-antigravity = { path = "../bigt-provider-antigravity" }
+bigt-provider-core = { path = "../bigt-provider-core" }
+serde_json = "1"
+tokio = { version = "1", features = ["sync", "time", "rt", "process", "io-util", "macros"] }
+tokio-stream = "0.1"
+
+[dev-dependencies]
+tempfile = "3"
+
+[lints]
+workspace = true

@@ -11,7 +11,7 @@ import time
 import unittest
 
 
-JOB = Path(__file__).resolve().with_name('jcode-serverless-compact-logs')
+JOB = Path(__file__).resolve().with_name('bigt-serverless-compact-logs')
 
 
 @unittest.skipUnless(sys.platform == 'linux' and os.geteuid() != 0, 'requires unprivileged Linux')
@@ -25,7 +25,7 @@ class LogCompaction(unittest.TestCase):
         self.data = b'log line\n' * 140000
 
     def log(self, days):
-        path = self.root / f'jcode-{date.today() - timedelta(days=days)}.log'
+        path = self.root / f'bigt-{date.today() - timedelta(days=days)}.log'
         path.write_bytes(self.data)
         os.utime(path, ns=(self.old, self.old))
         return path
@@ -52,7 +52,7 @@ class LogCompaction(unittest.TestCase):
         self.log(1).touch()
         self.log(2).with_suffix('.zst.log').write_bytes(b'keep')
         os.link(self.log(3), self.root / 'other-link')
-        (self.root / 'jcode-2000-02-01.log').symlink_to(today)
+        (self.root / 'bigt-2000-02-01.log').symlink_to(today)
         (self.root / 'memory.jsonl').write_bytes(self.data)
         self.log(4).write_bytes(b'small')
         before = {p: p.read_bytes() for p in self.root.iterdir()}
@@ -75,7 +75,7 @@ class LogCompaction(unittest.TestCase):
             os.utime(path, ns=(self.old, self.old))
         subprocess.run([JOB, memory], check=True, timeout=30)
         self.assertTrue(closed.exists())
-        protected.append(memory / 'jcode-2000-01-01.log')
+        protected.append(memory / 'bigt-2000-01-01.log')
         protected[-1].write_bytes(self.data)
         os.utime(protected[-1], ns=(self.old, self.old))
         # Exercise a host one day ahead or behind UTC, regardless of test time.

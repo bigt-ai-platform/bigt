@@ -23,7 +23,7 @@ class JustrustCiRunTest(unittest.TestCase):
             out = root / 'calls.log'
             self._make_stub(root, 'justrust', out)
             self._make_stub(root, 'cargo', out)
-            env = dict(os.environ, PATH=f'{root}:{os.environ["PATH"]}', JCODE_API_KEY='test-key')
+            env = dict(os.environ, PATH=f'{root}:{os.environ["PATH"]}', BIGT_API_KEY='test-key')
             subprocess.check_call(
                 ['bash', str(SCRIPT), 'clippy', '--locked', '--all-targets', '--', '-D', 'warnings'],
                 env=env,
@@ -40,7 +40,7 @@ class JustrustCiRunTest(unittest.TestCase):
             self._make_stub(root, 'justrust', out)
             self._make_stub(root, 'cargo', out)
             env = dict(os.environ, PATH=f'{root}:{os.environ["PATH"]}')
-            env.pop('JCODE_API_KEY', None)
+            env.pop('BIGT_API_KEY', None)
             subprocess.check_call(
                 ['bash', str(SCRIPT), 'check', '--locked', '--all-targets'],
                 env=env,
@@ -59,16 +59,16 @@ class JustrustCiRunTest(unittest.TestCase):
             env = dict(
                 os.environ,
                 PATH=f'{root}:{os.environ["PATH"]}',
-                JCODE_API_KEY='test-key',
+                BIGT_API_KEY='test-key',
                 JUSTRUST_CI_DISABLE='1',
             )
             subprocess.check_call(
-                ['bash', str(SCRIPT), 'test', '--locked', '-p', 'jcode-sdk'],
+                ['bash', str(SCRIPT), 'test', '--locked', '-p', 'bigt-sdk'],
                 env=env,
             )
             self.assertEqual(
                 out.read_text().strip(),
-                'cargo:test --locked -p jcode-sdk',
+                'cargo:test --locked -p bigt-sdk',
             )
 
     def test_routes_macos_target_to_hosted_macos_platform(self):
@@ -77,7 +77,7 @@ class JustrustCiRunTest(unittest.TestCase):
             out = root / 'calls.log'
             self._make_stub(root, 'justrust', out)
             self._make_stub(root, 'cargo', out)
-            env = dict(os.environ, PATH=f'{root}:{os.environ["PATH"]}', JCODE_API_KEY='test-key')
+            env = dict(os.environ, PATH=f'{root}:{os.environ["PATH"]}', BIGT_API_KEY='test-key')
             subprocess.check_call(
                 ['bash', str(SCRIPT), 'build', '--locked', '--release', '--target', 'aarch64-apple-darwin'],
                 env=env,
@@ -101,7 +101,7 @@ class JustrustCiRunTest(unittest.TestCase):
                 self._make_stub(root, 'justrust', out)
                 self._make_stub(root, 'cargo', out)
                 env = dict(os.environ, PATH=f'{root}:{os.environ["PATH"]}',
-                           JCODE_API_KEY='test-key', JUSTRUST_CI_DISABLE='0')
+                           BIGT_API_KEY='test-key', JUSTRUST_CI_DISABLE='0')
                 subprocess.check_call(['bash', str(SCRIPT), 'test', *args], env=env)
                 self.assertEqual(out.read_text().strip(),
                                  f'justrust:test --remote {platform}{" ".join(args)}')
@@ -115,7 +115,7 @@ class JustrustCiRunTest(unittest.TestCase):
                                 '"$JUSTRUST_HOSTED_MIRROR_ISOLATION"\n')
                 stub.chmod(0o755)
                 env = dict(os.environ, PATH=f'{root}:{os.environ["PATH"]}',
-                           JCODE_API_KEY='test-key', JUSTRUST_CI_DISABLE='0',
+                           BIGT_API_KEY='test-key', JUSTRUST_CI_DISABLE='0',
                            JUSTRUST_HOSTED_MIRROR_ISOLATION='0')
                 env.pop('CARGO_BUILD_JOBS', None)
                 if override is not None:
@@ -133,7 +133,7 @@ class JustrustCiRunTest(unittest.TestCase):
             stub.write_text('#!/bin/sh\nexit 137\n')
             stub.chmod(0o755)
             env = dict(os.environ, PATH=f'{root}:{os.environ["PATH"]}',
-                       JCODE_API_KEY='test-key', JUSTRUST_CI_DISABLE='0')
+                       BIGT_API_KEY='test-key', JUSTRUST_CI_DISABLE='0')
             result = subprocess.run(['bash', str(SCRIPT), 'build', '--locked'], env=env)
             self.assertEqual(result.returncode, 137)
             self.assertFalse(out.exists(), 'hosted failure must not fall back to local Cargo')

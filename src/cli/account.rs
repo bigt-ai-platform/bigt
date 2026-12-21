@@ -3,13 +3,13 @@ use anyhow::{Context, Result};
 use crate::subscription_api::{self, AccountApiError};
 
 pub(crate) async fn run_login(no_browser: bool) -> Result<()> {
-    super::login::run_jcode_account_login(no_browser).await
+    super::login::run_bigt_account_login(no_browser).await
 }
 
 pub(crate) async fn run_status(json: bool) -> Result<()> {
     let Some(api_key) = crate::subscription_catalog::configured_api_key() else {
         anyhow::bail!(
-            "No Jcode account credential is configured. Run `jcode account login` to sign in."
+            "No Bigt account credential is configured. Run `bigt account login` to sign in."
         );
     };
     let client = crate::provider::shared_http_client();
@@ -24,7 +24,7 @@ pub(crate) async fn run_status(json: bool) -> Result<()> {
                 .parsed_tier()
                 .map(|tier| tier.display_name().to_string())
                 .unwrap_or_else(|| me.tier.clone());
-            println!("Jcode Account");
+            println!("Bigt Account");
             println!("  Email:  {}", me.email);
             println!("  Plan:   {} ({})", tier, me.status);
             println!(
@@ -41,7 +41,7 @@ pub(crate) async fn run_status(json: bool) -> Result<()> {
             crate::subscription_catalog::clear_account_credentials()
                 .context("The account key is revoked, and local credential cleanup failed")?;
             anyhow::bail!(
-                "The Jcode account key was revoked or expired. Local credentials were cleared. Run `jcode account login` to sign in again."
+                "The Bigt account key was revoked or expired. Local credentials were cleared. Run `bigt account login` to sign in again."
             )
         }
         Err(error) => Err(anyhow::Error::new(error)),
@@ -49,8 +49,8 @@ pub(crate) async fn run_status(json: bool) -> Result<()> {
 }
 
 pub(crate) fn run_manage() -> Result<()> {
-    let url = crate::subscription_catalog::JCODE_ACCOUNT_URL;
-    println!("Opening Jcode account management: {url}");
+    let url = crate::subscription_catalog::BIGT_ACCOUNT_URL;
+    println!("Opening Bigt account management: {url}");
     if crate::auth::browser_suppressed(false) {
         println!("Browser launch is disabled. Open the URL above manually.");
         return Ok(());
@@ -76,18 +76,18 @@ pub(crate) async fn run_logout() -> Result<()> {
     // Local cleanup is unconditional, including offline and already-revoked
     // cases. This is the security boundary the CLI can always enforce.
     crate::subscription_catalog::clear_account_credentials()
-        .context("Failed to securely clear local Jcode account credentials")?;
+        .context("Failed to securely clear local Bigt account credentials")?;
     crate::auth::AuthStatus::invalidate_cache();
 
     match (api_key.is_some(), remote) {
         (false, _) => {
-            println!("No local Jcode account credential was present. Local account cache is clear.")
+            println!("No local Bigt account credential was present. Local account cache is clear.")
         }
         (true, Ok(())) => println!(
-            "Jcode account key revoked. Local credentials and account cache were securely cleared."
+            "Bigt account key revoked. Local credentials and account cache were securely cleared."
         ),
         (true, Err(AccountApiError::Unauthorized)) => println!(
-            "The Jcode account key was already revoked. Local credentials and account cache were securely cleared."
+            "The Bigt account key was already revoked. Local credentials and account cache were securely cleared."
         ),
         (true, Err(AccountApiError::Offline(_))) => println!(
             "Local credentials and account cache were securely cleared. The account API was offline, so remote key revocation could not be confirmed."
@@ -106,12 +106,12 @@ fn public_manage_url(candidate: Option<&str>) -> &str {
                 reqwest::Url::parse(url),
                 Ok(parsed)
                     if parsed.scheme() == "https"
-                        && matches!(parsed.host_str(), Some("jcode.sh" | "www.jcode.sh" | "solosystems.dev"))
+                        && matches!(parsed.host_str(), Some("bigt.ai" | "www.bigt.ai" | "solosystems.dev"))
                         && parsed.username().is_empty()
                         && parsed.password().is_none()
             )
         })
-        .unwrap_or(crate::subscription_catalog::JCODE_ACCOUNT_URL)
+        .unwrap_or(crate::subscription_catalog::BIGT_ACCOUNT_URL)
 }
 
 pub(crate) async fn run_mobile(action: super::args::MobileCommand) -> Result<()> {
@@ -121,17 +121,15 @@ pub(crate) async fn run_mobile(action: super::args::MobileCommand) -> Result<()>
     match action {
         MobileCommand::Enable => {
             let Some(api_key) = crate::subscription_catalog::configured_api_key() else {
-                anyhow::bail!(
-                    "Mobile sync needs a Jcode account. Run `jcode account login` first."
-                );
+                anyhow::bail!("Mobile sync needs a Bigt account. Run `bigt account login` first.");
             };
             let api_base = subscription_api::configured_api_base();
             let me = subscription_api::fetch_subscription_me_with(&client, &api_base, &api_key)
                 .await
-                .map_err(|err| anyhow::anyhow!("could not check your Jcode account: {err}"))?;
+                .map_err(|err| anyhow::anyhow!("could not check your Bigt account: {err}"))?;
             if !me.capabilities.mobile_sync {
                 anyhow::bail!(
-                    "Mobile sync requires an active Jcode subscription. Subscribe at https://jcode.sh/pricing"
+                    "Mobile sync requires an active Bigt subscription. Subscribe at https://bigt.ai/pricing"
                 );
             }
             let mut state = mobile_sync::load_state();
@@ -141,7 +139,7 @@ pub(crate) async fn run_mobile(action: super::args::MobileCommand) -> Result<()>
             println!("Uploading recent sessions…");
             let report = mobile_sync::sync_once(&client).await?;
             println!(
-                "Synced {} sessions ({} messages{}). New activity syncs automatically while jcode runs.",
+                "Synced {} sessions ({} messages{}). New activity syncs automatically while bigt runs.",
                 report.sessions_uploaded,
                 report.messages_uploaded,
                 if report.errors > 0 {
@@ -150,7 +148,7 @@ pub(crate) async fn run_mobile(action: super::args::MobileCommand) -> Result<()>
                     String::new()
                 }
             );
-            println!("Sign in to the jcode iOS app with the same email to see them.");
+            println!("Sign in to the bigt iOS app with the same email to see them.");
         }
         MobileCommand::Disable => {
             mobile_sync::save_state(&mobile_sync::MobileSyncState {
@@ -160,7 +158,7 @@ pub(crate) async fn run_mobile(action: super::args::MobileCommand) -> Result<()>
             match mobile_sync::wipe_remote(&client).await {
                 Ok(()) => println!("Mobile sync is off and stored transcripts were deleted."),
                 Err(err) => println!(
-                    "Mobile sync is off. Deleting stored transcripts failed ({err}); rerun `jcode mobile disable` to retry."
+                    "Mobile sync is off. Deleting stored transcripts failed ({err}); rerun `bigt mobile disable` to retry."
                 ),
             }
         }
@@ -186,13 +184,13 @@ pub(crate) async fn run_mobile(action: super::args::MobileCommand) -> Result<()>
             let off = wanted == super::args::MobileMessagesState::Off;
             let state = mobile_sync::set_phone_messages_off(off)?;
             if off {
-                println!("This computer no longer accepts messages from the jcode app.");
+                println!("This computer no longer accepts messages from the bigt app.");
             } else if state.enabled {
                 println!(
-                    "The jcode app can message sessions running on this computer while jcode is open."
+                    "The bigt app can message sessions running on this computer while bigt is open."
                 );
             } else {
-                println!("Allowed, but mobile sync is off. Run `jcode mobile enable` to use it.");
+                println!("Allowed, but mobile sync is off. Run `bigt mobile enable` to use it.");
             }
         }
         MobileCommand::Sync => {
@@ -204,7 +202,7 @@ pub(crate) async fn run_mobile(action: super::args::MobileCommand) -> Result<()>
         }
         MobileCommand::Runner { once } => {
             crate::mobile_runner::ensure_sync_enabled();
-            println!("Waiting for sessions from the jcode app (Ctrl-C to stop)…");
+            println!("Waiting for sessions from the bigt app (Ctrl-C to stop)…");
             loop {
                 match crate::mobile_runner::run_one(&client).await {
                     Ok(true) => println!("Finished a phone command"),
@@ -231,16 +229,16 @@ mod tests {
     #[test]
     fn manage_url_accepts_only_public_allowlisted_https_origins() {
         assert_eq!(
-            public_manage_url(Some("https://jcode.sh/account")),
-            "https://jcode.sh/account"
+            public_manage_url(Some("https://bigt.ai/account")),
+            "https://bigt.ai/account"
         );
         assert_eq!(
             public_manage_url(Some("https://evil.example/?key=jck_live_secret")),
-            crate::subscription_catalog::JCODE_ACCOUNT_URL
+            crate::subscription_catalog::BIGT_ACCOUNT_URL
         );
         assert_eq!(
-            public_manage_url(Some("https://user:pass@jcode.sh/account")),
-            crate::subscription_catalog::JCODE_ACCOUNT_URL
+            public_manage_url(Some("https://user:pass@bigt.ai/account")),
+            crate::subscription_catalog::BIGT_ACCOUNT_URL
         );
     }
 }

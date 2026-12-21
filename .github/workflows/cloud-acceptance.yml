@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  JCODE_CI: '1'
+  BIGT_CI: '1'
   CARGO_BUILD_RUSTC_WRAPPER: ''
   CARGO_TERM_COLOR: always
   RUSTUP_TOOLCHAIN: stable
@@ -82,7 +82,7 @@ jobs:
           RUSTC="$(rustup which rustc)"
           export RUSTC
           # Hosted CI has no justrust account. Use its supported local CI path.
-          justrust build --local --locked --release --target x86_64-unknown-linux-gnu -p jcode --bin jcode
+          justrust build --local --locked --release --target x86_64-unknown-linux-gnu -p bigt --bin bigt
 
       - name: Run all acceptance layers twice
         timeout-minutes: 40
@@ -91,7 +91,7 @@ jobs:
           set -euo pipefail
           test "$(id -u)" -ne 0
           python3 scripts/test_cloud_acceptance.py \
-            --binary "$GITHUB_WORKSPACE/target/x86_64-unknown-linux-gnu/release/jcode" \
+            --binary "$GITHUB_WORKSPACE/target/x86_64-unknown-linux-gnu/release/bigt" \
             --repeat 2 \
             --artifacts "$RUNNER_TEMP/cloud-acceptance"
 

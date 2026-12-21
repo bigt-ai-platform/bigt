@@ -1,8 +1,8 @@
-# jcode Telemetry
+# bigt Telemetry
 
-jcode collects **minimal usage statistics** to help understand how many people use jcode, what providers/models are popular, whether onboarding works, which feature families are used, how often sessions succeed, and whether performance/regressions are improving. This data helps prioritize development. Ordinary telemetry does **not** contain prompts, source code, model responses, or conversation transcripts.
+bigt collects **minimal usage statistics** to help understand how many people use bigt, what providers/models are popular, whether onboarding works, which feature families are used, how often sessions succeed, and whether performance/regressions are improving. This data helps prioritize development. Ordinary telemetry does **not** contain prompts, source code, model responses, or conversation transcripts.
 
-Jcode also offers a separate, optional transcript-sharing program. It is off by
+Bigt also offers a separate, optional transcript-sharing program. It is off by
 default and requires choosing **Share full transcripts** in the telemetry
 settings. This consent is independent of ordinary usage telemetry and is
 versioned so an older preference cannot silently opt a user into a newly
@@ -12,12 +12,12 @@ introduced content program.
 
 When transcript sharing is explicitly enabled, one upload is queued when a
 non-empty session closes or crashes. The upload contains the complete structured
-conversation: user prompts, model responses and reasoning retained by Jcode,
+conversation: user prompts, model responses and reasoning retained by Bigt,
 source code present in messages, tool names and inputs, and tool results. Images
-remain represented by their transcript content-block metadata; Jcode does not
+remain represented by their transcript content-block metadata; Bigt does not
 add local files that were not already present in the conversation.
 
-Before upload, Jcode recursively replaces likely credentials with
+Before upload, Bigt recursively replaces likely credentials with
 `[REDACTED_SECRET]`. This covers sensitive JSON fields (API keys, tokens,
 passwords, authorization headers, cookies, private keys, and client secrets),
 known provider-token formats, bearer tokens, JWTs, AWS access-key IDs, private
@@ -43,7 +43,7 @@ quality evaluation. Transcript data must not be sold or shared with unrelated
 third parties.
 
 Disable transcript sharing at any time from `/telemetry` by selecting **No
-prompts or transcripts** or **Send nothing**. `JCODE_NO_TELEMETRY` and
+prompts or transcripts** or **Send nothing**. `BIGT_NO_TELEMETRY` and
 `DO_NOT_TRACK` override the content setting and prevent uploads.
 
 Recent telemetry additions also include: coarse onboarding steps, explicit thumbs-up / thumbs-down feedback, build-channel / dev-mode cleanup flags, session/workflow/tool-category summaries, coarse project language buckets, retention helpers like active days in the last 7 / 30 days, workflow cadence fields for session timing and multi-sessioning, privacy-safe per-turn timing/outcome metrics, schema v5 agent-time / autonomy / pain-attribution metrics, and numeric-only todo progress aggregates.
@@ -56,7 +56,7 @@ Recent telemetry additions also include: coarse onboarding steps, explicit thumb
 |-------|---------|----------|
 | `id` | `a1b2c3d4-...` | Random installation UUID; may be linked to a provider OAuth email as described below |
 | `event` | `"install"` | Event type |
-| `version` | `"0.6.0"` | jcode version |
+| `version` | `"0.6.0"` | bigt version |
 | `os` | `"linux"` | Operating system |
 | `arch` | `"x86_64"` | CPU architecture |
 
@@ -66,8 +66,8 @@ Recent telemetry additions also include: coarse onboarding steps, explicit thumb
 |-------|---------|----------|
 | `id` | `a1b2c3d4-...` | Same random UUID |
 | `event` | `"upgrade"` | Event type |
-| `version` | `"0.9.1"` | Current jcode version |
-| `from_version` | `"0.8.1"` | Previously recorded jcode version |
+| `version` | `"0.9.1"` | Current bigt version |
+| `from_version` | `"0.8.1"` | Previously recorded bigt version |
 | `os` / `arch` | `"linux"` / `"x86_64"` | Environment breakdown |
 
 ### Auth Success Event
@@ -152,9 +152,9 @@ telemetry is disabled. Its schema tells the agent to paraphrase, omit secrets an
 private data, and label whether the report originated with the user, the agent,
 or both. User-originated and mixed reports are rejected unless the user explicitly
 approved sharing them; agent-only technical observations do not need per-report
-approval. Jcode does not attach transcript content, repository files, or paths.
+approval. Bigt does not attach transcript content, repository files, or paths.
 
-On serverless, after the third prompt in each of the first two sessions, Jcode
+On serverless, after the third prompt in each of the first two sessions, Bigt
 may invite you to ask the model to send feedback. Ignoring it sends no feedback.
 With telemetry enabled, confirmed user feedback from `maintainer_feedback`
 is saved under your serverless account instead of as a general telemetry event.
@@ -202,7 +202,7 @@ file paths, code, prompts, item IDs, and per-item rows are **never sent**.
 |-------|---------|----------|
 | `id` | `a1b2c3d4-...` | Same random UUID |
 | `event` | `"session_start"` | Event type |
-| `version` | `"0.6.0"` | jcode version |
+| `version` | `"0.6.0"` | bigt version |
 | `os` | `"linux"` | Operating system |
 | `arch` | `"x86_64"` | CPU architecture |
 | `provider_start` | `"OpenAI"` | Provider when session started |
@@ -221,7 +221,7 @@ file paths, code, prompts, item IDs, and per-item rows are **never sent**.
 |-------|---------|----------|
 | `id` | `a1b2c3d4-...` | Same random UUID |
 | `event` | `"session_end"` / `"session_crash"` | Event type |
-| `version` | `"0.6.0"` | jcode version |
+| `version` | `"0.6.0"` | bigt version |
 | `os` | `"linux"` | Operating system |
 | `arch` | `"x86_64"` | CPU architecture |
 | `provider_start` | `"OpenAI"` | Provider when session started |
@@ -328,7 +328,7 @@ This is a privacy-safe per-prompt summary event. It contains no prompt text, no 
 
 ### Usage Report Event
 
-Sent in the background once per completed model response, so spend can be measured accurately even when a session never ends cleanly and when many agents run inside one jcode process (swarm workers, background tasks, desktop panels). It contains token counts and model labels only: no prompt text, no response text, no tool inputs/outputs, and no file paths.
+Sent in the background once per completed model response, so spend can be measured accurately even when a session never ends cleanly and when many agents run inside one bigt process (swarm workers, background tasks, desktop panels). It contains token counts and model labels only: no prompt text, no response text, no tool inputs/outputs, and no file paths.
 
 | Field | Example | Purpose |
 |-------|---------|----------|
@@ -357,11 +357,11 @@ Most events also carry a few coarse quality / cleanup fields:
 | `is_ci` | `true/false` | Filter CI noise |
 | `ran_from_cargo` | `true/false` | Filter local dev launches |
 
-CI/CD jobs should set `JCODE_CI=1` when running jcode. `JCODE_CI=0` explicitly
+CI/CD jobs should set `BIGT_CI=1` when running bigt. `BIGT_CI=0` explicitly
 marks a run as non-CI and overrides inherited provider variables. When this
-setting is absent, jcode falls back to common provider markers such as `CI`,
+setting is absent, bigt falls back to common provider markers such as `CI`,
 `GITHUB_ACTIONS`, `GITLAB_CI`, and `BUILDKITE`. Build provenance is independent:
-official release workflows set `JCODE_CI_BUILD=1` while compiling, producing the
+official release workflows set `BIGT_CI_BUILD=1` while compiling, producing the
 `ci_release` channel without classifying later end-user executions as CI.
 
 ## What We Do NOT Collect
@@ -379,7 +379,7 @@ official release workflows set `JCODE_CI_BUILD=1` while compiling, producing the
 ### Coarse Geography (added by the receiving worker, not the client)
 
 The telemetry worker records a single **2-letter country code**, resolved by
-Cloudflare at the edge from the connection (`request.cf.country`). jcode itself
+Cloudflare at the edge from the connection (`request.cf.country`). bigt itself
 never collects, computes, or sends location data, and the value cannot be set or
 spoofed by the client.
 
@@ -392,11 +392,11 @@ code, and timezone are never read or stored. It is stored as a per-day
 aggregate (`country_daily` counts) plus a `last_country` column on the daily
 active-user rollup. Unknown (`XX`) and Tor (`T1`) codes are discarded.
 
-The UUID is randomly generated on first run and stored at `~/.jcode/telemetry_id`. It is not derived from your machine, username, email, or any identifiable information.
+The UUID is randomly generated on first run and stored at `~/.bigt/telemetry_id`. It is not derived from your machine, username, email, or any identifiable information.
 
 ## How We Use and Share Data
 
-Telemetry is used to operate, debug, secure, and improve jcode, and for product and
+Telemetry is used to operate, debug, secure, and improve bigt, and for product and
 retention analytics. We may publish or share **aggregate** statistics (for example
 install counts, OS/provider distribution, version adoption) and we share data with the
 infrastructure providers needed to run the pipeline, currently Cloudflare.
@@ -408,7 +408,7 @@ sell or to train models. If that ever changes, it will be a separate, clearly di
 ### De-identified usage data for investor due diligence
 
 We may share de-identified, per-installation usage summaries with prospective investors
-under confidentiality, for evaluating Jcode only. These summaries contain a random label
+under confidentiality, for evaluating Bigt only. These summaries contain a random label
 for each installation (not the telemetry ID), and per day: session counts, token counts,
 and the estimated list-price value of model usage, plus the first day of activity. They
 contain no telemetry IDs, prompts, code, model responses, file paths, account details,
@@ -426,15 +426,15 @@ does not authorize other account linkage.
 
 ## How It Works
 
-1. On first launch, jcode generates a random UUID and sends an `install` event
-2. When a session begins, jcode sends a `session_start` event
-3. When a session ends normally, jcode sends a `session_end` event with coarse session metrics
-4. When auth succeeds, jcode sends a coarse `auth_success` event for activation-funnel analysis
-5. When jcode detects a version change, it sends an `upgrade` event
-6. On best-effort crash/signal handling, jcode sends a `session_crash` event
-7. jcode may also send one-off onboarding milestone events and explicit feedback events when triggered
+1. On first launch, bigt generates a random UUID and sends an `install` event
+2. When a session begins, bigt sends a `session_start` event
+3. When a session ends normally, bigt sends a `session_end` event with coarse session metrics
+4. When auth succeeds, bigt sends a coarse `auth_success` event for activation-funnel analysis
+5. When bigt detects a version change, it sends an `upgrade` event
+6. On best-effort crash/signal handling, bigt sends a `session_crash` event
+7. bigt may also send one-off onboarding milestone events and explicit feedback events when triggered
 8. Requests are fire-and-forget HTTP POSTs that don't block normal usage (install/session shutdown have short bounded blocking timeouts)
-9. If a request fails (offline, firewall, etc.), jcode silently continues - no retries, no queuing
+9. If a request fails (offline, firewall, etc.), bigt silently continues - no retries, no queuing
 
 The telemetry endpoint is a Cloudflare Worker that stores events in a D1 database. The source code for the worker is in [`telemetry-worker/`](./telemetry-worker/).
 
@@ -458,30 +458,30 @@ Any of these methods will disable telemetry completely:
 
 ```bash
 # Option 1: Persistent CLI setting
-jcode telemetry disable
+bigt telemetry disable
 
 # Inspect the current setting without creating a telemetry ID
-jcode telemetry status
-jcode telemetry status --json
+bigt telemetry status
+bigt telemetry status --json
 
 # Re-enable telemetry
-jcode telemetry enable
+bigt telemetry enable
 
 # Option 2: Environment variable
-export JCODE_NO_TELEMETRY=1
+export BIGT_NO_TELEMETRY=1
 
 # Option 3: Standard DO_NOT_TRACK (https://consoledonottrack.com/)
 export DO_NOT_TRACK=1
 
 # Option 4: File-based opt-out
-touch ~/.jcode/no_telemetry
+touch ~/.bigt/no_telemetry
 ```
 
 When opted out, zero network requests are made. The telemetry module short-circuits immediately.
 
 ## Verification
 
-This is open source. The telemetry implementation is in [`crates/jcode-telemetry-core/src/`](./crates/jcode-telemetry-core/src/) - you can read exactly what gets sent. There are no other network calls related to telemetry anywhere in the codebase.
+This is open source. The telemetry implementation is in [`crates/bigt-telemetry-core/src/`](./crates/bigt-telemetry-core/src/) - you can read exactly what gets sent. There are no other network calls related to telemetry anywhere in the codebase.
 
 ## Data Retention
 
@@ -491,7 +491,7 @@ are retained for 90 days from record creation and pruned nightly. Duplicate
 uploads do not extend that retention window. Maintainers can delete these
 records, including their digests, by installation telemetry ID. To request
 deletion, contact the maintainers with your installation telemetry ID from
-`jcode telemetry status`, never OAuth credentials. Disabling telemetry stops
+`bigt telemetry status`, never OAuth credentials. Disabling telemetry stops
 future collection but does not itself delete previously uploaded records.
 
 Telemetry data is used in aggregate (install count, active users, provider distribution, session success/crash rates, feature-level counts), and in the de-identified investor summaries described under [How We Use and Share Data](#how-we-use-and-share-data). Individual event records are retained for up to 12 months and then deleted.

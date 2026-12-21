@@ -32,18 +32,18 @@ Earlier buffered streaming SHA fingerprints also regressed CPU 16–31%. Finishe
 
 ## Profiling methodology
 
-A pinned `jemalloc-prof` executable ran with a private `JCODE_HOME`, `JCODE_TEST_SESSION=1`, unique socket/runtime, fake credentials and localhost native Responses fixture. Sixteen synthetic sessions each contain eight 128 KiB tool outputs. Native `/v1/responses` model/input shape was asserted. The post-fix run also asserted exact output contents, call IDs and order. Requests were held during active snapshots, then released through fixture SSE completion. No external inference, normal user session history, or shared-daemon allocator was used.
+A pinned `jemalloc-prof` executable ran with a private `BIGT_HOME`, `BIGT_TEST_SESSION=1`, unique socket/runtime, fake credentials and localhost native Responses fixture. Sixteen synthetic sessions each contain eight 128 KiB tool outputs. Native `/v1/responses` model/input shape was asserted. The post-fix run also asserted exact output contents, call IDs and order. Requests were held during active snapshots, then released through fixture SSE completion. No external inference, normal user session history, or shared-daemon allocator was used.
 
 ```bash
-justrust build --profile selfdev -p jcode --bin jcode --features jemalloc-prof
+justrust build --profile selfdev -p bigt --bin bigt --features jemalloc-prof
 jeprof --text --inuse_space PINNED_BINARY live-16.heap
 jeprof --text --alloc_space --cum PINNED_BINARY completed.heap
 ```
 
-`MALLOC_CONF=prof:true,prof_active:true,lg_prof_sample:15,prof_accum:false` for retained ownership, and `prof_accum:true` for cumulative allocation. Local fixture scripts under `~/.jcode/scratch/ram-fork/heap-stack-probe.py` and `heap-allocation-probe.py` depend on earlier local synthetic fixtures, so they are evidence artifacts, not portable repository benchmarks.
+`MALLOC_CONF=prof:true,prof_active:true,lg_prof_sample:15,prof_accum:false` for retained ownership, and `prof_accum:true` for cumulative allocation. Local fixture scripts under `~/.bigt/scratch/ram-fork/heap-stack-probe.py` and `heap-allocation-probe.py` depend on earlier local synthetic fixtures, so they are evidence artifacts, not portable repository benchmarks.
 
-Before artifacts: `~/.jcode/scratch/ram-fork/pure-pass1-20261118/` and `pure-pass2-cumulative-20261118/`, executable `~/.jcode/scratch/pure-efficiency-20261118-prof-jcode`.
-Post-fix artifacts: `~/.jcode/scratch/ram-fork/pure-pass3-after-20261118/`, executable `~/.jcode/scratch/pure-efficiency-20261118-after-prof-jcode`.
+Before artifacts: `~/.bigt/scratch/ram-fork/pure-pass1-20261118/` and `pure-pass2-cumulative-20261118/`, executable `~/.bigt/scratch/pure-efficiency-20261118-prof-bigt`.
+Post-fix artifacts: `~/.bigt/scratch/ram-fork/pure-pass3-after-20261118/`, executable `~/.bigt/scratch/pure-efficiency-20261118-after-prof-bigt`.
 
 | Sampled attribution | Before | Post-fix |
 | --- | ---: | ---: |
@@ -82,7 +82,7 @@ Hosted final tokenizer suite: **15 passed**, including the ignored optimized pro
 | Large ASCII | 1,234,148 | 698,483 | 52,005 → 10 | 376,620 → 148,546 |
 | Large Unicode | 3,097,777 | 2,061,671 | 52,006 → 11 | 784,620 → 528,554 |
 
-CPU decreased 19–43% across the tested cases. The test allocator adds equal instrumentation to both variants. Reproduce with `justrust test -p jcode-session-types --release --lib -- --include-ignored --nocapture --test-threads=1`. Hosted receipt: `20261118-012747626-1613318`.
+CPU decreased 19–43% across the tested cases. The test allocator adds equal instrumentation to both variants. Reproduce with `justrust test -p bigt-session-types --release --lib -- --include-ignored --nocapture --test-threads=1`. Hosted receipt: `20261118-012747626-1613318`.
 
 Final local integration during two hosted sync outages passed six browser size/parity/probe tests, eight index tests, and 25 background tests. A later lint attempt hit a justrust compiler/artifact mismatch rather than a source error. Once hosted service recovered, final production-library clippy passed for app-core, base, message-types, provider-openai, provider-core and session-types, and the hosted optimized index suite passed all eight tests (receipt `20261118-012911063-1616606`). Earlier whole-test lint encountered unrelated baseline deny-lints and is not represented as a passing whole-workspace lint run. Implementation package results above are completed evidence, not a claim of a whole-workspace test run.
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Summarize content-free cloud timing metrics from Jcode log files."""
+"""Summarize content-free cloud timing metrics from Bigt log files."""
 import argparse
 from collections import defaultdict
 from datetime import datetime
@@ -99,14 +99,14 @@ def report(groups, failures, threshold_ms=0):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("files", nargs="*", help="Log files or glob patterns. '-' reads stdin. Default: all retained Jcode logs.")
+    parser.add_argument("files", nargs="*", help="Log files or glob patterns. '-' reads stdin. Default: all retained Bigt logs.")
     parser.add_argument("--slow-ms", type=float, default=0, help="Only show stages whose maximum reaches this duration.")
     parser.add_argument("--since", type=local_timestamp, help="Inclusive local log time, YYYY-MM-DDTHH:MM:SS. Undated records are excluded.")
     parser.add_argument("--until", type=local_timestamp, help="Exclusive local log time, YYYY-MM-DDTHH:MM:SS.")
     args = parser.parse_args()
     if args.since is not None and args.until is not None and args.since >= args.until:
         parser.error("--since must be earlier than --until")
-    files = args.files or [str(Path(os.environ.get("JCODE_HOME", Path.home() / ".jcode")) / "logs" / "jcode-*.log")]
+    files = args.files or [str(Path(os.environ.get("BIGT_HOME", Path.home() / ".bigt")) / "logs" / "bigt-*.log")]
 
     def lines():
         seen = set()

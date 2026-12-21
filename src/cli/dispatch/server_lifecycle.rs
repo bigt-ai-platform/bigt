@@ -18,7 +18,7 @@ pub(super) async fn prepare_api_daemon(
     }
     tokio::time::timeout(std::time::Duration::from_secs(30), spawn_local)
         .await
-        .context("api --stdio: timed out starting the jcode server")?
+        .context("api --stdio: timed out starting the bigt server")?
 }
 
 pub(super) async fn await_serverless_startup(
@@ -51,7 +51,7 @@ pub(super) async fn terminal_startup(
     let runtime = tokio::runtime::Handle::current();
     let (mut done, result) = tokio::sync::oneshot::channel();
     std::thread::Builder::new()
-        .name("jcode-bootstrap".into())
+        .name("bigt-bootstrap".into())
         .spawn(move || {
             runtime.block_on(async move {
                 tokio::select! {
@@ -192,7 +192,7 @@ pub(super) fn try_acquire_spawn_lock(path: &std::path::Path) -> Result<Option<Sp
     {
         std::fs::create_dir_all(parent).with_context(|| {
             format!(
-                "Failed to create JCode runtime directory {}",
+                "Failed to create Bigt runtime directory {}",
                 parent.display()
             )
         })?;
@@ -257,7 +257,7 @@ pub(crate) async fn maybe_prompt_server_bootstrap_login(
     // legacy headless CLI bootstrap flow. On Windows those reads may trigger
     // expensive security-product inspection even when credentials are already
     // configured, delaying every cold launch before the server is spawned.
-    let cli_bootstrap_requested = jcode_env::var_os("JCODE_CLI_BOOTSTRAP_LOGIN").is_some();
+    let cli_bootstrap_requested = bigt_env::var_os("BIGT_CLI_BOOTSTRAP_LOGIN").is_some();
     if !should_detect_cli_bootstrap_credentials(provider_choice, cli_bootstrap_requested) {
         startup_profile::mark("cred_check_done");
         return Ok(());
@@ -276,7 +276,7 @@ pub(crate) async fn maybe_prompt_server_bootstrap_login(
     //
     // The only thing left to honor at the CLI layer is an explicit headless
     // bootstrap (e.g. CI / non-interactive provisioning), which opts in via the
-    // `JCODE_CLI_BOOTSTRAP_LOGIN` env var.
+    // `BIGT_CLI_BOOTSTRAP_LOGIN` env var.
     if cred_state.has_any {
         return Ok(());
     }
@@ -319,7 +319,7 @@ pub(super) async fn detect_bootstrap_credentials() -> BootstrapCredentialState {
     let has_openai = has_openai.unwrap_or(false);
     let has_openrouter = provider::openrouter::has_credentials();
     let has_copilot = auth::copilot::has_copilot_credentials();
-    let has_api_key = jcode_env::var("ANTHROPIC_API_KEY").is_ok();
+    let has_api_key = bigt_env::var("ANTHROPIC_API_KEY").is_ok();
 
     BootstrapCredentialState {
         has_any: has_claude || has_openai || has_openrouter || has_copilot || has_api_key,
@@ -334,7 +334,7 @@ pub(crate) async fn spawn_server(
     spawn_server_with_executable(provider_choice, model, provider_profile, None).await
 }
 
-/// Lifecycle of a spawned `jcode serve` child.
+/// Lifecycle of a spawned `bigt serve` child.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(crate) enum ServerLifetime {
     /// The long-lived shared daemon: survives this process and serves later
@@ -377,7 +377,7 @@ pub(super) async fn spawn_server_with_executable(
 
 /// Start an ephemeral server owned by this process on the socket it dials.
 ///
-/// Headless `jcode run` runs its agent in-process, so `--socket X` selects a
+/// Headless `bigt run` runs its agent in-process, so `--socket X` selects a
 /// path that nothing ever binds and the `swarm` tool has no server to talk to
 /// (issue #1748). This gives that run a server for as long as it lives: the
 /// child is marked `--temporary-server --owner-pid <our pid>`, so it shuts
@@ -416,9 +416,9 @@ pub(crate) async fn spawn_owned_server_with_announce(
     .await
 }
 
-/// Let a headless one-shot `jcode run` start a server on demand.
+/// Let a headless one-shot `bigt run` start a server on demand.
 ///
-/// `jcode run` hosts its agent in-process, so there is no server for tools
+/// `bigt run` hosts its agent in-process, so there is no server for tools
 /// that need one. Registering the spawner here (rather than at startup) keeps
 /// it to the `run` command: interactive and client launches already bootstrap
 /// a daemon through their own paths. Nothing is started by registering. The
@@ -428,7 +428,7 @@ pub(crate) async fn spawn_owned_server_with_announce(
 /// Which server gets started follows the dialed socket:
 ///
 /// - Shared socket (no `--socket`): the long-lived daemon, exactly as
-///   `jcode server start` or a TUI launch would start it. An ephemeral server
+///   `bigt server start` or a TUI launch would start it. An ephemeral server
 ///   here would squat the path every later client uses and then vanish with
 ///   this run.
 /// - Custom `--socket`: a server owned by this run. The caller asked for an
@@ -546,7 +546,7 @@ pub(super) async fn spawn_server_with_lifetime(
     }
     .context("Could not determine executable path for server spawn")?;
     // Use the overlay, including the grant installed by background startup.
-    let mut cmd = jcode_env::command(&exe);
+    let mut cmd = bigt_env::command(&exe);
     cmd.env_remove(selfdev::CLIENT_SELFDEV_ENV);
     // Only the ordinary local daemon must be stripped of hosted state.
     if lifetime == ServerLifetime::Shared {
@@ -555,11 +555,11 @@ pub(super) async fn spawn_server_with_lifetime(
         }
     }
     if client_requested_selfdev {
-        cmd.env("JCODE_DEBUG_CONTROL", "1");
+        cmd.env("BIGT_DEBUG_CONTROL", "1");
     }
     if lifetime == ServerLifetime::ServerlessPool {
-        cmd.env_remove("JCODE_SERVER_OWNER_PID")
-            .env_remove("JCODE_PER_RUN_SERVER_OWNER_PID")
+        cmd.env_remove("BIGT_SERVER_OWNER_PID")
+            .env_remove("BIGT_PER_RUN_SERVER_OWNER_PID")
             .arg("--provider")
             .arg(daemon_pool::launch_provider(&socket_path)?);
     } else {
@@ -569,7 +569,7 @@ pub(super) async fn spawn_server_with_lifetime(
     // server boot with a deferred (credential-less) provider when nothing is
     // configured yet, instead of bailing; the TUI activates a provider via the
     // in-TUI `/login` flow. See init_provider_with_options.
-    cmd.env("JCODE_DEFERRED_AUTH_BOOTSTRAP", "1");
+    cmd.env("BIGT_DEFERRED_AUTH_BOOTSTRAP", "1");
     if let Some(provider_profile) = provider_profile {
         cmd.arg("--provider-profile").arg(provider_profile);
     }

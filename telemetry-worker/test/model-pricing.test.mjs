@@ -93,10 +93,10 @@ test("route prefixes, @cf namespaces and tiered variants resolve", () => {
 });
 
 test("opaque router aliases stay unpriced rather than guessed", () => {
-  for (const label of ["high", "coder", "tommy-jcode:latest", "stealth/space-bunny-alpha"]) {
+  for (const label of ["high", "coder", "tommy-bigt:latest", "stealth/space-bunny-alpha"]) {
     assert.equal(priceOf(label).kind, "unpriced", label);
   }
-  assert.ok(!normalizeLabel("tommy-jcode:latest").includes("latest"));
+  assert.ok(!normalizeLabel("tommy-bigt:latest").includes("latest"));
 });
 
 test("unknown and subscription routes do not masquerade as free inference", () => {

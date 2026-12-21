@@ -52,15 +52,15 @@ jobs:
       - name: Check transport
         shell: pwsh
         run: |
-          justrust check --local --locked -p jcode-transport -p jcode-sdk --target ${{ matrix.target }}
+          justrust check --local --locked -p bigt-transport -p bigt-sdk --target ${{ matrix.target }}
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Test native named pipes
         shell: pwsh
         run: |
-          justrust test --local --locked -p jcode-transport --target ${{ matrix.target }} -- --nocapture
+          justrust test --local --locked -p bigt-transport --target ${{ matrix.target }} -- --nocapture
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Test packaged companion discovery
         shell: pwsh
         run: |
-          justrust test --local --locked -p jcode-sdk --target ${{ matrix.target }} sibling_executable -- --nocapture
+          justrust test --local --locked -p bigt-sdk --target ${{ matrix.target }} sibling_executable -- --nocapture
           if ($LASTEXITCODE) { exit $LASTEXITCODE }

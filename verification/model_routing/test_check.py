@@ -23,7 +23,7 @@ class ExtractionTests(unittest.TestCase):
         for name in ('ranked_flagship_for_provider', 'parse_frontier_version_for_family',
                      'newest_frontier_release', 'version_cmp'):
             self.assertIn(check.function(policy, name).rstrip(), source)
-        helper = check.ROOT / 'crates/jcode-base/src/auth/model_routing_policy.rs'
+        helper = check.ROOT / 'crates/bigt-base/src/auth/model_routing_policy.rs'
         if helper.exists():
             self.assertIn(helper.read_text(), source)
 

@@ -3,7 +3,7 @@ use super::*;
 #[test]
 fn api_bridge_socket_flags_do_not_collide() {
     let args = Args::try_parse_from([
-        "jcode",
+        "bigt",
         "--socket",
         "/tmp/daemon.sock",
         "api-bridge",
@@ -18,7 +18,7 @@ fn api_bridge_socket_flags_do_not_collide() {
     ));
 
     // The bare form must resolve both paths from the environment.
-    let bare = Args::try_parse_from(["jcode", "api-bridge"]).expect("bare api-bridge should parse");
+    let bare = Args::try_parse_from(["bigt", "api-bridge"]).expect("bare api-bridge should parse");
     assert!(matches!(
         bare.command,
         Some(Command::ApiBridge {
@@ -31,7 +31,7 @@ fn api_bridge_socket_flags_do_not_collide() {
 
     // `--socket` after the subcommand must not be silently accepted as the
     // API socket, which is the exact confusion this test exists to prevent.
-    let ambiguous = Args::try_parse_from(["jcode", "api-bridge", "--socket", "/tmp/x.sock"]).ok();
+    let ambiguous = Args::try_parse_from(["bigt", "api-bridge", "--socket", "/tmp/x.sock"]).ok();
     assert!(
         matches!(
             ambiguous.map(|args| (args.socket, args.command)),
@@ -66,7 +66,7 @@ fn api_stdio_accepts_alias_and_daemon_socket_but_not_api_socket() {
 fn api_stdio_parser_assertions() {
     for command in ["api", "api-bridge"] {
         let args = Args::try_parse_from([
-            "jcode",
+            "bigt",
             "--no-update",
             "--socket",
             "/isolated/daemon.sock",
@@ -87,7 +87,7 @@ fn api_stdio_parser_assertions() {
         ));
         assert!(
             Args::try_parse_from([
-                "jcode",
+                "bigt",
                 command,
                 "--stdio",
                 "--api-socket",

@@ -104,7 +104,7 @@ impl Target {
         if let Some(host) = self.host.clone().filter(|h| !h.trim().is_empty()) {
             return Ok(host);
         }
-        if let Ok(host) = jcode_env::var("JCODE_CLOUD_HOST")
+        if let Ok(host) = bigt_env::var("BIGT_CLOUD_HOST")
             && !host.trim().is_empty()
         {
             return Ok(host);
@@ -113,7 +113,7 @@ impl Target {
             return Ok(super::super::cloud_managed::HOST.to_string());
         }
         bail!(
-            "{} To use your own machine instead, pass --host <ssh-alias> or set JCODE_CLOUD_HOST.",
+            "{} To use your own machine instead, pass --host <ssh-alias> or set BIGT_CLOUD_HOST.",
             crate::subscription_catalog::cloud_account_required_message()
         )
     }
@@ -121,28 +121,28 @@ impl Target {
     pub(super) fn remote_binary(&self) -> String {
         self.remote_binary
             .clone()
-            .or_else(|| match jcode_env::var("JCODE_CLOUD_REMOTE_BINARY") {
+            .or_else(|| match bigt_env::var("BIGT_CLOUD_REMOTE_BINARY") {
                 Ok(binary) => Some(binary),
                 Err(std::env::VarError::NotPresent) => None,
                 Err(std::env::VarError::NotUnicode(_)) => {
                     crate::logging::info(
-                        "cloud move: ignoring non-Unicode JCODE_CLOUD_REMOTE_BINARY",
+                        "cloud move: ignoring non-Unicode BIGT_CLOUD_REMOTE_BINARY",
                     );
                     None
                 }
             })
             .filter(|s| !s.trim().is_empty())
-            .unwrap_or_else(|| "jcode".to_string())
+            .unwrap_or_else(|| "bigt".to_string())
     }
 
-    /// Fail fast, with an actionable message, when the cloud host's jcode is
+    /// Fail fast, with an actionable message, when the cloud host's bigt is
     /// too old to speak the move protocol.
     pub(super) fn preflight(&self, host: &str) -> Result<()> {
         // Lock across the cache check and preparation, including other CLI
         // processes. Waiters reuse only a fully successful preflight.
         let _guard = if self.transport.is_none() {
             Some(timed_move_stage("preflight singleflight wait", || {
-                let home = crate::storage::jcode_dir()?;
+                let home = crate::storage::bigt_dir()?;
                 std::fs::create_dir_all(&home).context("create cloud preflight directory")?;
                 let path = home.join("cloud-preflight.lock");
                 let file = std::fs::OpenOptions::new()
@@ -158,7 +158,7 @@ impl Target {
         };
         let key = self.preflight_key(host)?;
         if self.transport.is_none()
-            && jcode_env::var("JCODE_CLOUD_FORCE_UPGRADE").as_deref() != Ok("1")
+            && bigt_env::var("BIGT_CLOUD_FORCE_UPGRADE").as_deref() != Ok("1")
             && preflight_is_fresh(&key)
         {
             crate::logging::info("cloud move: host preflight skipped, prepared moments ago");
@@ -193,13 +193,13 @@ impl Target {
             "{host}\n{}\n{}\n{namespace}\n{:?}\n{:?}\n{}\n{:?}\n{}\n{}\n{}",
             self.remote_binary(),
             REQUIRED_REMOTE_COMMANDS.join(","),
-            jcode_env::var_os("JCODE_CLOUD_RELEASE"),
-            jcode_env::var_os("JCODE_CLOUD_FORCE_UPGRADE"),
+            bigt_env::var_os("BIGT_CLOUD_RELEASE"),
+            bigt_env::var_os("BIGT_CLOUD_FORCE_UPGRADE"),
             exe.display(),
             metadata,
-            jcode_build_meta::VERSION,
-            jcode_build_meta::GIT_HASH,
-            jcode_build_meta::semver(),
+            bigt_build_meta::VERSION,
+            bigt_build_meta::GIT_HASH,
+            bigt_build_meta::semver(),
         ))
     }
 
@@ -209,8 +209,8 @@ impl Target {
                 // The SSH ProxyCommand connects and reports wake progress.
                 // Calling connect here too would authorize the same key twice
                 // whenever the multiplexed master has expired.
-                step("prepare", "connecting to your Jcode Cloud machine");
-                let home = jcode_env::home_dir()
+                step("prepare", "connecting to your Bigt Cloud machine");
+                let home = bigt_env::home_dir()
                     .context("locate local home directory for cloud preparation")?
                     .to_string_lossy()
                     .into_owned();
@@ -222,10 +222,10 @@ impl Target {
                         // release yet. Use the running native executable, never
                         // a stale PATH launcher, and verify it before switching.
                         if cfg!(all(target_os = "linux", target_arch = "x86_64"))
-                            && !jcode_build_meta::is_release_build()
-                            && jcode_env::var_os("JCODE_CLOUD_RELEASE").is_none()
+                            && !bigt_build_meta::is_release_build()
+                            && bigt_env::var_os("BIGT_CLOUD_RELEASE").is_none()
                             && self.remote_binary.is_none()
-                            && jcode_env::var_os("JCODE_CLOUD_REMOTE_BINARY").is_none()
+                            && bigt_env::var_os("BIGT_CLOUD_REMOTE_BINARY").is_none()
                         {
                             step(
                                 "prepare",
@@ -234,7 +234,7 @@ impl Target {
                             self.prepare_development_binary(host, &home)
                                 .with_context(|| format!("prepare development cloud CLI (published preparation failed: {error:#})"))?;
                         } else {
-                            return Err(error).context("prepare the Jcode Cloud machine");
+                            return Err(error).context("prepare the Bigt Cloud machine");
                         }
                     }
                     Ok(())
@@ -242,7 +242,7 @@ impl Target {
                 // The managed preparation already verified this exact wrapper
                 // and every mandatory protocol. Custom binary selections still
                 // need their own capability probes below.
-                if self.remote_binary() == "jcode" {
+                if self.remote_binary() == "bigt" {
                     return Ok(());
                 }
             }
@@ -254,7 +254,7 @@ impl Target {
                 // Distinguish a missing or broken binary (exit 127/126, or a
                 // dangling wrapper target) from an old one lacking a command.
                 script.push_str(&format!(
-                    "version=$({binary} --no-update --no-selfdev --version 2>&1) || {{ printf 'cloud jcode is not runnable: %s\\n' \"$version\" >&2; exit 3; }}\n"
+                    "version=$({binary} --no-update --no-selfdev --version 2>&1) || {{ printf 'cloud bigt is not runnable: %s\\n' \"$version\" >&2; exit 3; }}\n"
                 ));
                 for command in REQUIRED_REMOTE_COMMANDS {
                     script.push_str(&format!(
@@ -279,16 +279,16 @@ impl Target {
                 return match output.status.code() {
                     Some(0) => Ok(()),
                     Some(3) => bail!(
-                        "jcode on `{host}` could not start. Reinstall it there (or pass --remote-binary / set JCODE_CLOUD_REMOTE_BINARY): {stderr}"
+                        "bigt on `{host}` could not start. Reinstall it there (or pass --remote-binary / set BIGT_CLOUD_REMOTE_BINARY): {stderr}"
                     ),
                     Some(4) => bail!(
-                        "jcode on `{host}` is too old for cloud handoff. Update jcode on the cloud host (or pass --remote-binary / set JCODE_CLOUD_REMOTE_BINARY to a newer build): {stderr}"
+                        "bigt on `{host}` is too old for cloud handoff. Update bigt on the cloud host (or pass --remote-binary / set BIGT_CLOUD_REMOTE_BINARY to a newer build): {stderr}"
                     ),
                     Some(SSH_CONNECTION_FAILURE) => bail!(
                         "could not connect to cloud host `{host}` after {SSH_ATTEMPTS} attempts: {stderr}"
                     ),
                     _ => bail!(
-                        "could not run jcode on `{host}` ({}): {stderr}",
+                        "could not run bigt on `{host}` ({}): {stderr}",
                         output.status
                     ),
                 };
@@ -298,10 +298,10 @@ impl Target {
                     let text = format!("{error:#}");
                     if text.contains("unrecognized") {
                         bail!(
-                            "jcode on `{host}` does not support the complete cloud handoff protocol (`{command}`). Update jcode on the cloud host (or pass --remote-binary / set JCODE_CLOUD_REMOTE_BINARY to a newer build)"
+                            "bigt on `{host}` does not support the complete cloud handoff protocol (`{command}`). Update bigt on the cloud host (or pass --remote-binary / set BIGT_CLOUD_REMOTE_BINARY to a newer build)"
                         );
                     }
-                    return Err(error.context(format!("could not run jcode on `{host}`")));
+                    return Err(error.context(format!("could not run bigt on `{host}`")));
                 }
             }
             Ok(())
@@ -317,10 +317,10 @@ impl Target {
         let bundle = tempfile::tempdir()?;
         let payload = bundle.path().join("payload");
         std::fs::create_dir(&payload)?;
-        std::fs::copy(&executable, payload.join("jcode.bin"))?;
+        std::fs::copy(&executable, payload.join("bigt.bin"))?;
         // Bundle the current executable's dependency closure, including its
         // loader. Never install these libraries into the cloud system paths.
-        let dependencies = jcode_env::command("ldd")
+        let dependencies = bigt_env::command("ldd")
             .arg(&executable)
             .env_remove("LD_PRELOAD")
             .env_remove("LD_LIBRARY_PATH")
@@ -332,7 +332,7 @@ impl Target {
                 String::from_utf8_lossy(&dependencies.stderr)
             );
         }
-        let mut members = vec!["jcode".to_string(), "jcode.bin".to_string()];
+        let mut members = vec!["bigt".to_string(), "bigt.bin".to_string()];
         let mut loader = None;
         for line in String::from_utf8_lossy(&dependencies.stdout).lines() {
             if line.contains("not found") {
@@ -362,7 +362,7 @@ impl Target {
         }
         let loader = loader.context("development executable has no supported Linux loader")?;
         std::fs::write(
-            payload.join("jcode"),
+            payload.join("bigt"),
             format!(
                 "#!/bin/sh\nset -eu\np=$(readlink -f \"$0\")\nd=$(dirname \"$p\")\nexec \"$d/{loader}\" --library-path \"$d\" \"$p.bin\" \"$@\"\n"
             ),
@@ -384,9 +384,9 @@ impl Target {
         // The candidate is inside a private temporary directory. The outer
         // shell owns its cleanup independently of the installer's own traps.
         let prepare =
-            super::super::cloud_managed::prepare_script_with_candidate(home, Some("jcode"))?;
+            super::super::cloud_managed::prepare_script_with_candidate(home, Some("bigt"))?;
         let script = format!(
-            "set -eu\numask 077\nupload=$(mktemp -d)\ntrap 'rm -rf \"$upload\"' EXIT\ncat > \"$upload/bundle.tar.gz\"\nprintf '%s  %s\\n' '{checksum}' \"$upload/bundle.tar.gz\" | sha256sum --check --status\ntar xzf \"$upload/bundle.tar.gz\" --no-same-owner --no-same-permissions -C \"$upload\"\nchmod 755 \"$upload/jcode\" \"$upload/jcode.bin\" \"$upload\"/ld-linux*.so*\n(\ncd \"$upload\"\n{prepare}\n)\n"
+            "set -eu\numask 077\nupload=$(mktemp -d)\ntrap 'rm -rf \"$upload\"' EXIT\ncat > \"$upload/bundle.tar.gz\"\nprintf '%s  %s\\n' '{checksum}' \"$upload/bundle.tar.gz\" | sha256sum --check --status\ntar xzf \"$upload/bundle.tar.gz\" --no-same-owner --no-same-permissions -C \"$upload\"\nchmod 755 \"$upload/bigt\" \"$upload/bigt.bin\" \"$upload\"/ld-linux*.so*\n(\ncd \"$upload\"\n{prepare}\n)\n"
         );
         let mut command = Self::ssh_command(host)?;
         command.arg(format!("bash -c {}", shell_quote(&script)));
@@ -410,7 +410,7 @@ impl Target {
     /// `ssh` with the options every cloud call uses, including the private
     /// config for the managed machine.
     pub(super) fn ssh_command(host: &str) -> Result<Command> {
-        let mut command = jcode_env::command("ssh");
+        let mut command = bigt_env::command("ssh");
         if super::super::cloud_managed::is_managed(host) {
             command.args(super::super::cloud_managed::ssh_args()?);
         }
@@ -477,7 +477,7 @@ impl Target {
                 let program = parts
                     .next()
                     .ok_or_else(|| anyhow::anyhow!("empty --transport"))?;
-                let mut command = jcode_env::command(program);
+                let mut command = bigt_env::command(program);
                 command.args(parts).arg(&remote_cmd);
                 command
             }
@@ -490,7 +490,7 @@ impl Target {
         Ok(command)
     }
 
-    /// Run `jcode <args>` on the target, feeding `stdin` and returning stdout.
+    /// Run `bigt <args>` on the target, feeding `stdin` and returning stdout.
     pub(super) fn run_remote(
         &self,
         host: &str,
@@ -517,7 +517,7 @@ impl Target {
                 .into());
             }
             bail!(
-                "remote `jcode {}` on `{host}` failed ({}):\n{stderr}",
+                "remote `bigt {}` on `{host}` failed ({}):\n{stderr}",
                 args.iter().take(2).copied().collect::<Vec<_>>().join(" "),
                 output.status,
             );

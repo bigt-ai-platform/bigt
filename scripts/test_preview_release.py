@@ -148,7 +148,7 @@ class PreviewPublicationTests(unittest.TestCase):
         self.assertFalse(any("POST" in call for call in self.calls))
 
     def test_only_canonical_repository_preview_tag_and_full_sha(self):
-        for repo, sha, tag in (("fork/jcode", SHA, TAG), (preview.REPOSITORY, "abc", TAG),
+        for repo, sha, tag in (("fork/bigt", SHA, TAG), (preview.REPOSITORY, "abc", TAG),
                                (preview.REPOSITORY, SHA, "v1.0.0"),
                                (preview.REPOSITORY, SHA, "v1.0.0-preview.0"),
                                (preview.REPOSITORY, SHA, "v1.0.0-preview.1;evil")):
@@ -385,7 +385,7 @@ class ArmArchiveRuntimeTests(unittest.TestCase):
             self.assertTrue(kwargs["check"])
             self.assertEqual(kwargs["timeout"], 60)
             calls.append(args[3:])
-            return subprocess.CompletedProcess(args, 0, stdout=f"jcode {TAG} (abc123)\n")
+            return subprocess.CompletedProcess(args, 0, stdout=f"bigt {TAG} (abc123)\n")
         with patch.object(arm_runtime.subprocess, "run", side_effect=execute):
             arm_runtime.verify(self.archive, TAG)
         self.assertEqual(calls, [["--version"]] + [
@@ -400,7 +400,7 @@ class ArmArchiveRuntimeTests(unittest.TestCase):
         execute.assert_not_called()
 
     def test_unsafe_or_wrong_archive_never_executes(self):
-        for change in ({"name": "../jcode-linux-aarch64"}, {"mode": 0o644},
+        for change in ({"name": "../bigt-linux-aarch64"}, {"mode": 0o644},
                        {"kind": tarfile.SYMTYPE}, {"kind": tarfile.LNKTYPE}, {"extra": True}):
             with self.subTest(change=change):
                 self.make_archive(**change)
@@ -417,7 +417,7 @@ class ArmArchiveRuntimeTests(unittest.TestCase):
             execute.assert_not_called()
 
     def test_version_identity_is_not_a_prefix_match(self):
-        for output in ("jcode v1.0.0-preview.123", "jcode v1.0.0-preview.12-extra", "jcode 0.99.1"):
+        for output in ("bigt v1.0.0-preview.123", "bigt v1.0.0-preview.12-extra", "bigt 0.99.1"):
             with (self.subTest(output=output),
                   patch.object(arm_runtime.subprocess, "run", return_value=
                                subprocess.CompletedProcess([], 0, stdout=output)) as execute,
@@ -433,7 +433,7 @@ class ArmArchiveRuntimeTests(unittest.TestCase):
                 calls += 1
                 if calls == failure_at + 1:
                     raise subprocess.CalledProcessError(1, args)
-                return subprocess.CompletedProcess(args, 0, stdout=f"jcode {TAG}\n")
+                return subprocess.CompletedProcess(args, 0, stdout=f"bigt {TAG}\n")
             with (self.subTest(failure_at=failure_at),
                   patch.object(arm_runtime.subprocess, "run", side_effect=execute),
                   self.assertRaises(subprocess.CalledProcessError)):
@@ -455,27 +455,27 @@ class PreviewWorkflowTests(unittest.TestCase):
         self.assertNotIn("release:", triggers)
         self.assertIn("cancel-in-progress: false", workflow)
         self.assertIn("group: v1-preview-${{ github.event_name == 'workflow_dispatch' && inputs.expedite && 'pinned' || 'master' }}", workflow)
-        self.assertIn("JCODE_PREVIEW_PINNED: ${{ github.event_name == 'workflow_dispatch' && inputs.expedite && 'true' || 'false' }}", workflow)
-        self.assertIn("if: env.JCODE_PREVIEW_PINNED != 'true'\n        run: sleep 900", workflow)
-        self.assertEqual(workflow.count('if [ "$JCODE_PREVIEW_PINNED" = true ]; then set -- --pinned; fi'), 2)
+        self.assertIn("BIGT_PREVIEW_PINNED: ${{ github.event_name == 'workflow_dispatch' && inputs.expedite && 'true' || 'false' }}", workflow)
+        self.assertIn("if: env.BIGT_PREVIEW_PINNED != 'true'\n        run: sleep 900", workflow)
+        self.assertEqual(workflow.count('if [ "$BIGT_PREVIEW_PINNED" = true ]; then set -- --pinned; fi'), 2)
         for action in ("check-head", "publish"):
             command = next(line for line in workflow.splitlines()
                            if f"preview_release.py {action}" in line)
             self.assertIn('"$@"', command)
             self.assertIn('--sha "$GITHUB_SHA"', command)
-        self.assertIn("vars.JCODE_V1_PREVIEW_ENABLED != 'false'", workflow)
+        self.assertIn("vars.BIGT_V1_PREVIEW_ENABLED != 'false'", workflow)
         self.assertLess(workflow.index("run: sleep 900"), workflow.index("check_release_ci.py"))
         self.assertIn('check_release_ci.py "$GITHUB_SHA"', workflow)
-        self.assertIn('JCODE_BUILD_SEMVER: v1.0.0-preview.${{ github.run_number }}', workflow)
+        self.assertIn('BIGT_BUILD_SEMVER: v1.0.0-preview.${{ github.run_number }}', workflow)
         self.assertEqual(workflow.count('ref: ${{ github.sha }}'), 4)
-        self.assertIn('grep -F "$JCODE_BUILD_SEMVER"', workflow)
+        self.assertIn('grep -F "$BIGT_BUILD_SEMVER"', workflow)
         self.assertIn('bash scripts/build_preview_linux_hosted.sh', workflow)
         self.assertIn('bash scripts/install_justrust_hosted_ci.sh', workflow)
         self.assertIn('toolchain: 1.99.0', workflow)
         self.assertIn('bash scripts/package_preview_linux_hosted.sh', workflow)
         self.assertLess(workflow.index('bash scripts/build_preview_linux_hosted.sh'),
                         workflow.index('bash scripts/package_preview_linux_hosted.sh'))
-        self.assertIn('JCODE_API_KEY: ${{ secrets.JUSTRUST_API_KEY }}', workflow)
+        self.assertIn('BIGT_API_KEY: ${{ secrets.JUSTRUST_API_KEY }}', workflow)
         self.assertEqual(workflow.count('            hosted: true'), 2)
         self.assertIn('CARGO_PROFILE_RELEASE_OPT_LEVEL: "3"', workflow)
         self.assertIn('CARGO_INCREMENTAL: "0"', workflow)
@@ -511,7 +511,7 @@ class PreviewWorkflowTests(unittest.TestCase):
                                .split("      - name:", 1)[0])
         # Bash 3.2 treats an empty array as unset under nounset. This path must
         # use the portable positional-parameter expansion for an empty list.
-        self.assertIn('bin jcode "$@"', body)
+        self.assertIn('bin bigt "$@"', body)
         for extra, expected in (("", []),
                                 ("--no-default-features --features pdf",
                                  ["--no-default-features", "--features", "pdf"])):
@@ -524,7 +524,7 @@ class PreviewWorkflowTests(unittest.TestCase):
                 self.assertEqual(result.stdout.splitlines(),
                                  ["build", "--local", "--locked", "--release",
                                   "--target", "aarch64-apple-darwin", "-p",
-                                  "jcode", "--bin", "jcode"] + expected)
+                                  "bigt", "--bin", "bigt"] + expected)
 
     def test_windows_build_uses_native_shell_and_propagates_failure(self):
         workflow = (ROOT / ".github/workflows/preview.yml").read_text()
@@ -538,7 +538,7 @@ class PreviewWorkflowTests(unittest.TestCase):
         self.assertIn("shell: pwsh", windows)
         self.assertIn("$extraArgs = @()", windows)
         self.assertIn("$env:EXTRA_ARGS -split '\\s+'", windows)
-        self.assertIn("--target $env:TARGET -p jcode --bin jcode @extraArgs", windows)
+        self.assertIn("--target $env:TARGET -p bigt --bin bigt @extraArgs", windows)
         self.assertIn("if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }", windows)
 
     def test_stable_pipeline_excludes_preview_at_trigger_and_job(self):
@@ -550,23 +550,23 @@ class PreviewWorkflowTests(unittest.TestCase):
         workflow = (ROOT / ".github/workflows/preview.yml").read_text()
         build = workflow.split("  build:\n", 1)[1].split("  native-arm-runtime:\n", 1)[0]
         self.assertIn("- os: ubuntu-24.04\n            target: aarch64-unknown-linux-gnu\n"
-                      "            artifact: jcode-linux-aarch64\n            hosted: true", build)
+                      "            artifact: bigt-linux-aarch64\n            hosted: true", build)
         self.assertNotIn("ubuntu-24.04-arm", build)
-        self.assertEqual(build.count("            artifact: jcode-"), 6)
+        self.assertEqual(build.count("            artifact: bigt-"), 6)
         self.assertIn("name: preview-${{ matrix.artifact }}", build)
         self.assertIn("path: dist/${{ matrix.artifact }}.tar.gz", build)
         gate = workflow.split("  native-arm-runtime:\n", 1)[1].split("  publish:\n", 1)[0]
         self.assertIn("needs: build", gate)
         self.assertIn("runs-on: ubuntu-24.04-arm", gate)
         self.assertIn("uses: actions/download-artifact@v4", gate)
-        self.assertIn("name: preview-jcode-linux-aarch64", gate)
-        self.assertIn("python3 scripts/verify_preview_arm_runtime.py dist/jcode-linux-aarch64.tar.gz", gate)
+        self.assertIn("name: preview-bigt-linux-aarch64", gate)
+        self.assertIn("python3 scripts/verify_preview_arm_runtime.py dist/bigt-linux-aarch64.tar.gz", gate)
         for forbidden in ("secrets.", "justrust", "upload-artifact", "tar czf", "continue-on-error", "if:"):
             self.assertNotIn(forbidden, gate)
         publish = workflow.split("  publish:\n", 1)[1].split("  announce:\n", 1)[0]
         self.assertIn("needs: [quiet-and-ci, build, native-arm-runtime]", publish)
         self.assertNotIn("always()", publish)
-        self.assertIn("pattern: preview-jcode-*", publish)
+        self.assertIn("pattern: preview-bigt-*", publish)
 
     def test_arm_packaging_never_executes_cross_binary(self):
         workflow = (ROOT / ".github/workflows/preview.yml").read_text()
@@ -577,14 +577,14 @@ class PreviewWorkflowTests(unittest.TestCase):
             root = Path(directory)
             target = root / "target/aarch64-unknown-linux-gnu/release"
             target.mkdir(parents=True)
-            binary = target / "jcode"
+            binary = target / "bigt"
             binary.write_text("#!/bin/sh\necho executed > should-not-execute\nexit 99\n")
             binary.chmod(0o755)
             subprocess.run(["bash", "-c", body], cwd=root, check=True,
                            env={**os.environ, "TARGET": "aarch64-unknown-linux-gnu",
                                 "ARTIFACT": arm_runtime.MEMBER, "RUNNER_OS": "Linux"})
             self.assertFalse((root / "should-not-execute").exists())
-            with tarfile.open(root / "dist/jcode-linux-aarch64.tar.gz") as archive:
+            with tarfile.open(root / "dist/bigt-linux-aarch64.tar.gz") as archive:
                 self.assertEqual(archive.getnames(), [arm_runtime.MEMBER])
                 self.assertEqual(archive.extractfile(arm_runtime.MEMBER).read(), binary.read_bytes())
 

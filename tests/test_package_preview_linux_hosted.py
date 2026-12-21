@@ -12,12 +12,12 @@ ROOT = Path(__file__).resolve().parents[1]
 
 class HostedPackagingTests(unittest.TestCase):
     def setUp(self):
-        self.temp = tempfile.TemporaryDirectory(prefix="jcode hosted package ")
+        self.temp = tempfile.TemporaryDirectory(prefix="bigt hosted package ")
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
         (self.root / "scripts").mkdir()
         shutil.copy2(ROOT / "scripts/package_preview_linux_hosted.sh", self.root / "scripts")
-        self.binary = self.root / "target/x86_64-unknown-linux-gnu/release/jcode"
+        self.binary = self.root / "target/x86_64-unknown-linux-gnu/release/bigt"
         self.binary.parent.mkdir(parents=True)
         self.binary.write_text('#!/bin/sh\nprintf "arg=<%s>\\n" "$@"\nprintf "libs=<%s>\\n" "$LD_LIBRARY_PATH"\n')
         self.binary.chmod(0o755)
@@ -36,11 +36,11 @@ class HostedPackagingTests(unittest.TestCase):
     def test_exact_archive_layout_and_wrapper_arguments(self):
         result = self.run_package()
         self.assertEqual(result.returncode, 0, result.stderr)
-        archive = self.root / "dist/jcode-linux-x86_64.tar.gz"
+        archive = self.root / "dist/bigt-linux-x86_64.tar.gz"
         with tarfile.open(archive) as package:
-            self.assertEqual(package.getnames(), ["jcode-linux-x86_64", "jcode-linux-x86_64.bin"])
-            self.assertEqual(package.extractfile("jcode-linux-x86_64.bin").read(), self.binary.read_bytes())
-        wrapper = self.root / "dist/jcode-linux-x86_64"
+            self.assertEqual(package.getnames(), ["bigt-linux-x86_64", "bigt-linux-x86_64.bin"])
+            self.assertEqual(package.extractfile("bigt-linux-x86_64.bin").read(), self.binary.read_bytes())
+        wrapper = self.root / "dist/bigt-linux-x86_64"
         alias = self.root / "alias"
         alias.symlink_to(wrapper)
         result = subprocess.run([str(alias), "--version", "space argument"],
@@ -57,11 +57,11 @@ class HostedPackagingTests(unittest.TestCase):
                      "no-new-privileges", "65534:65534"):
             self.assertIn(item, args)
         self.assertTrue(any("manylinux2014_x86_64@sha256:" in arg for arg in args))
-        self.assertTrue(any("dst=/input/jcode,readonly" in arg for arg in args))
+        self.assertTrue(any("dst=/input/bigt,readonly" in arg for arg in args))
         script = (self.root / "docker.log").read_text()
         for command in ("receive", "credentials", "router-credentials", "cancel-return"):
             self.assertIn(command, script)
-        self.assertNotIn("JCODE_API_KEY", script)
+        self.assertNotIn("BIGT_API_KEY", script)
 
     def test_failed_baseline_does_not_package(self):
         result = self.run_package(DOCKER_STATUS="42")

@@ -15,7 +15,7 @@ WRAPPER = REPO / "scripts/dev_cargo.sh"
 
 class CargoWorkingDirectoryTests(unittest.TestCase):
     def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory(dir=os.environ.get("JCODE_SCRATCH_DIR"))
+        self.tmp = tempfile.TemporaryDirectory(dir=os.environ.get("BIGT_SCRATCH_DIR"))
         self.addCleanup(self.tmp.cleanup)
         self.project = Path(self.tmp.name) / "other rust project"
         (self.project / "src").mkdir(parents=True)
@@ -23,7 +23,7 @@ class CargoWorkingDirectoryTests(unittest.TestCase):
             '[package]\nname = "cwd_probe"\nversion = "0.1.0"\nedition = "2021"\n'
         )
         (self.project / "src/lib.rs").write_text("")
-        self.env = dict(os.environ, JCODE_RUST_ACTION_LOG="0")
+        self.env = dict(os.environ, BIGT_RUST_ACTION_LOG="0")
         self.env.pop("CARGO_MANIFEST_DIR", None)
 
     def metadata(self, cwd, *, child_shell=False):
@@ -33,10 +33,10 @@ class CargoWorkingDirectoryTests(unittest.TestCase):
             # inheritance by a child shell.
             args = ["bash", "-c", '''
                 cargo() {
-                    if [[ "${JCODE_IN_DEV_CARGO:-0}" == "1" ]]; then
+                    if [[ "${BIGT_IN_DEV_CARGO:-0}" == "1" ]]; then
                         command cargo "$@"
                     else
-                        JCODE_IN_DEV_CARGO=1 "$JCODE_DEV_CARGO_SCRIPT" "$@"
+                        BIGT_IN_DEV_CARGO=1 "$BIGT_DEV_CARGO_SCRIPT" "$@"
                     fi
                 }
                 export -f cargo
@@ -46,7 +46,7 @@ class CargoWorkingDirectoryTests(unittest.TestCase):
             cwd = REPO
         result = subprocess.run(
             args, cwd=cwd,
-            env=dict(self.env, JCODE_DEV_CARGO_SCRIPT=str(WRAPPER)),
+            env=dict(self.env, BIGT_DEV_CARGO_SCRIPT=str(WRAPPER)),
             capture_output=True, text=True, timeout=60, check=True,
         )
         return json.loads(result.stdout)
@@ -59,8 +59,8 @@ class CargoWorkingDirectoryTests(unittest.TestCase):
     def test_exported_shim_after_cd_in_child_shell(self):
         self.assertEqual(Path(self.metadata(self.project, child_shell=True)["workspace_root"]), self.project)
 
-    def test_jcode_root_and_member_keep_wrapper_policy(self):
-        for cwd in [REPO, REPO / "crates/jcode-tui"]:
+    def test_bigt_root_and_member_keep_wrapper_policy(self):
+        for cwd in [REPO, REPO / "crates/bigt-tui"]:
             with self.subTest(cwd=cwd):
                 self.assertEqual(Path(self.metadata(cwd)["workspace_root"]), REPO)
 
@@ -76,8 +76,8 @@ class CargoWorkingDirectoryTests(unittest.TestCase):
         cargo.write_text('#!/bin/sh\nprintf "%s" "${JUSTRUST_CARGO_ROUTE-unset}"\n')
         cargo.chmod(0o755)
         for override, expected in [(None, "1"), ("off", "off")]:
-            env = dict(self.env, PATH=f"{fake_bin}:{self.env['PATH']}", JCODE_REMOTE_CARGO="0")
-            env.pop("JCODE_SESSION_ID", None)
+            env = dict(self.env, PATH=f"{fake_bin}:{self.env['PATH']}", BIGT_REMOTE_CARGO="0")
+            env.pop("BIGT_SESSION_ID", None)
             env.pop("JUSTRUST_CARGO_ROUTE", None)
             if override is not None:
                 env["JUSTRUST_CARGO_ROUTE"] = override

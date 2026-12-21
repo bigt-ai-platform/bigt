@@ -16,8 +16,8 @@ import collect_gateway_patches as gateway
 INSTANCE = "i-0123456789abcdef0"
 REGION = "us-east-1"
 NOW = 1780000000123456
-SUCCESS = ("New connections: jcode-serverless-genroll29fff2f8f on 8842. "
-           "Cooperative drain: jcode-serverless-genroll096400a9a on 8841.")
+SUCCESS = ("New connections: bigt-serverless-genroll29fff2f8f on 8842. "
+           "Cooperative drain: bigt-serverless-genroll096400a9a on 8841.")
 
 
 def row(index, message=SUCCESS, timestamp=NOW + 1):
@@ -27,7 +27,7 @@ def row(index, message=SUCCESS, timestamp=NOW + 1):
 
 class GatewayCollectionTests(unittest.TestCase):
     def setUp(self):
-        directory = tempfile.TemporaryDirectory(dir=os.environ.get("JCODE_SCRATCH_DIR"))
+        directory = tempfile.TemporaryDirectory(dir=os.environ.get("BIGT_SCRATCH_DIR"))
         self.addCleanup(directory.cleanup)
         self.root = Path(directory.name) / "patch-releases"
         self.cursor = self.root / "gateway-cursor.json"
@@ -43,7 +43,7 @@ class GatewayCollectionTests(unittest.TestCase):
         self.assertEqual(shell[:-1], ["bash", "-o", "pipefail", "-c"])
         query, limiter = shell[-1].split(" | ")
         *args, start = shlex.split(query)
-        self.assertEqual(args, ["journalctl", "-u", "jcode-serverless-roll.service", "--no-pager",
+        self.assertEqual(args, ["journalctl", "-u", "bigt-serverless-roll.service", "--no-pager",
                                 "--quiet", "-o", "json", "--output-fields=MESSAGE"])
         self.starts.append(start)
         if len(self.starts) == self.fail_page:
@@ -126,8 +126,8 @@ class GatewayCollectionTests(unittest.TestCase):
 
     def test_first_guarded_roll_from_legacy_generation(self):
         self.invoke('--initialize')
-        self.rows = [row(1, 'New connections: jcode-serverless-genroll123456789 on 8804. '
-                            'Natural drain: jcode-serverless-gen20261212clock on 8803.')]
+        self.rows = [row(1, 'New connections: bigt-serverless-genroll123456789 on 8804. '
+                            'Natural drain: bigt-serverless-gen20261212clock on 8803.')]
         self.invoke()
         event, = self.events()
         self.assertEqual(json.loads(event.read_text())['revision'], '123456789')

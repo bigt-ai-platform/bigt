@@ -121,12 +121,12 @@ class AttributionDelta:
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Analyze jcode runtime memory JSONL logs for growth, spikes, attribution, and optimization hints"
+        description="Analyze bigt runtime memory JSONL logs for growth, spikes, attribution, and optimization hints"
     )
     parser.add_argument("paths", nargs="*", help="Specific .jsonl or .gz.jsonl files or directories to analyze")
     parser.add_argument(
         "--log-dir",
-        help="Directory containing runtime memory JSONL logs (default: ~/.jcode/logs/memory or $JCODE_HOME/logs/memory)",
+        help="Directory containing runtime memory JSONL logs (default: ~/.bigt/logs/memory or $BIGT_HOME/logs/memory)",
     )
     parser.add_argument("--days", type=int, default=None, help="Only include files from the last N daily logs")
     parser.add_argument("--top", type=int, default=DEFAULT_TOP_N, help="How many spikes/sessions/deltas to show")
@@ -156,10 +156,10 @@ def parse_args() -> argparse.Namespace:
 
 
 def default_log_dir() -> Path:
-    jcode_home = os.environ.get("JCODE_HOME")
-    if jcode_home:
-        return Path(jcode_home).expanduser() / "logs" / "memory"
-    return Path.home() / ".jcode" / "logs" / "memory"
+    bigt_home = os.environ.get("BIGT_HOME")
+    if bigt_home:
+        return Path(bigt_home).expanduser() / "logs" / "memory"
+    return Path.home() / ".bigt" / "logs" / "memory"
 
 
 def resolve_paths(args: argparse.Namespace) -> list[Path]:
@@ -710,7 +710,7 @@ def build_incident_assessment(
                 "priority": 1,
                 "action": "Pause or cap the workload creating headless sessions.",
                 "why": "These are live allocations; allocator purge is not the first response.",
-                "commands": ["jcode debug 'server:memory-incident'", "jcode debug 'swarm:list'"],
+                "commands": ["bigt debug 'server:memory-incident'", "bigt debug 'swarm:list'"],
             },
             {
                 "priority": 2,
@@ -725,7 +725,7 @@ def build_incident_assessment(
             {
                 "priority": 4,
                 "action": "Purge only after session cleanup if freed-but-held memory remains high.",
-                "commands": ["jcode debug 'allocator:purge'"],
+                "commands": ["bigt debug 'allocator:purge'"],
             },
         ]
     elif retention_dominates:
@@ -740,12 +740,12 @@ def build_incident_assessment(
             {
                 "priority": 1,
                 "action": "Capture a before/after allocator purge and compare PSS.",
-                "commands": ["jcode debug 'allocator:purge'", "jcode debug 'server:memory-incident'"],
+                "commands": ["bigt debug 'allocator:purge'", "bigt debug 'server:memory-incident'"],
             },
             {
                 "priority": 2,
                 "action": "If retained pages repeatedly regrow, inspect allocation churn and allocator decay.",
-                "commands": ["jcode debug 'allocator'", "jcode debug 'allocator:decay:1000'"],
+                "commands": ["bigt debug 'allocator'", "bigt debug 'allocator:decay:1000'"],
             },
         ]
     elif attributed_state_dominates:
@@ -762,7 +762,7 @@ def build_incident_assessment(
             {
                 "priority": 1,
                 "action": "Start with the heaviest sessions and dominant payload category in this report.",
-                "commands": ["jcode debug 'server:memory'"],
+                "commands": ["bigt debug 'server:memory'"],
             }
         ]
     elif allocator_live >= 1024 * 1024 * 1024:
@@ -780,14 +780,14 @@ def build_incident_assessment(
             {
                 "priority": 1,
                 "action": "Capture full server attribution and add counters for the missing owner.",
-                "commands": ["jcode debug 'server:memory'"],
+                "commands": ["bigt debug 'server:memory'"],
             },
             {
                 "priority": 2,
                 "action": "Use a jemalloc-prof build and heap dump if coverage remains below 50%.",
                 "commands": [
-                    "jcode debug 'allocator:profile:on'",
-                    "jcode debug 'allocator:profile:dump /tmp/jcode-server.heap'",
+                    "bigt debug 'allocator:profile:on'",
+                    "bigt debug 'allocator:profile:dump /tmp/bigt-server.heap'",
                 ],
             },
         ]

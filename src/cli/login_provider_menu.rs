@@ -7,7 +7,7 @@ pub fn prompt_login_provider_selection(
     heading: &str,
 ) -> Result<LoginProviderDescriptor> {
     prompt_login_provider_selection_optional(providers, heading)?.ok_or_else(|| {
-        anyhow::anyhow!("Login skipped. Run `jcode login` when you're ready to authenticate.")
+        anyhow::anyhow!("Login skipped. Run `bigt login` when you're ready to authenticate.")
     })
 }
 
