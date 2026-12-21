@@ -350,9 +350,11 @@ jobs:
   # 15-54 minutes on GitHub runners. Runtime acceptance stays on GitHub: the
   # x86_64 binary must run inside the glibc 2.17 baseline container, and the
   # ARM64 archive must run on a native ARM runner before it is published.
+  # Without JUSTRUST_API_KEY, x86_64 falls back to the manylinux2014 baseline
+  # container and ARM64 builds natively on the ARM runner.
   build-linux-hosted:
     name: Build hosted (${{ matrix.target }})
-    runs-on: ubuntu-24.04
+    runs-on: ${{ matrix.os }}
     needs: [create-release, recovery-preflight]
     if: ${{ always() && needs.create-release.result == 'success' && (needs.recovery-preflight.result == 'success' || needs.recovery-preflight.result == 'skipped') }}
     continue-on-error: true
@@ -365,8 +367,10 @@ jobs:
         include:
           - target: x86_64-unknown-linux-gnu
             artifact: bigt-linux-x86_64
+            os: ubuntu-24.04
           - target: aarch64-unknown-linux-gnu
             artifact: bigt-linux-aarch64
+            os: ubuntu-24.04-arm
     steps:
       - uses: actions/checkout@v4
         with:
@@ -407,6 +411,14 @@ jobs:
           set -euo pipefail
           bash scripts/install_justrust_hosted_ci.sh
 
+      - name: Install native ARM64 fallback dependencies
+        if: matrix.target == 'aarch64-unknown-linux-gnu' && env.HAS_JUSTRUST != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq build-essential perl pkg-config
+
       - name: Build Linux release
         shell: bash
         env:
@@ -419,8 +431,13 @@ jobs:
           elif [ "${{ matrix.target }}" = "x86_64-unknown-linux-gnu" ]; then
             echo "JUSTRUST_API_KEY is not configured; building portable x86_64 in the glibc 2.17 baseline container."
             bash scripts/build_linux_compat.sh dist
+          elif [ "${{ matrix.target }}" = "aarch64-unknown-linux-gnu" ]; then
+            echo "JUSTRUST_API_KEY is not configured; building ARM64 natively."
+            export CARGO_PROFILE_RELEASE_OPT_LEVEL=3
+            export CARGO_INCREMENTAL=0
+            cargo build --locked --release --target "${{ matrix.target }}" -p bigt --bin bigt --features linux-compat-vendored-openssl
           else
-            echo 'JUSTRUST_API_KEY is required for hosted ARM64 Linux builds' >&2
+            echo "unsupported release target: ${{ matrix.target }}" >&2
             exit 1
           fi
 
