@@ -181,6 +181,7 @@ Stable tag push
            Generate/upload SHA256SUMS and release-provenance.json
            Publish the completed release
            Download/verify every public asset, checksum, and provenance
+           Publish install files and release assets to S3 when configured
            Install the public Linux archive in an isolated home and verify its version
            Queue Discord announcement
            Update Homebrew and AUR when credentials are configured
@@ -210,6 +211,23 @@ python3 scripts/verify_public_release.py v0.98.1 --repo bigt-ai-platform/bigt \
 The verifier requires all nine platform files plus `SHA256SUMS` and `release-provenance.json`, nonempty uploaded assets, a checksum manifest covering exactly the published files, and provenance matching the expected immutable tag commit. It never executes or extracts downloaded binaries. Use `--directory <new-directory>` to retain the verified downloads. A failed post-publication verification blocks the workflow's downstream announcement/package steps, but does not automatically make an already-public release private.
 
 Homebrew needs the four Linux/macOS archives. AUR needs Linux x86_64. These package-manager checks do not weaken the complete-platform publication gate. Updates run after publication and also require their configured deployment credentials.
+
+### S3 install files and release metadata
+
+The public installer endpoints are `https://s3.bigt.ai/apps/bigt/install.sh` and
+`https://s3.bigt.ai/apps/bigt/install.ps1`. `scripts/publish_s3.sh` uploads the
+installer scripts and release assets to that prefix, writes each release's
+`download-bases` and `SHA256SUMS`, and updates `releases/latest/version` for
+stable tags. The release workflow runs it after verifying the public release
+when the repository has `S3_ACCESS_KEY` and `S3_SECRET_KEY` secrets configured
+(optional `S3_ENDPOINT` and `S3_BUCKET` secrets override the defaults
+`https://s3.bigt.ai` and `apps`). The installers prefer S3 release metadata and
+artifacts and retain GitHub releases as the fallback. Upload installer-only
+changes with:
+
+```bash
+scripts/publish_s3.sh --installers-only
+```
 
 ### Windows signing prerequisites
 

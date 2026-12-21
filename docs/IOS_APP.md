@@ -1,7 +1,7 @@
 # Bigt mobile app
 
 The current iPhone client lives in the separate
-[bigt-mobile repository](https://github.com/1jehuang/bigt-mobile).
+[bigt-mobile repository](https://github.com/bigt-ai-platform/bigt-mobile).
 That repository owns the Rust/GPUI app, iOS platform integrations, mobile tests,
 build scripts, and App Store metadata. See its README for development and
 platform setup instructions.

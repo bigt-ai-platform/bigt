@@ -18,7 +18,7 @@
 
 [![Last Commit](https://img.shields.io/github/last-commit/bigt-ai-platform/bigt/master?style=flat-square&logo=github)](https://github.com/bigt-ai-platform/bigt/commits/master)
 [![GitHub Stars](https://img.shields.io/github/stars/bigt-ai-platform/bigt?style=flat-square&logo=github)](https://github.com/bigt-ai-platform/bigt/stargazers)
-[![GitHub Downloads](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2F1jehuang%2Fbigt%2Fmaster%2Fdocs%2Fbadges%2Fdownloads.json&style=flat-square&logo=github)](https://github.com/bigt-ai-platform/bigt/releases)
+[![GitHub Downloads](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fbigt-ai-platform%2Fbigt%2Fmaster%2Fdocs%2Fbadges%2Fdownloads.json&style=flat-square&logo=github)](https://github.com/bigt-ai-platform/bigt/releases)
 
 [![Discord](https://img.shields.io/badge/Discord-Join%20Community-5865F2?style=flat-square&logo=discord&logoColor=white)](https://discord.gg/nBe9vGyK9a)
 [![Y Combinator](https://img.shields.io/badge/Y%20Combinator-S26-F26625?style=flat-square&logo=ycombinator&logoColor=white)](https://www.ycombinator.com/companies/bigt)

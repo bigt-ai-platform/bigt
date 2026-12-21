@@ -27,7 +27,7 @@ irm https://s3.bigt.ai/apps/bigt/install.ps1 | iex
 The installer:
 
 1. Detects x64 or ARM64.
-2. Downloads the matching asset from the official GitHub release.
+2. Downloads the matching asset from the official release files at `https://s3.bigt.ai/apps/bigt/releases`, falling back to GitHub releases.
 3. Verifies it against the release's `SHA256SUMS` file.
 4. Installs immutable, stable, current, and launcher copies under `%LOCALAPPDATA%\bigt`.
 5. Adds `%LOCALAPPDATA%\bigt\bin` to the user `PATH`.
@@ -74,7 +74,9 @@ Get-Command bigt
 Get-FileHash (Get-Command bigt).Source -Algorithm SHA256
 ```
 
-Compare the hash with `SHA256SUMS` on the matching [GitHub release](https://github.com/bigt-ai-platform/bigt/releases/latest).
+Compare the hash with `SHA256SUMS` in the matching release under
+`https://s3.bigt.ai/apps/bigt/releases/<version>/SHA256SUMS` or on the matching
+[GitHub release](https://github.com/bigt-ai-platform/bigt/releases/latest).
 
 After Authenticode signing is enabled, this must report `Valid`:
 
