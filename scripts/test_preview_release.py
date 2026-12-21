@@ -543,7 +543,10 @@ class PreviewWorkflowTests(unittest.TestCase):
 
     def test_stable_pipeline_excludes_preview_at_trigger_and_job(self):
         workflow = (ROOT / ".github/workflows/release.yml").read_text()
-        self.assertIn("- '!v*-preview.*'", workflow)
+        triggers = workflow.split("on:\n", 1)[1].split("concurrency:", 1)[0]
+        self.assertNotIn("  push:", triggers)
+        self.assertNotIn("tags:", triggers)
+        self.assertIn("  workflow_dispatch:\n", triggers)
         self.assertIn("!contains(inputs.tag || github.ref_name, '-preview.')", workflow)
 
     def test_arm_compile_and_native_gate_use_same_uploaded_archive(self):

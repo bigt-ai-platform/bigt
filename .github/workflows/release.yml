@@ -41,10 +41,6 @@ on:
         description: Build and package every platform without touching the release
         type: boolean
         default: false
-  push:
-    tags:
-      - 'v*'
-      - '!v*-preview.*'
 
 concurrency:
   group: release-${{ inputs.tag || github.ref_name }}${{ inputs.dry_run && '-dry-run' || '' }}
