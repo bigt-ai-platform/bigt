@@ -86,12 +86,15 @@ done
 : "${S3_SECRET_KEY:?set S3_SECRET_KEY}"
 
 mode=""
+MC_IMAGE="${MC_IMAGE:-ghcr.io/bigt-ai-platform/mc:latest}"
 if command -v aws >/dev/null 2>&1; then
   mode="aws"
 elif command -v mc >/dev/null 2>&1; then
   mode="mc"
+elif command -v docker >/dev/null 2>&1; then
+  mode="docker"
 else
-  echo "error: aws CLI or mc is required to publish to S3" >&2
+  echo "error: aws CLI, mc, or docker is required to publish to S3" >&2
   exit 1
 fi
 
@@ -100,7 +103,7 @@ if [ "$mode" = "aws" ]; then
   export AWS_SECRET_ACCESS_KEY="$S3_SECRET_KEY"
   export AWS_DEFAULT_REGION="${AWS_DEFAULT_REGION:-us-east-1}"
   aws --endpoint-url "$S3_ENDPOINT" s3 ls "s3://$S3_BUCKET" >/dev/null
-else
+elif [ "$mode" = "mc" ]; then
   mc alias set bigt-publish "$S3_ENDPOINT" "$S3_ACCESS_KEY" "$S3_SECRET_KEY" >/dev/null
 fi
 
@@ -113,8 +116,20 @@ upload() {
   if [ "$mode" = "aws" ]; then
     aws --endpoint-url "$S3_ENDPOINT" s3 cp "$local_path" "s3://$S3_BUCKET/$key" \
       --content-type "$content_type" >/dev/null
-  else
+  elif [ "$mode" = "mc" ]; then
     mc cp --attr "Content-Type=$content_type" "$local_path" "bigt-publish/$S3_BUCKET/$key" >/dev/null
+  else
+    docker run --rm \
+      -e S3_ENDPOINT="$S3_ENDPOINT" \
+      -e S3_ACCESS_KEY="$S3_ACCESS_KEY" \
+      -e S3_SECRET_KEY="$S3_SECRET_KEY" \
+      -e DEST="up/$S3_BUCKET/$key" \
+      -e CONTENT_TYPE="$content_type" \
+      -e LOCAL_FILE="/out/$(basename "$local_path")" \
+      -v "$(dirname "$local_path"):/out:ro" \
+      --entrypoint /bin/sh "$MC_IMAGE" -c \
+      'mc alias set up "$S3_ENDPOINT" "$S3_ACCESS_KEY" "$S3_SECRET_KEY" >/dev/null && mc cp --attr "Content-Type=$CONTENT_TYPE" "$LOCAL_FILE" "$DEST" >/dev/null' \
+      || { echo "error: docker mc upload failed for $local_path" >&2; exit 1; }
   fi
 }
 
