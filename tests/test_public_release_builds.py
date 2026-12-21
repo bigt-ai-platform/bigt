@@ -23,6 +23,8 @@ class PublicReleaseTests(unittest.TestCase):
         self.assertIn('cargo build --locked --release --target "${{ matrix.target }}" -p bigt --bin bigt --features linux-compat-vendored-openssl', workflow)
         self.assertIn('runs-on: ${{ matrix.os }}', workflow)
         self.assertIn('os: ubuntu-24.04-arm', workflow)
+        linux = workflow.split("  build-linux-hosted:\n", 1)[1].split("  linux-arm-runtime:\n", 1)[0]
+        self.assertIn('BIGT_RELEASE_BUILD: "1"', linux)
         self.assertIn("HAS_JUSTRUST: ${{ secrets.JUSTRUST_API_KEY != '' }}", workflow)
         self.assertNotIn('secrets.DEPLOY_KEY', workflow)
         hosted = (ROOT / "scripts/build_preview_linux_hosted.sh").read_text()

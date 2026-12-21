@@ -423,6 +423,7 @@ jobs:
         shell: bash
         env:
           BIGT_API_KEY: ${{ secrets.JUSTRUST_API_KEY }}
+          BIGT_RELEASE_BUILD: "1"
           BIGT_BUILD_SEMVER: ${{ env.RELEASE_TAG }}
         run: |
           set -euo pipefail
