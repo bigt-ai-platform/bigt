@@ -18,7 +18,9 @@ class ServerlessReleaseReloadTests(unittest.TestCase):
         self.assertNotIn('    if:', job)
         self.assertIn('      ADMIN_TOKEN: ${{ secrets.BIGT_SERVERLESS_ADMIN_TOKEN }}', job)
         self.assertIn("        if: ${{ env.ADMIN_TOKEN != '' }}", steps)
-        self.assertIn('types: [published]', workflow)
+        triggers = workflow.split('on:\n', 1)[1].split('jobs:\n', 1)[0]
+        self.assertNotIn('release:', triggers)
+        self.assertIn('workflow_dispatch:', triggers)
 
     @unittest.skipUnless(shutil.which('actionlint'), 'actionlint not installed')
     def test_workflow_contexts_are_valid(self):

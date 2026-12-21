@@ -1,6 +1,6 @@
 # Releasing bigt
 
-For stable releases, **exact-commit CI is advisory**. `.github/workflows/release.yml` owns publication. A tag, a draft, or public core assets alone are not proof of a complete release. `/remote-release` verifies every platform after the workflow finishes.
+For stable releases, **exact-commit CI is advisory**. Current releases publish Linux x86_64 only, and automatic GitHub Actions triggers are disabled. A tag or draft alone is not proof of a published release. `/remote-release` verifies the published release when the workflow is manually dispatched.
 
 ## Linux self-dev prereleases
 
@@ -66,9 +66,9 @@ unpublished draft/tag, which is not reused or silently deleted.
 
 Preview publishing never updates stable download metadata, Cargo versions,
 package registries, Homebrew, or the stable release pipeline. Stable `release.yml`
-excludes preview tags at both its tag trigger and its entry job, including manual
-dispatches. `GITHUB_TOKEN`-created tags/releases do not recursively trigger
-workflows. Following successful publication only, an explicit dispatch invokes
+excludes preview tags at its entry job, including manual dispatches, and has no
+automatic tag trigger. `GITHUB_TOKEN`-created tags/releases do not recursively
+trigger workflows. Following successful publication only, an explicit dispatch invokes
 the existing Discord announcement workflow. Previews use a separate clearly
 labeled **v1 Preview · opt-in** message containing the release download link,
 opt-in command, and stable-return command. Stable announcement formatting is
@@ -150,10 +150,13 @@ The fast paths no longer make single-platform releases public immediately. They 
 
 ## CI release workflow
 
-A pushed `v*` tag triggers `.github/workflows/release.yml` in the canonical `bigt-ai-platform/bigt` repository:
+`.github/workflows/release.yml` in the canonical `bigt-ai-platform/bigt` repository
+is manual-only; pushing a `v*` tag does not trigger it. Current stable releases
+publish the Linux x86_64 archive only, and automatic release-published workflows
+are disabled:
 
 ```text
-Stable tag push
+Manual workflow dispatch
     |
     +--> create-release
     |      Validate immutable tag/source identity

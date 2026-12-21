@@ -1,8 +1,7 @@
 name: Reload Serverless Runtime on Release
 
 on:
-  release:
-    types: [published]
+  # Manual-only: publishing a release does not trigger runtime reloads.
   workflow_dispatch:
     inputs:
       release_tag:
