@@ -222,8 +222,9 @@ stable tags. The release workflow runs it after verifying the public release
 when the repository has `S3_ACCESS_KEY` and `S3_SECRET_KEY` secrets configured
 (optional `S3_ENDPOINT` and `S3_BUCKET` secrets override the defaults
 `https://s3.bigt.ai` and `apps`). The installers prefer S3 release metadata and
-artifacts and retain GitHub releases as the fallback. Upload installer-only
-changes with:
+artifacts and retain GitHub releases as the fallback. The CLI updater reads the
+same S3 metadata and assets first, falling back to GitHub releases when S3 is
+unavailable or incomplete. Upload installer-only changes with:
 
 ```bash
 scripts/publish_s3.sh --installers-only

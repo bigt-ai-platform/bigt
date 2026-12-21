@@ -35,6 +35,8 @@ Prerelease discovery checks published, non-draft GitHub prereleases matching eit
 
 It selects the newest published prerelease with an asset for your platform and `SHA256SUMS`. Downloads must pass SHA-256 checksum verification. Drafts, incomplete uploads, and stable releases are never selected as prerelease candidates. Automatic checks never downgrade an installed build.
 
+Stable update checks prefer the S3 release metadata at `https://s3.bigt.ai/apps/bigt/releases` and fall back to GitHub releases when S3 is unavailable or incomplete.
+
 ## Return to stable
 
 ```sh

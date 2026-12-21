@@ -589,3 +589,146 @@ fn release_url_override_requires_sandboxed_home() {
     );
     assert_eq!(release_url_override_with(None, true), None);
 }
+
+#[test]
+fn valid_s3_release_tag_accepts_only_stable_semver() {
+    for valid in ["v0.0.0", "v1.2.3", "v10.20.30"] {
+        assert!(valid_s3_release_tag(valid), "{valid}");
+    }
+    for invalid in [
+        "",
+        "1.2.3",
+        "v1.2",
+        "v1.2.3.4",
+        "v1.2.3-preview.1",
+        "v01.2.3",
+        "v1.02.3",
+        "v1.2.03",
+        "v1.2.x",
+    ] {
+        assert!(!valid_s3_release_tag(invalid), "{invalid}");
+    }
+}
+
+#[test]
+fn s3_release_metadata_builds_expected_platform_urls() {
+    let release = s3_release_from_tag("v1.2.3", "https://s3.bigt.ai/apps/bigt/releases/", 4321);
+    assert_eq!(release.tag_name, "v1.2.3");
+    let asset_name = s3_platform_asset_name();
+    let asset = release
+        .assets
+        .iter()
+        .find(|asset| asset.name == asset_name)
+        .expect("platform asset");
+    assert_eq!(
+        asset.browser_download_url,
+        format!("https://s3.bigt.ai/apps/bigt/releases/v1.2.3/{asset_name}")
+    );
+    assert_eq!(asset._size, 4321);
+    let sums = release
+        .assets
+        .iter()
+        .find(|asset| asset.name == "SHA256SUMS")
+        .expect("checksum asset");
+    assert_eq!(
+        sums.browser_download_url,
+        "https://s3.bigt.ai/apps/bigt/releases/v1.2.3/SHA256SUMS"
+    );
+}
+
+fn serve_s3_release_metadata(status: &'static str, version_body: &'static str) -> String {
+    use std::io::{BufRead, BufReader, Write};
+    use std::net::TcpListener;
+
+    let listener = TcpListener::bind("127.0.0.1:0").expect("bind");
+    let addr = listener.local_addr().expect("addr");
+    let asset_name = s3_platform_asset_name();
+    let version_body = version_body.to_string();
+    std::thread::spawn(move || {
+        let requests = if status == "200 OK" && version_body.trim().starts_with('v') {
+            3
+        } else {
+            1
+        };
+        for _ in 0..requests {
+            let Ok((mut stream, _)) = listener.accept() else {
+                break;
+            };
+            let mut reader = BufReader::new(stream.try_clone().expect("clone"));
+            let mut request_line = String::new();
+            if reader.read_line(&mut request_line).unwrap_or(0) == 0 {
+                continue;
+            }
+            let mut parts = request_line.split_whitespace();
+            let method = parts.next().unwrap_or("");
+            let path = parts.next().unwrap_or("");
+            loop {
+                let mut header = String::new();
+                if reader.read_line(&mut header).unwrap_or(0) == 0 || header == "\r\n" {
+                    break;
+                }
+            }
+            let is_version = method == "GET" && path == "/latest/version";
+            let is_asset = method == "HEAD" && path == format!("/v1.2.3/{asset_name}");
+            let is_sums = method == "HEAD" && path == "/v1.2.3/SHA256SUMS";
+            let (code, extra_headers, body) = if is_version {
+                (
+                    status,
+                    format!("Content-Length: {}\r\n", version_body.len()),
+                    version_body.as_bytes(),
+                )
+            } else if status == "200 OK" && is_asset {
+                ("200 OK", "Content-Length: 4321\r\n".to_string(), &b""[..])
+            } else if status == "200 OK" && is_sums {
+                ("200 OK", "Content-Length: 64\r\n".to_string(), &b""[..])
+            } else {
+                (
+                    "404 Not Found",
+                    "Content-Length: 0\r\n".to_string(),
+                    &b""[..],
+                )
+            };
+            let response = format!("HTTP/1.1 {code}\r\nConnection: close\r\n{extra_headers}\r\n");
+            let _ = stream.write_all(response.as_bytes());
+            let _ = stream.write_all(body);
+            let _ = stream.flush();
+        }
+    });
+    format!("http://{addr}")
+}
+
+#[test]
+fn fetch_s3_latest_release_probes_version_asset_and_checksums() {
+    let base = serve_s3_release_metadata("200 OK", "v1.2.3\n");
+    let client = reqwest::blocking::Client::builder()
+        .build()
+        .expect("client");
+    let release = fetch_s3_latest_release_blocking_with_base(&client, &base)
+        .expect("s3 metadata")
+        .expect("stable release");
+    assert_eq!(release.tag_name, "v1.2.3");
+    let asset_name = s3_platform_asset_name();
+    let asset = release
+        .assets
+        .iter()
+        .find(|asset| asset.name == asset_name)
+        .expect("platform asset");
+    assert_eq!(asset._size, 4321);
+    assert_eq!(
+        asset.browser_download_url,
+        format!("{base}/v1.2.3/{asset_name}")
+    );
+}
+
+#[test]
+fn fetch_s3_latest_release_returns_none_for_missing_metadata() {
+    let base = serve_s3_release_metadata("404 Not Found", "");
+    let client = reqwest::blocking::Client::builder()
+        .build()
+        .expect("client");
+    assert!(
+        fetch_s3_latest_release_blocking_with_base(&client, &base)
+            .expect("s3 lookup")
+            .is_none()
+    );
+}

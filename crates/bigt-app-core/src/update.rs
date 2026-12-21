@@ -29,6 +29,9 @@ pub use update_rate_limit::{RATE_LIMIT_ERROR_PREFIX, is_rate_limit_error};
 use update_rate_limit::{clear_rate_limit_backoff, rate_limit_error};
 
 const GITHUB_REPO: &str = "bigt-ai-platform/bigt";
+/// Public S3 layout written by `scripts/publish_s3.sh` and used by the
+/// installers: `releases/latest/version` and `releases/<tag>/<asset>`.
+const S3_RELEASE_BASE: &str = "https://s3.bigt.ai/apps/bigt/releases";
 /// Minimum gap between *automatic* update checks.
 ///
 /// Every automatic check costs one or two unauthenticated `api.github.com`
@@ -201,24 +204,43 @@ fn release_url_override_with(value: Option<String>, sandboxed_home: bool) -> Opt
 }
 
 pub fn fetch_latest_release_blocking() -> Result<GitHubRelease> {
-    let override_url = release_url_override();
-    let url = override_url.clone().unwrap_or_else(|| {
-        format!(
-            "https://api.github.com/repos/{}/releases/latest",
-            GITHUB_REPO
-        )
-    });
-
     let client = reqwest::blocking::Client::builder()
         .timeout(UPDATE_CHECK_TIMEOUT)
         .user_agent("bigt-updater")
         .build()?;
 
-    let request = if override_url.is_some() {
+    if let Some(url) = release_url_override() {
         // Never send a GitHub token to a non-GitHub rehearsal endpoint.
-        client.get(&url)
+        return fetch_release_json(&client, &url, false);
+    }
+
+    match fetch_s3_latest_release_blocking_with_base(&client, S3_RELEASE_BASE) {
+        Ok(Some(release)) => {
+            clear_rate_limit_backoff();
+            return Ok(release);
+        }
+        Ok(None) => {}
+        Err(_) => {
+            // Preserve the GitHub fallback when S3 is unreachable or incomplete.
+        }
+    }
+
+    let url = format!(
+        "https://api.github.com/repos/{}/releases/latest",
+        GITHUB_REPO
+    );
+    fetch_release_json(&client, &url, true)
+}
+
+fn fetch_release_json(
+    client: &reqwest::blocking::Client,
+    url: &str,
+    github_auth: bool,
+) -> Result<GitHubRelease> {
+    let request = if github_auth {
+        github_api_request(client, url)
     } else {
-        github_api_request(&client, &url)
+        client.get(url)
     };
     let response = request.send().context("Failed to fetch release info")?;
 
@@ -237,6 +259,106 @@ pub fn fetch_latest_release_blocking() -> Result<GitHubRelease> {
     let release: GitHubRelease = response.json().context("Failed to parse release info")?;
     clear_rate_limit_backoff();
     Ok(release)
+}
+
+fn valid_s3_release_tag(tag: &str) -> bool {
+    let Some(rest) = tag.strip_prefix('v') else {
+        return false;
+    };
+    let mut parts = rest.split('.');
+    let (Some(major), Some(minor), Some(patch), None) =
+        (parts.next(), parts.next(), parts.next(), parts.next())
+    else {
+        return false;
+    };
+    [major, minor, patch].iter().all(|part| {
+        !part.is_empty()
+            && part.bytes().all(|b| b.is_ascii_digit())
+            && (part.len() == 1 || !part.starts_with('0'))
+    })
+}
+
+fn s3_platform_asset_name() -> String {
+    let name = get_asset_name();
+    if name.ends_with(".exe") {
+        name.to_string()
+    } else {
+        format!("{name}.tar.gz")
+    }
+}
+
+fn s3_release_from_tag(tag: &str, base: &str, asset_size: u64) -> GitHubRelease {
+    let base = base.trim_end_matches('/');
+    let asset_name = s3_platform_asset_name();
+    let asset_url = format!("{base}/{tag}/{asset_name}");
+    let sums_url = format!("{base}/{tag}/SHA256SUMS");
+    GitHubRelease {
+        tag_name: tag.to_string(),
+        _name: Some(tag.to_string()),
+        _html_url: format!("https://github.com/{GITHUB_REPO}/releases/tag/{tag}"),
+        _published_at: None,
+        assets: vec![
+            GitHubAsset {
+                name: asset_name,
+                browser_download_url: asset_url,
+                _size: asset_size,
+            },
+            GitHubAsset {
+                name: "SHA256SUMS".to_string(),
+                browser_download_url: sums_url,
+                _size: 0,
+            },
+        ],
+        _target_commitish: String::new(),
+    }
+}
+
+fn fetch_s3_latest_release_blocking_with_base(
+    client: &reqwest::blocking::Client,
+    base: &str,
+) -> Result<Option<GitHubRelease>> {
+    let base = base.trim_end_matches('/');
+    let response = client
+        .get(format!("{base}/latest/version"))
+        .send()
+        .context("Failed to fetch S3 release version")?;
+    if !response.status().is_success() {
+        return Ok(None);
+    }
+    let tag = response
+        .text()
+        .context("Failed to read S3 release version")?
+        .trim()
+        .to_string();
+    if !valid_s3_release_tag(&tag) {
+        return Ok(None);
+    }
+
+    let asset_url = format!("{base}/{tag}/{}", s3_platform_asset_name());
+    let asset_response = client
+        .head(&asset_url)
+        .send()
+        .context("Failed to probe S3 release asset")?;
+    if !asset_response.status().is_success() {
+        return Ok(None);
+    }
+    let asset_size = asset_response
+        .headers()
+        .get(reqwest::header::CONTENT_LENGTH)
+        .and_then(|value| value.to_str().ok())
+        .and_then(|value| value.trim().parse::<u64>().ok())
+        .unwrap_or(0);
+
+    let sums_url = format!("{base}/{tag}/SHA256SUMS");
+    let sums_response = client
+        .head(&sums_url)
+        .send()
+        .context("Failed to probe S3 release checksums")?;
+    if !sums_response.status().is_success() {
+        return Ok(None);
+    }
+
+    Ok(Some(s3_release_from_tag(&tag, base, asset_size)))
 }
 
 #[path = "update_preview.rs"]

@@ -8,10 +8,11 @@ VERSION_NUM="${VERSION#v}"
 
 echo "Updating packages for $VERSION..."
 
-LINUX_URL="https://s3.bigt.ai/apps/bigt/releases/${VERSION}/bigt-linux-x86_64.tar.gz"
-LINUX_ARM_URL="https://s3.bigt.ai/apps/bigt/releases/${VERSION}/bigt-linux-aarch64.tar.gz"
-MACOS_ARM_URL="https://s3.bigt.ai/apps/bigt/releases/${VERSION}/bigt-macos-aarch64.tar.gz"
-MACOS_INTEL_URL="https://s3.bigt.ai/apps/bigt/releases/${VERSION}/bigt-macos-x86_64.tar.gz"
+RELEASE_BASE="${BIGT_RELEASE_BASE:-https://s3.bigt.ai/apps/bigt/releases/${VERSION}}"
+LINUX_URL="${RELEASE_BASE}/bigt-linux-x86_64.tar.gz"
+LINUX_ARM_URL="${RELEASE_BASE}/bigt-linux-aarch64.tar.gz"
+MACOS_ARM_URL="${RELEASE_BASE}/bigt-macos-aarch64.tar.gz"
+MACOS_INTEL_URL="${RELEASE_BASE}/bigt-macos-x86_64.tar.gz"
 
 tmpdir=$(mktemp -d)
 trap 'rm -rf "$tmpdir"' EXIT

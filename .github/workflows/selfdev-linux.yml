@@ -57,12 +57,12 @@ jobs:
               ')
           fi
           if [[ -z "$tag" ]]; then
-            base_mm=$(git show "$SHA:Cargo.toml" | python3 -c 'import sys, tomllib; v = tomllib.loads(sys.stdin.read())["package"]["version"].split("."); print(f"{v[0]}.{v[1]}")')
+            read -r base_mm package_patch < <(git show "$SHA:Cargo.toml" | python3 -c 'import sys, tomllib; v = tomllib.loads(sys.stdin.read())["package"]["version"].split("."); print(f"{v[0]}.{v[1]} {v[2]}")')
             max_patch=$(git tag --list "v${base_mm}.*" | grep -E "^v${base_mm}\.[0-9]+$" | sed "s/^v${base_mm}\.//" | sort -n | tail -n 1 || true)
             if [[ -n "$max_patch" ]]; then
               tag="v${base_mm}.$((max_patch + 1))"
             else
-              tag="v${base_mm}.0"
+              tag="v${base_mm}.${package_patch}"
             fi
           fi
           if git show-ref --verify --quiet "refs/tags/$tag"; then

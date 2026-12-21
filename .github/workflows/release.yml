@@ -97,6 +97,11 @@ jobs:
           echo "tag_sha=$tag_sha" >> "$GITHUB_OUTPUT"
           git show "$WORKFLOW_SHA:scripts/apply_release_recovery.py" > "$RUNNER_TEMP/recovery.py"
           git checkout --detach "$tag_sha"
+          package_version=$(python3 -c 'import sys, tomllib; print(tomllib.load(sys.stdin.buffer)["package"]["version"])' < Cargo.toml)
+          if [ "v$package_version" != "$RELEASE_TAG" ]; then
+            echo "Cargo.toml package version v$package_version does not match release tag $RELEASE_TAG" >&2
+            exit 1
+          fi
           python3 "$RUNNER_TEMP/recovery.py" "$RELEASE_TAG" "$RELEASE_REPAIR" "$WORKFLOW_SHA"
           if [ "$EVENT_NAME" = workflow_dispatch ] && [ "$DRY_RUN" != true ]; then
             python3 "$RUNNER_TEMP/recovery.py" --check-public-state "$RELEASE_TAG"
@@ -1145,6 +1150,7 @@ jobs:
           python3 "$RUNNER_TEMP/verify-public-release.py" "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --sha "$TAG_SHA" $PENDING_PLATFORM_ARGS
 
       - name: Publish install files and release assets to S3
+        id: s3_publish
         shell: bash
         env:
           S3_ACCESS_KEY: ${{ secrets.S3_ACCESS_KEY }}
@@ -1160,6 +1166,7 @@ jobs:
             args+=(--update-latest)
           fi
           bash scripts/publish_s3.sh "${args[@]}"
+          echo "published=true" >> "$GITHUB_OUTPUT"
 
       - name: Smoke test public Linux installer in an isolated home
         if: env.RELEASE_REPAIR == 'none'
@@ -1192,10 +1199,16 @@ jobs:
       - name: Update Homebrew formula
         env:
           HOMEBREW_DEPLOY_KEY: ${{ secrets.HOMEBREW_DEPLOY_KEY }}
+          S3_PUBLISHED: ${{ steps.s3_publish.outputs.published }}
         if: env.HOMEBREW_DEPLOY_KEY != '' && env.HOMEBREW_READY == 'true'
         run: |
           VERSION="${RELEASE_TAG}"
           VERSION_NUM="${VERSION#v}"
+          if [ "${S3_PUBLISHED:-}" = "true" ]; then
+            RELEASE_BASE="https://s3.bigt.ai/apps/bigt/releases/${VERSION}"
+          else
+            RELEASE_BASE="https://github.com/bigt-ai-platform/bigt/releases/download/${VERSION}"
+          fi
 
           LINUX_SHA=$(sha256sum artifacts/bigt-linux-x86_64/bigt-linux-x86_64.tar.gz | cut -d' ' -f1)
           LINUX_ARM_SHA=$(sha256sum artifacts/bigt-linux-aarch64/bigt-linux-aarch64.tar.gz | cut -d' ' -f1)
@@ -1218,7 +1231,7 @@ jobs:
 
             on_macos do
               on_arm do
-                url "https://s3.bigt.ai/apps/bigt/releases/${VERSION}/bigt-macos-aarch64.tar.gz"
+                url "${RELEASE_BASE}/bigt-macos-aarch64.tar.gz"
                 sha256 "${MACOS_ARM_SHA}"
 
                 def install
@@ -1227,7 +1240,7 @@ jobs:
               end
 
               on_intel do
-                url "https://s3.bigt.ai/apps/bigt/releases/${VERSION}/bigt-macos-x86_64.tar.gz"
+                url "${RELEASE_BASE}/bigt-macos-x86_64.tar.gz"
                 sha256 "${MACOS_INTEL_SHA}"
 
                 def install
@@ -1238,7 +1251,7 @@ jobs:
 
             on_linux do
               on_intel do
-                url "https://s3.bigt.ai/apps/bigt/releases/${VERSION}/bigt-linux-x86_64.tar.gz"
+                url "${RELEASE_BASE}/bigt-linux-x86_64.tar.gz"
                 sha256 "${LINUX_SHA}"
 
                 def install
@@ -1252,7 +1265,7 @@ jobs:
               end
 
               on_arm do
-                url "https://s3.bigt.ai/apps/bigt/releases/${VERSION}/bigt-linux-aarch64.tar.gz"
+                url "${RELEASE_BASE}/bigt-linux-aarch64.tar.gz"
                 sha256 "${LINUX_ARM_SHA}"
 
                 def install
@@ -1279,6 +1292,7 @@ jobs:
       - name: Update AUR package
         env:
           AUR_SSH_KEY: ${{ secrets.AUR_SSH_KEY }}
+          S3_PUBLISHED: ${{ steps.s3_publish.outputs.published }}
         if: env.AUR_SSH_KEY != '' && env.AUR_READY == 'true'
         run: |
           set -euo pipefail
@@ -1302,9 +1316,14 @@ jobs:
 
           VERSION="${RELEASE_TAG}"
           VERSION_NUM="${VERSION#v}"
+          if [ "${S3_PUBLISHED:-}" = "true" ]; then
+            RELEASE_BASE="https://s3.bigt.ai/apps/bigt/releases/${VERSION}"
+          else
+            RELEASE_BASE="https://github.com/bigt-ai-platform/bigt/releases/download/${VERSION}"
+          fi
 
           LINUX_SHA=$(sha256sum artifacts/bigt-linux-x86_64/bigt-linux-x86_64.tar.gz | cut -d' ' -f1)
-          LINUX_URL="https://s3.bigt.ai/apps/bigt/releases/${VERSION}/bigt-linux-x86_64.tar.gz"
+          LINUX_URL="${RELEASE_BASE}/bigt-linux-x86_64.tar.gz"
 
           mkdir -p ~/.ssh
           chmod 700 ~/.ssh
