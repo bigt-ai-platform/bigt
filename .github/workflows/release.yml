@@ -241,9 +241,11 @@ jobs:
     # Each matrix architecture is independent. A failed Linux or macOS target
     # must not suppress assets produced by the other successful targets.
     continue-on-error: true
-    # Native Intel macOS took 59-68 min at optimization level 3, so it is now
-    # cross-compiled on the faster Apple Silicon runner. Keep headroom for
-    # healthy cold-cache builds without changing any acceptance checks.
+    # Both Apple targets build on the Intel macOS pool. The Apple Silicon
+    # macos-latest pool currently cancels queued jobs after 15 minutes under
+    # capacity pressure; the Intel pool acquires immediately and installs the
+    # same SDK for both targets. Keep headroom for healthy cold-cache builds
+    # without changing any acceptance checks.
     timeout-minutes: 90
     env:
       # As in CI, ignore nested rust-toolchain.toml files (convert_case pins 1.83).
@@ -253,13 +255,12 @@ jobs:
       matrix:
         include:
           # Linux builds run on justrust hosted (build-linux-hosted below).
-          - os: macos-latest
+          - os: macos-15-intel
             target: aarch64-apple-darwin
             artifact: bigt-macos-aarch64
-          - # Cross-compile on Apple Silicon: the Intel runner is roughly 2x
-            # slower and was the release critical path. Apple's toolchain
-            # targets x86_64 natively, so the output matches a native build.
-            os: macos-latest
+          - # Cross-compile the Intel binary on the running x86_64 host.
+            # Apple's toolchain uses the same SDK for both architectures.
+            os: macos-15-intel
             target: x86_64-apple-darwin
             artifact: bigt-macos-x86_64
 
